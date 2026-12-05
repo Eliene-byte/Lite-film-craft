@@ -1526,16 +1526,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "craft-fcproj-format"
-version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=33fb95c7189686cab2fc0a6dbc1882ce7237e2c2#33fb95c7189686cab2fc0a6dbc1882ce7237e2c2"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "craft-flags"
 version = "0.1.0"
 source = "git+https://github.com/storytold/craft-libs?rev=a4db799563c9ccd7217e1731ec34c58f6ba57248#a4db799563c9ccd7217e1731ec34c58f6ba57248"
@@ -3321,12 +3311,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "litecraft-fcproj-format"
+version = "0.21.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "litecraft-format"
 version = "0.21.0"
 dependencies = [
  "chrono",
  "craft-docpath",
- "craft-fcproj-format",
+ "litecraft-fcproj-format",
  "litecraft-media",
  "litecraft-project",
  "litecraft-time",
