@@ -61,3 +61,4 @@ jobs:
             grep -n -B2 -A12 '^error' /tmp/check.log | head -400 || echo "no error lines"
             echo '````'
           } >> "$GITHUB_STEP_SUMMARY"
+
