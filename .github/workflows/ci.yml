@@ -23,6 +23,9 @@ env:
   RUST_BACKTRACE: "1"
 
 jobs:
+  # Temporary while this fork's build is red: logs and job summaries live in storage some clients
+  # cannot reach, but check-run annotations come back through the API, so each gate also turns its
+  # first errors into annotations (`::error`).
   lint:
     name: fmt, clippy, layers, assets
     runs-on: ubuntu-22.04
@@ -63,23 +66,18 @@ jobs:
       - name: Interface strings
         shell: bash
         run: cargo xtask i18n-report 2>&1 | tee /tmp/i18n.log
-      # The job summary is the only part of a run the API returns to some clients: put the
-      # compiler's first words there, so a red build says what broke without the logs.
-      - name: Summarise the compiler output
+      - name: Annotate the first errors
         if: always()
         shell: bash
         run: |
-          {
-            echo "### compiler output"
-            for f in fmt clippy xtask i18n; do
-              echo
-              echo "#### $f"
-              echo
-              echo '````text'
-              grep -E '^error|error\[E[0-9]+\]|^warning: unused|--> ' "/tmp/$f.log" 2>/dev/null | head -80 || echo "no log"
-              echo '````'
+          for pair in "fmt:/tmp/fmt.log" "clippy:/tmp/clippy.log" "xtask:/tmp/xtask.log" "i18n:/tmp/i18n.log"; do
+            name="${pair%%:*}"
+            log="${pair#*:}"
+            [ -f "$log" ] || continue
+            grep -E '^(error|Diff in)|error\[E[0-9]+\]' "$log" 2>/dev/null | head -6 | while IFS= read -r line; do
+              echo "::error title=$name::${line}"
             done
-          } >> "$GITHUB_STEP_SUMMARY"
+          done
 
   test:
     name: tests (nextest)
@@ -107,17 +105,13 @@ jobs:
       - name: Tests
         shell: bash
         run: cargo nextest run --workspace --locked --no-fail-fast 2>&1 | tee /tmp/nextest.log
-      - name: Summarise the failing tests
+      - name: Annotate the failing tests
         if: always()
         shell: bash
         run: |
-          {
-            echo "### test failures"
-            echo
-            echo '````text'
-            grep -E '^error|FAIL|Summary|\-\-\- STDERR' /tmp/nextest.log 2>/dev/null | head -120 || echo "no log"
-            echo '````'
-          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^(error|FAIL|\s+FAIL)|^\s+Summary' /tmp/nextest.log 2>/dev/null | head -12 | while IFS= read -r line; do
+            echo "::error title=nextest::${line}"
+          done
       - name: Doctests
         run: cargo test --workspace --doc --locked
 
@@ -138,14 +132,10 @@ jobs:
       - name: Check every crate the browser build compiles
         shell: bash
         run: cargo xtask wasm 2>&1 | tee /tmp/wasm.log
-      - name: Summarise the compiler output
+      - name: Annotate the first errors
         if: always()
         shell: bash
         run: |
-          {
-            echo "### wasm32 errors"
-            echo
-            echo '````text'
-            grep -E '^error|error\[E[0-9]+\]|--> ' /tmp/wasm.log 2>/dev/null | head -80 || echo "no log"
-            echo '````'
-          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^error|error\[E[0-9]+\]|^warning: unused' /tmp/wasm.log 2>/dev/null | head -8 | while IFS= read -r line; do
+            echo "::error title=wasm32::${line}"
+          done
