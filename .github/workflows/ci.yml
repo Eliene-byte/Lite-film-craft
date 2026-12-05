@@ -114,13 +114,16 @@ jobs:
         shell: bash
         run: |
           set +e
-          # nextest's own summary, one annotation per failing test (truncated to keep the API happy):
-          #   FAIL [   0.5s] crate::path test_name
-          head -c 400000 /tmp/nextest.log | sed -n '/^\s*FAIL\b/p' | head -10 | cut -c1-240 | while IFS= read -r line; do
+          # One annotation per failing test, then the run's last words: annotations are the only
+          # part of a job that is readable without the log stream.
+          head -c 400000 /tmp/nextest.log 2>/dev/null | grep -E '^\s*(FAIL|TIMEOUT|SIGSEGV|LEAK)' | head -8 | cut -c1-220 | while IFS= read -r line; do
             echo "::error title=nextest failed::${line}"
           done
-          tail -c 60000 /tmp/nextest.log | grep -E 'tests run: .*failed' | head -2 | cut -c1-240 | while IFS= read -r line; do
-            echo "::error title=nextest summary::${line}"
+          tail -12 /tmp/nextest.log 2>/dev/null | cut -c1-220 | while IFS= read -r line; do
+            echo "::error title=nextest log tail::${line}"
+          done
+          ls -l /tmp/*.log 2>/dev/null | while IFS= read -r line; do
+            echo "::error title=logs::$line"
           done
           exit 0
       - name: Doctests
