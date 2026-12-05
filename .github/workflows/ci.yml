@@ -118,44 +118,8 @@ jobs:
       - name: Annotate the failing tests
         if: always()
         shell: bash
-        run: |
-          set +e
-          sed -e 's/\x1b\[[0-9;]*m//g' /tmp/nextest.log > /tmp/nextest.txt 2>/dev/null
-          python3 - <<'PYEOF'
-          import re, sys
-
-          ANSI = re.compile(r"\x1b\[[0-9;]*m")
-          lines = [ANSI.sub("", l) for l in open("/tmp/nextest.txt", errors="replace")]
-
-          def esc(t):
-              return t.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
-
-          fails, current = [], None
-          for line in lines:
-              m = re.match(r"\s+FAIL \[.*?\) (.*)$", line)
-              if m:
-                  # "binary test::function" or "binary::it test::function": keep it whole.
-                  current = {"name": m.group(1).strip().replace(" ", " :: "), "detail": []}
-                  fails.append(current)
-                  continue
-              if current is not None:
-                  if line.startswith("--- ") or line.startswith("    Summary") or line.startswith("   Canceling"):
-                      current = None if line.startswith("    Summary") else current
-                  elif line.strip() and not line.startswith("running ") and len(current["detail"]) < 4:
-                      current["detail"].append(line.strip())
-
-          # GitHub keeps ten annotations per step, so the three most informative failures carry
-          # their own messages and the rest are counted.
-          for f in fails[:3]:
-              body = " | ".join(f["detail"]) or "(no output captured)"
-              # `::` inside a title would end it; the name keeps one colon per separator.
-              print(f"::error title=FAIL {f['name'].replace('::', ':')}::{esc(body[:900])}")
-          if len(fails) > 3:
-              names = ", ".join(f["name"] for f in fails[3:])[:900]
-              print(f"::error title={len(fails)} tests failed::%s" % esc(names))
-          print(f"::notice title=sum::%s" % esc(f"{len(fails)} failing tests"))
-          PYEOF
-          exit 0
+        # GitHub keeps ten annotations per step, so `ci/annotate_nextest.py` summarises the log.
+        run: python3 ci/annotate_nextest.py /tmp/nextest.log
       - name: Doctests
         run: cargo test --workspace --doc --locked
 
