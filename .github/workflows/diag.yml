@@ -1,0 +1,63 @@
+name: Diag
+
+# Temporary: the sandbox cannot read Actions logs (they live in blob storage), so a failing
+# build reports its compiler errors through the job summary, which the API does return.
+# Delete once the build is green.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  probe:
+    name: summary probe
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Write a summary and fail
+        run: |
+          printf '### probe\n\n```text\nhello from the diag probe\n```\n' >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+  check:
+    name: cargo check (linux)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install the system libraries the editor links
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxcursor-dev \
+            libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev mesa-vulkan-drivers \
+            libasound2-dev libvulkan1
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: linux-build
+      - name: cargo check
+        id: check
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          cargo check --locked --profile dist -p litecraft -p litecraft-cli 2>&1 | tee /tmp/check.log
+      - name: Report the errors
+        if: always()
+        run: |
+          {
+            echo "### cargo check result"
+            echo
+            echo "errors: $(grep -c '^error' /tmp/check.log || true)"
+            echo
+            echo '````text'
+            grep -n -B2 -A12 '^error' /tmp/check.log | head -400 || echo "no error lines"
+            echo '````'
+          } >> "$GITHUB_STEP_SUMMARY"
