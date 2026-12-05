@@ -115,13 +115,12 @@ jobs:
         run: |
           set +e
           sed -e 's/\x1b\[[0-9;]*m//g' /tmp/nextest.log > /tmp/nextest.txt 2>/dev/null
-          # Per failing test: its name, then the failure message nextest printed for it
-          # ("--- STDERR:" blocks follow the FAIL line).
-          awk '/^\s+FAIL \[/ { name=$0; print "NAME " name }' /tmp/nextest.txt | head -10 | cut -c1-200 | while IFS= read -r line; do
-            echo "::error title=failing test::${line#NAME }"
-          done
-          grep -n -A6 -E '^\s*(panicked at|assertion|Error:|error: test run failed)' /tmp/nextest.txt | head -80 | cut -c1-220 | while IFS= read -r line; do
-            echo "::error title=failure detail::${line}"
+          # Per failing test: its name, then the lines nextest printed for it (its STDERR block).
+          awk '/^[ \t]+FAIL \[/ { name=$0; sub(/^.*\) /, "", name); print "FAILED\t" name; next } /^--- (STDOUT|STDERR):/ { inside=1; n=0; next } inside && n<7 { print "DETAIL\t" $0; n++ }' /tmp/nextest.txt | head -120 | cut -c1-200 | while IFS=$'\t' read -r kind line; do
+            case "$kind" in
+              FAILED) echo "::error title=failing test::${line}" ;;
+              DETAIL) [ -n "${line// /}" ] && echo "::error title=failure detail::${line}" ;;
+            esac
           done
           exit 0
       - name: Doctests
