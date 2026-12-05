@@ -438,6 +438,16 @@ The workflows that shipped with FilmCraft (nightly channels, signing, Apple nota
 belonged to the ArtCraft organisation and are not part of this fork; `build.yml`, `ci.yml` and
 `release.yml` here are ours.
 
+### Found a build problem?
+
+The first CI run of a fork can hit things only a real compiler finds. If a workflow fails,
+copy the failing job's log into an issue: `CI`, `Build` and `Release` are the only workflows and
+each job is one step list. The most common first-run issues are the dependency cache being
+cold (the first `Build` can take close to the hour time limit) and a runner image that moved a
+system package; both are fixed by a cache warm-up run or a one-line package change in
+`.github/workflows/build.yml`.
+
+
 ## License and credits
 
 LiteCraft is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
