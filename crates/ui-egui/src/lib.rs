@@ -11,10 +11,20 @@
 /// hicolor render, so an earlier name for the same file is harmless.
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
+    // LiteCraft's own identity: its releases only ever come from this repository, its bundle id
+    // is this fork's, and nothing is inherited from the suite catalog (which knows the upstream
+    // app, not this one).
+    id: "litecraft",
+    name: "LiteCraft",
+    tagline: "Video editing, color and sound",
+    repo: "Eliene-byte/Lite-film-craft",
+    former_ids: &[],
+    former_names: &[],
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/io.github.eliene.litecraft.png")),
     // LiteCraft cyan, the icon's accent.
     accent: Some([0x22, 0xd3, 0xee]),
-    ..craft_update::suite::LITECRAFT
+    developer: "Eliene-byte",
+    bundle_id_override: Some("io.github.eliene.litecraft"),
 };
 
 /// A literal UI string in the language the interface is drawn in (`i18n::t`). Only literals: the
