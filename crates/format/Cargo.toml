@@ -10,7 +10,7 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-craft-fcproj-format = { workspace = true }
+litecraft-fcproj-format = { workspace = true }
 litecraft-project = { workspace = true }
 litecraft-media = { workspace = true }
 log = { workspace = true }

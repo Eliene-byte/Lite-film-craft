@@ -159,8 +159,13 @@ jobs:
       - name: Zip it
         shell: bash
         run: |
+          # `zip` does not create the destination directory, and exits 15 when it cannot
+          # open the zip for writing: make it first, then say what was packed.
+          mkdir -p "$GITHUB_WORKSPACE/dist"
           cd target/web/dist
+          ls -l
           zip -qr "$GITHUB_WORKSPACE/dist/litecraft-web-${{ needs.version.outputs.version }}.zip" .
+          ls -l "$GITHUB_WORKSPACE/dist"
       - uses: actions/upload-artifact@v4
         with:
           name: litecraft-web-${{ needs.version.outputs.version }}

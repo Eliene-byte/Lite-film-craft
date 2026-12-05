@@ -99,7 +99,13 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxcursor-dev \
             libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev mesa-vulkan-drivers \
-            libasound2-dev libvulkan1
+            libasound2-dev libvulkan1 xvfb
+      # The UI integration tests open a window: without a display they fail before reaching the
+      # behaviour they check. A virtual one is enough (the renderer is lavapipe).
+      - name: Start a virtual display
+        run: |
+          Xvfb :99 -screen 0 1280x1024x24 >/tmp/xvfb.log 2>&1 &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:

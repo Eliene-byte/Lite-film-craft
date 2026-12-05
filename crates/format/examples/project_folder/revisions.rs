@@ -1,7 +1,7 @@
 //! Local writer serialization and optimistic revision checks. The manifest rename is the
 //! commit point. Older manifests and payloads stay available by digest.
 use super::{MANIFEST_LIMIT, Manifest, ROOT, assemble, digest, invalid, is_digest, materialize, read_member, records_from};
-use craft_fcproj_format::records::ProjectRecords;
+use litecraft_fcproj_format::records::ProjectRecords;
 use litecraft_format::atomic_write_new;
 use serde::{Deserialize, Serialize};
 use std::fs::{File, OpenOptions, TryLockError};

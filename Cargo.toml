@@ -30,6 +30,7 @@ litecraft-frame = { path = "crates/frame" }
 litecraft-media = { path = "crates/media" }
 litecraft-codecs = { path = "crates/codecs" }
 litecraft-project = { path = "crates/project" }
+litecraft-fcproj-format = { path = "crates/fcproj-format" }
 litecraft-edit = { path = "crates/edit" }
 litecraft-interchange = { path = "crates/interchange" }
 litecraft-text = { path = "crates/text" }
@@ -65,7 +66,6 @@ craft-exr = { version = "0.1.0", git = "https://github.com/storytold/craft-libs"
 craft-dpx = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "a4db799563c9ccd7217e1731ec34c58f6ba57248" }
 # Shared YUV4MPEG2 parser and frame index.
 craft-jsonrpc = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "a4db799563c9ccd7217e1731ec34c58f6ba57248", features = ["async-lines"] }
-craft-fcproj-format = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33fb95c7189686cab2fc0a6dbc1882ce7237e2c2" }
 craft-font-catalog = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "a4db799563c9ccd7217e1731ec34c58f6ba57248", default-features = false }
 craft-control-protocol = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "a4db799563c9ccd7217e1731ec34c58f6ba57248" }
 # Agents in the open window: a suite launcher's switch, the connection file and the CLI's live client

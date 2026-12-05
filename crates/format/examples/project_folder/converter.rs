@@ -1,5 +1,5 @@
 //! Developer-only project-folder conversion. See docs/project-files.md.
-use craft_fcproj_format::records::ProjectRecords;
+use litecraft_fcproj_format::records::ProjectRecords;
 use litecraft_format::{MAX_PROJECT_BYTES, atomic_write_new};
 use litecraft_media::reader::read_regular_file_bounded;
 use serde::{Deserialize, Serialize};

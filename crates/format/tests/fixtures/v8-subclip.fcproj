@@ -1,5 +1,5 @@
 {
- "format": "filmcraft.project",
+ "format": "litecraft.project",
  "schema_version": 8,
  "generator": "FilmCraft 0.1.0",
  "project": {

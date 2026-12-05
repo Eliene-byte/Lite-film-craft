@@ -1,0 +1,15 @@
+[package]
+name = "litecraft-fcproj-format"
+description = "LiteCraft project envelope and schema migrations: the on-disk shape of a .fcproj, and the graph that upgrades older files"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
