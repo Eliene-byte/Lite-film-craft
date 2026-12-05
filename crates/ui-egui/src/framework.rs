@@ -1,4 +1,4 @@
-//! FilmCraft hosts the craft runtime from its own eframe `App` through the `craft_ui::shell::embed` hooks
+//! LiteCraft hosts the craft runtime from its own eframe `App` through the `craft_ui::shell::embed` hooks
 //! (craft-libs docs/craft-framework.md, section 2.2): [`install`] once in the app creator, [`before_input`] in
 //! `raw_input_hook`, [`close_path`] last in `logic` and [`before_ui`] first in `ui`.
 //!
@@ -30,12 +30,12 @@ use craft_window::system::SystemWindows;
 use craft_window::system::{NoWindows, WindowSystem};
 use egui::{Context, Id, Key, Modifiers, Ui};
 
-use crate::FilmcraftApp;
+use crate::LitecraftApp;
 
-/// The app's name and version for the runtime's dialogs and the dock's words. FilmCraft's own catalogs are not
+/// The app's name and version for the runtime's dialogs and the dock's words. LiteCraft's own catalogs are not
 /// craft-i18n's, so the host carries none and the framework's words are English.
 static HOST: LazyLock<Arc<Host>> =
-    LazyLock::new(|| Arc::new(Host::builder(AppInfo { id: "filmcraft", name: "FilmCraft", version: env!("CARGO_PKG_VERSION") }).build()));
+    LazyLock::new(|| Arc::new(Host::builder(AppInfo { id: "litecraft", name: "LiteCraft", version: env!("CARGO_PKG_VERSION") }).build()));
 
 /// F6 and Shift+F6 stay keys of the app's own shortcut table (the keyboard editor offers them), so the runtime's
 /// pane moves are unbound. One `Arc` for the app's life: the runtime rebuilds its keymap when the `Arc` changes.
@@ -78,7 +78,7 @@ pub fn install_headless_with(ctx: &Context, system: Arc<dyn WindowSystem>) {
 /// Scale, View ▸ Reset Interface Zoom, [`zoom_keys`]); the runtime writes it back unchanged. With
 /// `--control-input-only` the runtime drops the window system's input of the OS windows it hosts (a floated panel);
 /// the app's `raw_input_hook` drops the main window's.
-pub fn before_input(ctx: &Context, app: &FilmcraftApp) {
+pub fn before_input(ctx: &Context, app: &LitecraftApp) {
     let mode = if app.ui.dark { Mode::Dark } else { Mode::Light };
     let mut root = RootEnv::new().mode(mode).scale(Scale::new(ctx.zoom_factor()));
     if let Some(theme) = crate::theme::craft_theme(&app.tokens) {
@@ -105,7 +105,7 @@ struct PressSuffix {
 struct PressSuffixes([Option<PressSuffix>; 2]);
 
 fn press_suffix_id() -> Id {
-    Id::unique("filmcraft-press-suffix")
+    Id::unique("litecraft-press-suffix")
 }
 
 /// Last in `raw_input_hook`: records how many of the frame's events follow its first pointer press, so
@@ -134,7 +134,7 @@ struct CtrlWheels {
 }
 
 fn ctrl_wheels_id() -> Id {
-    Id::unique("filmcraft-ctrl-wheels")
+    Id::unique("litecraft-ctrl-wheels")
 }
 
 /// Last in `raw_input_hook`: records the frame's Ctrl+wheel events (synthetic ones included) before the runtime's
@@ -170,7 +170,7 @@ pub fn folded_ctrl_wheels(ctx: &Context, events: &[egui::Event]) -> Vec<egui::Ev
 }
 
 fn raw_escape_id() -> Id {
-    Id::unique("filmcraft-raw-escape")
+    Id::unique("litecraft-raw-escape")
 }
 
 /// Last in `raw_input_hook`: records whether the frame's raw input carries an Escape press, before the runtime's key
@@ -207,7 +207,7 @@ pub fn before_ui(ctx: &Context, frame: &eframe::Frame) {
 
 /// Last in `logic`: the root window's close path. Quitting with unsaved changes asks to save them first, and the
 /// window stays open while the question shows.
-pub fn close_path(ctx: &Context, app: &mut FilmcraftApp) {
+pub fn close_path(ctx: &Context, app: &mut LitecraftApp) {
     embed::logic(ctx, || if crate::panels::clip_dialogs::intercept_quit(app) { CloseDecision::Hold } else { CloseDecision::Close });
 }
 

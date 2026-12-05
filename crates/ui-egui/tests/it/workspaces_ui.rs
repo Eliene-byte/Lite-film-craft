@@ -3,15 +3,15 @@
 //! it, rename and delete in the Edit Workspaces dialog, and the saved workspaces (and the one in use)
 //! surviving a restart through `workspaces.json` in the data directory.
 //!
-//! Set `FILMCRAFT_UI_SNAPSHOT_DIR=<dir>` to also render offscreen with wgpu and write
+//! Set `LITECRAFT_UI_SNAPSHOT_DIR=<dir>` to also render offscreen with wgpu and write
 //! `workspaces-*.png`.
 
 use std::path::{Path, PathBuf};
 
 use crate::support::{Drive, Launch, builder, demo_session, driver, save_snapshot, with_snapshots};
-use filmcraft_engine::Session;
-use filmcraft_ui_egui::FilmcraftApp;
-use filmcraft_ui_egui::dock::PanelKind;
+use litecraft_engine::Session;
+use litecraft_ui_egui::LitecraftApp;
+use litecraft_ui_egui::dock::PanelKind;
 use serde_json::{Value, json};
 
 driver!(Driver);
@@ -68,7 +68,7 @@ impl Driver {
 }
 
 fn data_dir(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("filmcraft-workspaces-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("litecraft-workspaces-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -324,7 +324,7 @@ fn closing_before_the_first_frame_keeps_the_remembered_layout() {
 
     let mut session = Session::default();
     session.prefs_path = Some(data.join("preferences.json"));
-    FilmcraftApp::new(session).remember_layout();
+    LitecraftApp::new(session).remember_layout();
     assert_eq!(saved_file(&data), before);
     let _ = std::fs::remove_dir_all(&data);
 }
@@ -416,7 +416,7 @@ fn save_rename_and_delete_through_the_dialogs() {
     let names = d.app().workspaces.saved.iter().map(|s| s.name.clone()).collect::<Vec<_>>();
     assert_eq!(names, ["Mountain"]);
     let row = |n: &str| {
-        let all = filmcraft_ui_egui::dock::names(&Default::default());
+        let all = litecraft_ui_egui::dock::names(&Default::default());
         let mut all = all;
         all.push("Mountain".into());
         all.sort_by_key(|x| x.to_lowercase());
@@ -445,7 +445,7 @@ fn save_rename_and_delete_through_the_dialogs() {
 /// Workspace, Save as New Workspace… and Edit Workspaces….
 #[test]
 fn the_header_workspace_menu_saves_resets_and_opens_the_dialogs() {
-    use filmcraft_ui_egui::state::WorkspaceDialog;
+    use litecraft_ui_egui::state::WorkspaceDialog;
     let data = data_dir("header");
     let mut d = Driver::launch(&data);
     let ws = d.workspace();

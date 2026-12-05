@@ -2,7 +2,7 @@
 //! commit point. Older manifests and payloads stay available by digest.
 use super::{MANIFEST_LIMIT, Manifest, ROOT, assemble, digest, invalid, is_digest, materialize, read_member, records_from};
 use craft_fcproj_format::records::ProjectRecords;
-use filmcraft_format::atomic_write_new;
+use litecraft_format::atomic_write_new;
 use serde::{Deserialize, Serialize};
 use std::fs::{File, OpenOptions, TryLockError};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -66,7 +66,7 @@ pub(in super::super) fn checkout(folder: &Path, destination: &Path) -> io::Resul
 }
 
 fn publish(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    if path.file_name().is_some_and(|name| name == ROOT) { filmcraft_format::atomic_write(path, bytes) } else { atomic_write_new(path, bytes) }
+    if path.file_name().is_some_and(|name| name == ROOT) { litecraft_format::atomic_write(path, bytes) } else { atomic_write_new(path, bytes) }
 }
 
 pub(in super::super) fn save(folder: &Path, expected: &str, source: &Path) -> io::Result<String> {

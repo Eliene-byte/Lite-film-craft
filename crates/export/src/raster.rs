@@ -37,7 +37,7 @@ pub(crate) fn tga(rgba: &[u8], w: u32, h: u32, alpha: bool) -> Result<Vec<u8>> {
 
 /// A 10-bit RGB DPX file.
 pub(crate) fn dpx(rgba: &[u8], w: u32, h: u32) -> Result<Vec<u8>> {
-    craft_dpx::rgba8_dpx10::encode_rgba8_dpx10(rgba, w, h, "FilmCraft").map_err(|e| match e {
+    craft_dpx::rgba8_dpx10::encode_rgba8_dpx10(rgba, w, h, "LiteCraft").map_err(|e| match e {
         craft_dpx::rgba8_dpx10::Rgba8EncodeError::FrameSize => ExportError::Encode("frame size".into()),
         craft_dpx::rgba8_dpx10::Rgba8EncodeError::TooLarge => ExportError::Unsupported(format!("a {w}×{h} DPX frame exceeds 4 GB")),
         craft_dpx::rgba8_dpx10::Rgba8EncodeError::OutOfMemory => ExportError::Encode(format!("out of memory for a {w}×{h} DPX frame")),
@@ -47,7 +47,7 @@ pub(crate) fn dpx(rgba: &[u8], w: u32, h: u32) -> Result<Vec<u8>> {
 #[cfg(test)]
 use craft_exr::rgba8::{half, rle};
 
-/// Write a scanline OpenEXR using FilmCraft's color conversion table.
+/// Write a scanline OpenEXR using LiteCraft's color conversion table.
 pub(crate) fn exr(rgba: &[u8], w: u32, h: u32, alpha: bool, compression: ExrCompression) -> Result<Vec<u8>> {
     let compression = match compression {
         ExrCompression::None => craft_exr::rgba8::Compression::None,
@@ -55,7 +55,7 @@ pub(crate) fn exr(rgba: &[u8], w: u32, h: u32, alpha: bool, compression: ExrComp
         ExrCompression::Zips => craft_exr::rgba8::Compression::Zips,
         ExrCompression::Zip => craft_exr::rgba8::Compression::Zip,
     };
-    craft_exr::rgba8::write_rgba8(rgba, w, h, alpha, compression, filmcraft_color::srgb_u8_to_linear_table()).map_err(|e| match e {
+    craft_exr::rgba8::write_rgba8(rgba, w, h, alpha, compression, litecraft_color::srgb_u8_to_linear_table()).map_err(|e| match e {
         craft_exr::rgba8::Error::FrameSize => ExportError::Encode("frame size".into()),
         craft_exr::rgba8::Error::TooLarge => ExportError::Unsupported(format!("an OpenEXR frame of {w}×{h} is too large")),
     })
@@ -274,11 +274,11 @@ mod tests {
     /// light, premultiplied alpha, rows top to bottom; in every compression.
     #[test]
     fn exr_decodes_in_ffmpeg() {
-        let Some(ffmpeg) = filmcraft_testkit::ffmpeg_or_skip("OpenEXR stills") else { return };
+        let Some(ffmpeg) = litecraft_testkit::ffmpeg_or_skip("OpenEXR stills") else { return };
         let (px, w, h) = picture();
-        let dir = filmcraft_testkit::fixtures::workspace_root().join("target").join("export-tests").join(format!("exr-{}", std::process::id()));
+        let dir = litecraft_testkit::fixtures::workspace_root().join("target").join("export-tests").join(format!("exr-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let lin = filmcraft_color::srgb_u8_to_linear_table();
+        let lin = litecraft_color::srgb_u8_to_linear_table();
         for c in ExrCompression::ALL {
             for alpha in [false, true] {
                 let path = dir.join(format!("f{alpha}-{c:?}.exr"));

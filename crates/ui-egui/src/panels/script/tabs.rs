@@ -1,5 +1,5 @@
 //! Open document views. The internal Help tab has no Project item ID.
-use super::{FilmcraftApp, ItemId, Rect, ScriptUi, practice};
+use super::{LitecraftApp, ItemId, Rect, ScriptUi, practice};
 use crate::dock::{DocumentTab, document_tab_drag};
 use egui::{Key, Sense, vec2};
 use serde::{Deserialize, Serialize};
@@ -19,7 +19,7 @@ impl ScriptUi {
     }
 }
 
-pub(crate) fn activate(app: &mut FilmcraftApp, item: Option<u64>) {
+pub(crate) fn activate(app: &mut LitecraftApp, item: Option<u64>) {
     if item.is_some() {
         app.ui.script.open_document(item);
     } else if !app.ui.script.practicing {
@@ -28,7 +28,7 @@ pub(crate) fn activate(app: &mut FilmcraftApp, item: Option<u64>) {
     remember_tabs(app);
 }
 
-fn remember_tabs(app: &mut FilmcraftApp) {
+fn remember_tabs(app: &mut LitecraftApp) {
     let state = &app.ui.script;
     let view = &mut app.session.state.script_tabs;
     view.open.clear();
@@ -36,7 +36,7 @@ fn remember_tabs(app: &mut FilmcraftApp) {
     view.active = state.item.map(ItemId);
 }
 
-pub(super) fn reconcile(app: &mut FilmcraftApp) {
+pub(super) fn reconcile(app: &mut LitecraftApp) {
     let project = &app.session.project;
     let exists = |id| project.item(ItemId(id)).is_some_and(|item| item.as_script().is_some());
     let state = &mut app.ui.script;
@@ -56,7 +56,7 @@ pub(super) fn reconcile(app: &mut FilmcraftApp) {
     }
 }
 
-fn close(app: &mut FilmcraftApp, item: Option<u64>) {
+fn close(app: &mut LitecraftApp, item: Option<u64>) {
     let state = &mut app.ui.script;
     let Some(index) = state.tabs.iter().position(|tab| tab.item == item) else { return };
     state.tabs.remove(index);
@@ -66,7 +66,7 @@ fn close(app: &mut FilmcraftApp, item: Option<u64>) {
     }
 }
 
-pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, strip: Rect) {
+pub(super) fn show(app: &mut LitecraftApp, ui: &mut egui::Ui, strip: Rect) {
     let t = app.tokens;
     let active = app.ui.script.item;
     let can_close_help = app.ui.script.tabs.len() > 1;

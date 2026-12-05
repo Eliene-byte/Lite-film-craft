@@ -1,0 +1,8 @@
+asset:        io.github.eliene.litecraft.png
+title:        LiteCraft app icon
+author:       Brandon Thomas (LiteCraft owner), for the LiteCraft project
+source:       original work, drawn as SVG in assets/app-icon/litecraft.svg
+license:      MIT OR Apache-2.0
+license-file: assets/app-icon/LICENSE.txt
+added:        2026-10-02 by Claude (agent) for Brandon Thomas
+notes:        Film frame, play mark and speed stroke on a dark tile; drawn by packaging/icons-litecraft.py. Ink #0b0d12, paper #f4f6fa, accent #22d3ee; 512-unit viewBox, rx=112.

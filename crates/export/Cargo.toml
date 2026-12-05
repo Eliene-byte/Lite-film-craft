@@ -1,5 +1,5 @@
 [package]
-name = "filmcraft-export"
+name = "litecraft-export"
 description = "Export pipeline: parallel render → encode → mux, presets, progress/cancel"
 version.workspace = true
 edition.workspace = true
@@ -18,18 +18,18 @@ craft-tga = { workspace = true }
 craft-tiff = { workspace = true, features = ["plain-rgba16"] }
 craft-dpx = { workspace = true }
 craft-video = { workspace = true }
-filmcraft-time = { workspace = true }
-filmcraft-frame = { workspace = true }
-filmcraft-color = { workspace = true }
-filmcraft-media = { workspace = true }
+litecraft-time = { workspace = true }
+litecraft-frame = { workspace = true }
+litecraft-color = { workspace = true }
+litecraft-media = { workspace = true }
 craft-media = { workspace = true, features = ["mxf"] }
-filmcraft-codecs = { workspace = true }
-filmcraft-project = { workspace = true }
-filmcraft-render = { workspace = true }
-filmcraft-audio-dsp = { workspace = true }
-filmcraft-geom = { workspace = true }
-filmcraft-text = { workspace = true }
-filmcraft-isobmff = { workspace = true }
+litecraft-codecs = { workspace = true }
+litecraft-project = { workspace = true }
+litecraft-render = { workspace = true }
+litecraft-audio-dsp = { workspace = true }
+litecraft-geom = { workspace = true }
+litecraft-text = { workspace = true }
+litecraft-isobmff = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -40,4 +40,4 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 
 [dev-dependencies]
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
-filmcraft-testkit = { workspace = true }
+litecraft-testkit = { workspace = true }

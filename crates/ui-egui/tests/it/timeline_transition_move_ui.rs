@@ -7,12 +7,12 @@
 use crate::support::{builder, demo_session, with_snapshots};
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 use egui_kittest::Harness;
-use filmcraft_ui_egui::FilmcraftApp;
+use litecraft_ui_egui::LitecraftApp;
 use serde_json::json;
 
 pub(super) use super::support::step_repaint as step;
 
-pub(super) fn pointer(h: &mut Harness<'static, FilmcraftApp>, pos: Pos2, pressed: Option<bool>) {
+pub(super) fn pointer(h: &mut Harness<'static, LitecraftApp>, pos: Pos2, pressed: Option<bool>) {
     h.input_mut().events.push(Event::PointerMoved(pos));
     if let Some(pressed) = pressed {
         h.input_mut().events.push(Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE });
@@ -20,14 +20,14 @@ pub(super) fn pointer(h: &mut Harness<'static, FilmcraftApp>, pos: Pos2, pressed
     step(h);
 }
 
-pub(super) fn rect(h: &Harness<'static, FilmcraftApp>, id: &str) -> Rect {
+pub(super) fn rect(h: &Harness<'static, LitecraftApp>, id: &str) -> Rect {
     let [x, y, w, height] = h.state().auto.elements.iter().find(|e| e.id == id).unwrap_or_else(|| panic!("missing {id}")).rect;
     Rect::from_min_size(pos2(x, y), vec2(w, height))
 }
 
 /// `app` in the usual window (wgpu when snapshots are on) after its first frames, the Timeline at
 /// 60 px a second.
-pub(super) fn zoomed(app: FilmcraftApp) -> Harness<'static, FilmcraftApp> {
+pub(super) fn zoomed(app: LitecraftApp) -> Harness<'static, LitecraftApp> {
     let mut h = crate::support::build(with_snapshots(builder()), app);
     for _ in 0..4 {
         step(&mut h);
@@ -42,7 +42,7 @@ pub(super) fn zoomed(app: FilmcraftApp) -> Harness<'static, FilmcraftApp> {
 
 /// A sequence with a cross dissolve: between two clips at 0..48f and 48..96f, or a fade-in on the
 /// single clip at 0..48f when `single`.
-pub(super) fn harness(single: bool) -> Harness<'static, FilmcraftApp> {
+pub(super) fn harness(single: bool) -> Harness<'static, LitecraftApp> {
     let mut s = demo_session();
     s.execute("file.newSequence", json!({"name":"Transition move","fps":24})).unwrap();
     let rate = s.sequence_rate();
@@ -52,11 +52,11 @@ pub(super) fn harness(single: bool) -> Harness<'static, FilmcraftApp> {
     let seq = s.active_sequence().unwrap().clone();
     let clip = seq.video_tracks[0].items[if single { 0 } else { 1 }].id;
     s.execute("effects.apply", json!({"effect": "cross_dissolve", "clip": clip.0, "edge": "in"})).unwrap();
-    zoomed(FilmcraftApp::new(s))
+    zoomed(LitecraftApp::new(s))
 }
 
 /// XYZ with a cut transition on each cut: X↔Y and Y↔Z.
-fn harness_xyz() -> Harness<'static, FilmcraftApp> {
+fn harness_xyz() -> Harness<'static, LitecraftApp> {
     let mut s = demo_session();
     s.execute("file.newSequence", json!({"name":"Transition move","fps":24})).unwrap();
     let rate = s.sequence_rate();
@@ -68,7 +68,7 @@ fn harness_xyz() -> Harness<'static, FilmcraftApp> {
     for clip in [y, z] {
         s.execute("effects.apply", json!({"effect": "cross_dissolve", "clip": clip.0, "edge": "in"})).unwrap();
     }
-    zoomed(FilmcraftApp::new(s))
+    zoomed(LitecraftApp::new(s))
 }
 
 /// A drag preview that keeps a transition's offset to its clip (it follows, not lags), and a drop

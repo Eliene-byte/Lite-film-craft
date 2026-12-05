@@ -421,10 +421,10 @@ struct CachedTheme {
     definition: Arc<craft_theme::ThemeDef>,
 }
 
-/// The craft suite's theme pinned to FilmCraft's palette.
+/// The craft suite's theme pinned to LiteCraft's palette.
 ///
 /// The dock's panes, tab strips and headers are drawn by craft-ui against its own token set, while
-/// the panels' bodies draw FilmCraft's (`Tokens::panel_bg`). Left to the suite's defaults the two
+/// the panels' bodies draw LiteCraft's (`Tokens::panel_bg`). Left to the suite's defaults the two
 /// disagree, and every panel shows the suite's grey card inside the app's panel — a box inside a
 /// box. Pinning the suite's surfaces to the app's colours makes the pane and its body one block.
 ///
@@ -477,10 +477,10 @@ fn craft_theme_of(colors: PinnedColors) -> Option<craft_theme::ThemeDef> {
     let builtins = craft_theme::builtins();
     let mut def = builtins.iter().find(|def| def.id.as_str() == craft_theme::SUITE_DEFAULT).or_else(|| builtins.first())?.clone();
     // Not `craft.`, which is the built-ins' namespace.
-    if let Ok(id) = craft_theme::ThemeId::parse("filmcraft.app") {
+    if let Ok(id) = craft_theme::ThemeId::parse("litecraft.app") {
         def.id = id;
     }
-    def.name = "FilmCraft".to_owned();
+    def.name = "LiteCraft".to_owned();
     let pins: Pins = colors.into_iter().map(|(token, c)| (token, Rgba([c.r(), c.g(), c.b(), c.a()]))).collect();
     def.pins = craft_theme::ModePins { light: pins.clone(), dark: pins };
     Some(def)
@@ -491,10 +491,10 @@ fn craft_theme_of(colors: PinnedColors) -> Option<craft_theme::ThemeDef> {
 /// egui visuals. Document names keep their glyphs in every interface language.
 pub fn install(ctx: &egui::Context, t: &Tokens) {
     let mut fonts = FontDefinitions::default();
-    fonts.font_data.insert("inter".into(), Arc::new(FontData::from_static(filmcraft_text::fonts::INTER_REGULAR)));
-    fonts.font_data.insert("inter-medium".into(), Arc::new(FontData::from_static(filmcraft_text::fonts::INTER_MEDIUM)));
-    fonts.font_data.insert("inter-semibold".into(), Arc::new(FontData::from_static(filmcraft_text::fonts::INTER_SEMIBOLD)));
-    fonts.font_data.insert("jbmono".into(), Arc::new(FontData::from_static(filmcraft_text::fonts::JETBRAINS_MONO_REGULAR)));
+    fonts.font_data.insert("inter".into(), Arc::new(FontData::from_static(litecraft_text::fonts::INTER_REGULAR)));
+    fonts.font_data.insert("inter-medium".into(), Arc::new(FontData::from_static(litecraft_text::fonts::INTER_MEDIUM)));
+    fonts.font_data.insert("inter-semibold".into(), Arc::new(FontData::from_static(litecraft_text::fonts::INTER_SEMIBOLD)));
+    fonts.font_data.insert("jbmono".into(), Arc::new(FontData::from_static(litecraft_text::fonts::JETBRAINS_MONO_REGULAR)));
     fonts.families.entry(FontFamily::Proportional).or_default().insert(0, "inter".into());
     fonts.families.entry(FontFamily::Monospace).or_default().insert(0, "jbmono".into());
     fonts.families.insert(FontFamily::Name("semibold".into()), vec!["inter-semibold".into(), "inter".into()]);
@@ -509,7 +509,7 @@ pub fn install(ctx: &egui::Context, t: &Tokens) {
 }
 
 /// Name of the egui font for a craft-fonts entry.
-fn craft_font_name(f: &filmcraft_text::fonts::CraftFont) -> String {
+fn craft_font_name(f: &litecraft_text::fonts::CraftFont) -> String {
     format!("craft:{} {}", f.family, f.style)
 }
 
@@ -517,7 +517,7 @@ fn craft_font_name(f: &filmcraft_text::fonts::CraftFont) -> String {
 /// of every font family, after the app's own fonts: BIZ UDPGothic first (bold before regular in
 /// the "semibold" and "medium" families), then the other Japanese faces.
 fn add_craft_fonts(fonts: &mut FontDefinitions) {
-    let jpan: Vec<_> = filmcraft_text::fonts::craft_japanese().collect();
+    let jpan: Vec<_> = litecraft_text::fonts::craft_japanese().collect();
     for f in &jpan {
         fonts.font_data.insert(craft_font_name(f), Arc::new(FontData::from_static(f.bytes)));
     }
@@ -531,7 +531,7 @@ fn add_craft_fonts(fonts: &mut FontDefinitions) {
 
 pub fn apply_visuals(ctx: &egui::Context, t: &Tokens) {
     let light = t.kind == ThemeKind::Light;
-    // FilmCraft decides between light and dark itself (Settings ▸ Appearance ▸ Appearance Mode), so
+    // LiteCraft decides between light and dark itself (Settings ▸ Appearance ▸ Appearance Mode), so
     // egui must not switch to its other built-in style when the system appearance changes.
     ctx.set_theme(if light { egui::Theme::Light } else { egui::Theme::Dark });
     let mut v = if light { Visuals::light() } else { Visuals::dark() };
@@ -655,7 +655,7 @@ mod tests {
 
     #[test]
     fn the_default_highlight_leaves_the_theme_blues_as_designed() {
-        let default = filmcraft_engine::settings::parse_hex(filmcraft_engine::settings::DEFAULT_HIGHLIGHT);
+        let default = litecraft_engine::settings::parse_hex(litecraft_engine::settings::DEFAULT_HIGHLIGHT);
         for k in [ThemeKind::Dark, ThemeKind::Medium, ThemeKind::Light] {
             assert_eq!(highlight_blues(&Tokens::for_kind(k).with_appearance(default, false)), highlight_blues(&Tokens::for_kind(k)), "{k:?}");
         }
@@ -679,10 +679,10 @@ mod tests {
     #[test]
     fn chinese_names_render_in_every_theme_and_font_family() {
         const CHINESE: &str = "中文旁白音乐声轨测试简体汉语繁體漢語车";
-        filmcraft_text::fonts::scan_system();
-        let available = filmcraft_text::fonts::all_faces()
+        litecraft_text::fonts::scan_system();
+        let available = litecraft_text::fonts::all_faces()
             .iter()
-            .any(|f| matches!(f.info.origin, "system" | filmcraft_text::fonts::CRAFT_ORIGIN) && f.covers_text(CHINESE));
+            .any(|f| matches!(f.info.origin, "system" | litecraft_text::fonts::CRAFT_ORIGIN) && f.covers_text(CHINESE));
         if !available {
             eprintln!("SKIPPED: no craft-fonts or installed Chinese font");
             return;
@@ -709,13 +709,13 @@ mod tests {
         ctx.run_ui(egui::RawInput::default(), |_| {}).textures_delta.clear();
     }
 
-    /// Typed, pasted or IME-composed Hangul draws real glyphs, not the missing-glyph box (artcraft#2093).
+    /// Typed, pasted or IME-composed Hangul draws real glyphs, not the missing-glyph box (litecraft#2093).
     #[test]
     fn korean_text_renders_with_an_installed_korean_font() {
         const KOREAN: &str = "한국어 입력 테스트";
-        filmcraft_text::fonts::scan_system();
+        litecraft_text::fonts::scan_system();
         // `covers_text`, not `has_char`: probing keeps no font file loaded (see `cjk::find_system_font`)
-        let available = filmcraft_text::fonts::all_faces().iter().any(|f| f.info.origin == "system" && f.covers_text(KOREAN));
+        let available = litecraft_text::fonts::all_faces().iter().any(|f| f.info.origin == "system" && f.covers_text(KOREAN));
         if !available {
             eprintln!("SKIPPED: no installed Korean font");
             return;
@@ -741,7 +741,7 @@ mod tests {
     /// first), and Japanese text gets real glyphs, not the replacement box.
     #[test]
     fn japanese_renders_with_craft_fonts() {
-        if filmcraft_text::fonts::craft_japanese().next().is_none() {
+        if litecraft_text::fonts::craft_japanese().next().is_none() {
             eprintln!("SKIPPED: built without craft-fonts (set CRAFT_FONTS_DIR to run)");
             return;
         }
@@ -778,7 +778,7 @@ mod tests {
     #[test]
     fn works_without_craft_fonts() {
         let ctx = installed();
-        let n = filmcraft_text::fonts::craft_japanese().count()
+        let n = litecraft_text::fonts::craft_japanese().count()
             + crate::cjk::craft_fonts().count()
             + crate::rtl::craft_fonts().count()
             + crate::cjk::thai_craft_fonts().count();

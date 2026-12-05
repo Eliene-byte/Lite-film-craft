@@ -1,8 +1,8 @@
 //! Recovery of offline or deleted Script sources uses the same reviewed, undoable rebind command.
 
-use super::{Action, FilmcraftApp, ItemId, ItemKind, ScriptTake};
+use super::{Action, LitecraftApp, ItemId, ItemKind, ScriptTake};
 
-fn source_missing(app: &FilmcraftApp, source: ItemId) -> bool {
+fn source_missing(app: &LitecraftApp, source: ItemId) -> bool {
     let Some(item) = app.session.project.item(source) else { return super::practice::examples(app, source).is_none() };
     match &item.kind {
         ItemKind::Media(_) | ItemKind::Subclip { .. } => app
@@ -16,16 +16,16 @@ fn source_missing(app: &FilmcraftApp, source: ItemId) -> bool {
     }
 }
 
-pub(super) fn needs_rebind(app: &FilmcraftApp, take: &ScriptTake) -> bool {
+pub(super) fn needs_rebind(app: &LitecraftApp, take: &ScriptTake) -> bool {
     take.source.is_none_or(|source| source_missing(app, source))
 }
 
-fn selected_source(app: &FilmcraftApp) -> Option<ItemId> {
+fn selected_source(app: &LitecraftApp) -> Option<ItemId> {
     let [source] = app.session.state.project_selection.as_slice() else { return None };
     (!source_missing(app, *source)).then_some(*source)
 }
 
-pub(super) fn source_menu(app: &mut FilmcraftApp, ui: &mut egui::Ui, take: &ScriptTake, actions: &mut Vec<Action>) {
+pub(super) fn source_menu(app: &mut LitecraftApp, ui: &mut egui::Ui, take: &ScriptTake, actions: &mut Vec<Action>) {
     if let Some(source) = take.source
         && ui.button(tl!("Find in Project")).clicked()
     {

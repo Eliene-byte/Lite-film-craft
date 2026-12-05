@@ -1,8 +1,8 @@
-//! The shared dock and FilmCraft panel body paint the same surface in each theme.
+//! The shared dock and LiteCraft panel body paint the same surface in each theme.
 
 use crate::support::{Drive, Launch, builder, demo_session, driver};
 use egui::{Color32, CornerRadius, Rect, Shape};
-use filmcraft_ui_egui::theme::{ThemeKind, Tokens, craft_theme};
+use litecraft_ui_egui::theme::{ThemeKind, Tokens, craft_theme};
 use serde_json::json;
 
 driver!(Driver);

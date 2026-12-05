@@ -3,13 +3,13 @@
 use std::sync::mpsc::{Sender, channel};
 
 use egui_kittest::Harness;
-use filmcraft_engine::Session;
-use filmcraft_ui_egui::FilmcraftApp;
-use filmcraft_ui_egui::control::ControlRequest;
+use litecraft_engine::Session;
+use litecraft_ui_egui::LitecraftApp;
+use litecraft_ui_egui::control::ControlRequest;
 use serde_json::{Value, json};
 
 struct Driver {
-    harness: Harness<'static, FilmcraftApp>,
+    harness: Harness<'static, LitecraftApp>,
     tx: Sender<ControlRequest>,
     // presets are saved in the app data directory; the test's own, removed with it
     _data: tempfile::TempDir,
@@ -22,9 +22,9 @@ impl Driver {
         let data = tempfile::tempdir().expect("temp data dir");
         session.caption_style_presets.set_dir(data.path());
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(session).with_control(rx);
+        let app = LitecraftApp::new(session).with_control(rx);
         let harness = Harness::builder().with_size(egui::vec2(1600.0, 980.0)).with_max_steps(10_000).build_eframe(move |cc| {
-            filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
+            litecraft_ui_egui::framework::install_headless(&cc.egui_ctx);
             app
         });
         let mut d = Driver { harness, tx, _data: data };

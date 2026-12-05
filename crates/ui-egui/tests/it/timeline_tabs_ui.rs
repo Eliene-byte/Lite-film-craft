@@ -4,7 +4,7 @@
 //! observed in Premiere Pro 26.5.2.
 
 use crate::support::{Drive, Launch, builder, demo_session, driver, save_snapshot, with_snapshots};
-use filmcraft_engine::project::ItemId;
+use litecraft_engine::project::ItemId;
 use serde_json::json;
 
 driver! {
@@ -183,7 +183,7 @@ fn tabs_that_do_not_fit_are_reached_through_a_list() {
 
 #[test]
 fn a_reopened_project_shows_its_tabs_as_they_were_left() {
-    let dir = std::env::temp_dir().join(format!("filmcraft-tabs-ui-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("litecraft-tabs-ui-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("tabs.fcproj").to_string_lossy().to_string();

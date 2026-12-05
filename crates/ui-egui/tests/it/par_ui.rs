@@ -3,13 +3,13 @@
 //! sequence New Sequence From Clip makes of it in the Program monitor. Square pixels stay 4:3.
 //! Driven headless through the control channel.
 //!
-//! With `FILMCRAFT_UI_SHOTS=<dir>` the test also renders the UI with wgpu and writes `par-*.png`.
+//! With `LITECRAFT_UI_SHOTS=<dir>` the test also renders the UI with wgpu and writes `par-*.png`.
 
 use std::sync::Arc;
 
 use crate::support::{Drive, Launch, builder, driver, shots_dir, with_shots};
-use filmcraft_engine::Session;
-use filmcraft_engine::project::{ItemId, ItemKind};
+use litecraft_engine::Session;
+use litecraft_engine::project::{ItemId, ItemKind};
 use serde_json::{Value, json};
 
 driver!(Driver);

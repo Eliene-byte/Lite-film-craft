@@ -5,7 +5,7 @@
 //! by (target, frame, scale, revision); the UI shows the exact frame when ready and otherwise holds
 //! the nearest frame it already has, so scrubbing never flashes black and never blocks the UI.
 //! Sequence frames inside a rendered segment come from its render preview instead of the live
-//! render (see `filmcraft_engine::previews`).
+//! render (see `litecraft_engine::previews`).
 
 use std::cell::Cell;
 use std::collections::{HashMap, VecDeque};
@@ -15,10 +15,10 @@ use std::time::Duration;
 
 use web_time::Instant;
 
-use filmcraft_engine::previews::PreviewStore;
-use filmcraft_engine::{MediaPool, Services};
-use filmcraft_project::{ItemId, Project};
-use filmcraft_time::Tick;
+use litecraft_engine::previews::PreviewStore;
+use litecraft_engine::{MediaPool, Services};
+use litecraft_project::{ItemId, Project};
+use litecraft_time::Tick;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Target {
@@ -29,7 +29,7 @@ pub enum Target {
     /// A GPU frame plan of a sequence (decoded layers + transforms), planned for and composited on
     /// a device that runs these caps. A plan made for other caps is another frame: it may hold
     /// steps this device would have to composite on the CPU, on the UI thread.
-    SequencePlan(ItemId, filmcraft_render::plan::DeviceCaps),
+    SequencePlan(ItemId, litecraft_render::plan::DeviceCaps),
     /// The Multi-Camera view's angle grid of a multi-camera source at its time: one page (grid
     /// side, 0 = automatic; page) of the shown angles, each at the job's scale.
     MulticamGrid(ItemId, u8, u16),
@@ -43,7 +43,7 @@ pub enum Target {
 
 /// Item jobs at this priority or a larger number are background work: thumbnails of the Project
 /// panel and the timeline (50) and the Media Browser (40). Monitors and playback use 0..=3. Their
-/// decoders are small and are not kept (`filmcraft_media::cancel::with_background`).
+/// decoders are small and are not kept (`litecraft_media::cancel::with_background`).
 pub const BACKGROUND_PRIO: u32 = 40;
 
 /// Whether a job is a thumbnail: a single item at a background priority. Sequence frames are never
@@ -66,7 +66,7 @@ pub struct FrameKey {
     pub revision: u64,
     /// Draft decoding (reduced-resolution playback with Settings ▸ Playback ▸ Draft decoding):
     /// sources may decode approximate non-reference pictures
-    /// ([`filmcraft_media::cancel::with_draft`]). Draft frames have their own keys, so a paused
+    /// ([`litecraft_media::cancel::with_draft`]). Draft frames have their own keys, so a paused
     /// monitor, an export or a render never shows one.
     pub draft: bool,
 }
@@ -78,7 +78,7 @@ pub fn draft_playback(playing: bool, scale: f32, enabled: bool) -> bool {
 }
 
 /// A rendered frame as sRGB RGBA8: the color is the picture over black and the fourth byte is
-/// its alpha ([`filmcraft_render::Image::over_black_with_alpha_rgba8`]).
+/// its alpha ([`litecraft_render::Image::over_black_with_alpha_rgba8`]).
 pub struct Rgba {
     pub w: usize,
     pub h: usize,
@@ -135,13 +135,13 @@ fn straight_srgb(a: u8, v: u8) -> u8 {
 struct Job {
     key: FrameKey,
     queued: Instant,
-    /// Set when the job is no longer wanted; sources poll it (`filmcraft_media::cancel`).
+    /// Set when the job is no longer wanted; sources poll it (`litecraft_media::cancel`).
     cancel: Arc<std::sync::atomic::AtomicBool>,
     /// Queued by playback prefetch (dropped when playback stops).
     prefetch: bool,
     /// While playing: how far before this frame the frames are late (the playhead's distance;
     /// zero for the frame due now), so a decoder catching up may skip pictures only late frames
-    /// need (`filmcraft_media::cancel::with_catch_up`).
+    /// need (`litecraft_media::cancel::with_catch_up`).
     catch_up: Option<Tick>,
     time: Tick,
     /// Output scale relative to the target's frame size.
@@ -170,7 +170,7 @@ struct Shared {
     /// Always-on counters for `perf.stats`.
     stats: Mutex<FrameStats>,
     /// The GPU compositor uploads 16-bit planes as they are: plans leave them unconverted
-    /// ([`filmcraft_gpu::prepare_with`]).
+    /// ([`litecraft_gpu::prepare_with`]).
     raw16: AtomicBool,
     /// Set (under the queue lock) when the [`FrameServer`] is dropped: the workers return.
     stop: AtomicBool,
@@ -343,23 +343,23 @@ fn timed_source_of<R>(item: Option<ItemId>, f: impl FnOnce() -> R) -> R {
 }
 
 /// A media source of `item` that times its `video_frame` calls (see [`JobRecord::source_wall`]).
-struct TimedSource(filmcraft_media::SharedSource, ItemId);
+struct TimedSource(litecraft_media::SharedSource, ItemId);
 
-impl filmcraft_media::MediaSource for TimedSource {
-    fn info(&self) -> &filmcraft_media::MediaInfo {
+impl litecraft_media::MediaSource for TimedSource {
+    fn info(&self) -> &litecraft_media::MediaInfo {
         self.0.info()
     }
-    fn video_frame(&self, req: filmcraft_media::FrameRequest) -> filmcraft_media::Result<Arc<filmcraft_frame::VideoFrame>> {
+    fn video_frame(&self, req: litecraft_media::FrameRequest) -> litecraft_media::Result<Arc<litecraft_frame::VideoFrame>> {
         timed_source_of(Some(self.1), || self.0.video_frame(req))
     }
     /// The inner source's unturned frame, timed like [`Self::video_frame`].
-    fn video_frame_unturned(&self, req: filmcraft_media::FrameRequest) -> filmcraft_media::Result<(Arc<filmcraft_frame::VideoFrame>, u8)> {
+    fn video_frame_unturned(&self, req: litecraft_media::FrameRequest) -> litecraft_media::Result<(Arc<litecraft_frame::VideoFrame>, u8)> {
         timed_source(|| self.0.video_frame_unturned(req))
     }
-    fn audio(&self, start: i64, frames: usize, sample_rate: u32) -> filmcraft_media::Result<filmcraft_frame::AudioBuffer> {
+    fn audio(&self, start: i64, frames: usize, sample_rate: u32) -> litecraft_media::Result<litecraft_frame::AudioBuffer> {
         self.0.audio(start, frames, sample_rate)
     }
-    fn audio_stream(&self, stream: usize, start: i64, frames: usize, sample_rate: u32) -> filmcraft_media::Result<filmcraft_frame::AudioBuffer> {
+    fn audio_stream(&self, stream: usize, start: i64, frames: usize, sample_rate: u32) -> litecraft_media::Result<litecraft_frame::AudioBuffer> {
         self.0.audio_stream(stream, start, frames, sample_rate)
     }
 }
@@ -367,11 +367,11 @@ impl filmcraft_media::MediaSource for TimedSource {
 /// The job's source provider: the pool, with source fetches timed (the time feeds
 /// [`FrameServer::render_cost`] and, while profiling, [`JobRecord`]).
 struct JobProvider {
-    inner: filmcraft_engine::media_pool::PoolProvider,
+    inner: litecraft_engine::media_pool::PoolProvider,
 }
 
-impl filmcraft_render::SourceProvider for JobProvider {
-    fn source(&self, item: ItemId) -> Option<filmcraft_media::SharedSource> {
+impl litecraft_render::SourceProvider for JobProvider {
+    fn source(&self, item: ItemId) -> Option<litecraft_media::SharedSource> {
         let s = self.inner.pool.monitor_source(item, self.inner.source(item)?);
         Some(Arc::new(TimedSource(s, item)))
     }
@@ -379,8 +379,8 @@ impl filmcraft_render::SourceProvider for JobProvider {
 
 /// A GPU frame plan with its layers' texel conversions already done (off the UI thread).
 pub struct GpuPlan {
-    pub plan: filmcraft_render::plan::FramePlan,
-    pub prepared: filmcraft_gpu::PreparedPlan,
+    pub plan: litecraft_render::plan::FramePlan,
+    pub prepared: litecraft_gpu::PreparedPlan,
 }
 
 impl GpuPlan {
@@ -650,7 +650,7 @@ impl FrameServer {
             let services = services.clone();
             let rp = repaint.clone();
             let pv = previews.clone();
-            std::thread::Builder::new().name(format!("filmcraft-frames-{i}")).spawn(move || worker(sh, pool, services, pv, rp)).ok();
+            std::thread::Builder::new().name(format!("litecraft-frames-{i}")).spawn(move || worker(sh, pool, services, pv, rp)).ok();
         }
         #[cfg(target_arch = "wasm32")]
         let _ = workers;
@@ -676,7 +676,7 @@ impl FrameServer {
     }
 
     /// Whether the GPU compositor showing the plans uploads 16-bit planes as they are
-    /// ([`filmcraft_gpu::GpuCompositor::uploads_raw_16bit`]).
+    /// ([`litecraft_gpu::GpuCompositor::uploads_raw_16bit`]).
     pub fn set_raw_16bit(&self, on: bool) {
         self.shared.raw16.store(on, Ordering::Relaxed);
     }
@@ -853,7 +853,7 @@ impl FrameServer {
     /// When frames cost more to render than the frame interval (CPU effects), frames that could
     /// not be ready in time are not started and the workers get evenly spaced frames they can
     /// finish ([`playback_plan`]). While `preroll` (clock not started yet) every frame is wanted.
-    pub fn schedule_playback(&self, key: FrameKey, rate: filmcraft_time::FrameRate, scale: f32, project: &Arc<Project>, speed: f64, preroll: bool) {
+    pub fn schedule_playback(&self, key: FrameKey, rate: litecraft_time::FrameRate, scale: f32, project: &Arc<Project>, speed: f64, preroll: bool) {
         let dir = if speed < 0.0 { -1 } else { 1 };
         let step = speed.abs().max(1.0) as i64;
         let fps = rate.as_f64() * speed.abs().max(1.0) / step as f64;
@@ -1227,24 +1227,24 @@ fn run_job(sh: &Shared, job: &Job, pool: &Arc<MediaPool>, services: &Arc<dyn Ser
     // A cancelled job may have missed layers (its source gave up): its result is not cached.
     // A job whose media bytes were still loading (web) rendered with missing layers: like a
     // cancelled one, its result is not cached (the caller retries it).
-    let _ = filmcraft_media::pending::take();
+    let _ = litecraft_media::pending::take();
     let mut loading = false;
-    let preview = filmcraft_media::cancel::with_cancel(&job.cancel, || {
-        filmcraft_media::cancel::with_catch_up(job.catch_up, || {
-            filmcraft_media::cancel::with_draft(job.key.draft, || {
-                filmcraft_media::cancel::with_background(is_background(job), || {
+    let preview = litecraft_media::cancel::with_cancel(&job.cancel, || {
+        litecraft_media::cancel::with_catch_up(job.catch_up, || {
+            litecraft_media::cancel::with_draft(job.key.draft, || {
+                litecraft_media::cancel::with_background(is_background(job), || {
                     if let Target::SequencePlan(seq, caps) = job.key.target {
                         let (plan, pv) = plan_job(job, seq, caps, pool, services, previews);
-                        loading = filmcraft_media::pending::take();
+                        loading = litecraft_media::pending::take();
                         if !job.cancel.load(Ordering::Relaxed) && !loading {
                             // Convert texels for upload here, not on the UI thread when the frame is shown.
-                            let prepared = filmcraft_gpu::prepare_with(&plan, sh.raw16.load(Ordering::Relaxed));
+                            let prepared = litecraft_gpu::prepare_with(&plan, sh.raw16.load(Ordering::Relaxed));
                             sh.plans.lock().unwrap_or_else(PoisonError::into_inner).insert(job.key, GpuPlan { plan, prepared });
                         }
                         pv
                     } else {
                         let (img, pv) = render_job(job, pool, services, previews);
-                        loading = filmcraft_media::pending::take();
+                        loading = litecraft_media::pending::take();
                         if !job.cancel.load(Ordering::Relaxed) && !loading {
                             sh.done.lock().unwrap_or_else(PoisonError::into_inner).insert(job.key, Arc::new(img));
                         }
@@ -1307,7 +1307,7 @@ fn run_job(sh: &Shared, job: &Job, pool: &Arc<MediaPool>, services: &Arc<dyn Ser
 }
 
 /// The preview frame for a sequence job, when its segment has been rendered.
-fn preview_frame(job: &Job, seq: ItemId, pool: &MediaPool, previews: &PreviewStore) -> Option<Arc<filmcraft_frame::VideoFrame>> {
+fn preview_frame(job: &Job, seq: ItemId, pool: &MediaPool, previews: &PreviewStore) -> Option<Arc<litecraft_frame::VideoFrame>> {
     let rate = job.project.sequence(seq)?.settings.frame_rate;
     timed_source(|| previews.frame(pool, &job.project, seq, rate.frame_at(job.time), job.scale))
 }
@@ -1319,34 +1319,34 @@ fn provider(job: &Job, pool: &Arc<MediaPool>, services: &Arc<dyn Services>) -> J
 fn plan_job(
     job: &Job,
     seq: ItemId,
-    caps: filmcraft_render::plan::DeviceCaps,
+    caps: litecraft_render::plan::DeviceCaps,
     pool: &Arc<MediaPool>,
     services: &Arc<dyn Services>,
     previews: &PreviewStore,
-) -> (filmcraft_render::plan::FramePlan, bool) {
-    let opts = filmcraft_render::RenderOptions { scale: job.scale, captions: true, ..Default::default() };
+) -> (litecraft_render::plan::FramePlan, bool) {
+    let opts = litecraft_render::RenderOptions { scale: job.scale, captions: true, ..Default::default() };
     if let Some(frame) = preview_frame(job, seq, pool, previews)
         && let Some(q) = job.project.sequence(seq)
     {
         // One full-frame layer: the preview scaled to the output size. Previews never contain
         // captions (they are not part of the preview hash), so captions are layered on live.
-        let (w, h) = filmcraft_render::output_size(q, job.scale);
-        let matrix = filmcraft_geom::Affine::scale(w as f64 / frame.width.max(1) as f64, h as f64 / frame.height.max(1) as f64);
-        let mut layers = vec![filmcraft_render::plan::PlanLayer { frame, matrix, opacity: 1.0, blend: filmcraft_render::Blend::Normal, fx: None, input: None }];
-        for o in filmcraft_render::caption_overlays(q, job.time, w, h) {
-            layers.push(filmcraft_render::plan::PlanLayer {
-                frame: Arc::new(filmcraft_frame::VideoFrame::rgba_f32(o.w as u32, o.h as u32, o.px)),
-                matrix: filmcraft_geom::Affine::translate(o.x as f64, o.y as f64),
+        let (w, h) = litecraft_render::output_size(q, job.scale);
+        let matrix = litecraft_geom::Affine::scale(w as f64 / frame.width.max(1) as f64, h as f64 / frame.height.max(1) as f64);
+        let mut layers = vec![litecraft_render::plan::PlanLayer { frame, matrix, opacity: 1.0, blend: litecraft_render::Blend::Normal, fx: None, input: None }];
+        for o in litecraft_render::caption_overlays(q, job.time, w, h) {
+            layers.push(litecraft_render::plan::PlanLayer {
+                frame: Arc::new(litecraft_frame::VideoFrame::rgba_f32(o.w as u32, o.h as u32, o.px)),
+                matrix: litecraft_geom::Affine::translate(o.x as f64, o.y as f64),
                 opacity: 1.0,
-                blend: filmcraft_render::Blend::Normal,
+                blend: litecraft_render::Blend::Normal,
                 fx: None,
                 input: None,
             });
         }
-        return (filmcraft_render::plan::FramePlan::Layers { width: w, height: h, layers }, true);
+        return (litecraft_render::plan::FramePlan::Layers { width: w, height: h, layers }, true);
     }
     let provider = provider(job, pool, services);
-    (filmcraft_render::plan::plan_frame(&job.project, seq, job.time, opts, caps, &provider), false)
+    (litecraft_render::plan::plan_frame(&job.project, seq, job.time, opts, caps, &provider), false)
 }
 
 /// Render a job to RGBA8; the flag says whether it came from a render preview.
@@ -1355,34 +1355,34 @@ fn render_job(job: &Job, pool: &Arc<MediaPool>, services: &Arc<dyn Services>, pr
         && let Some(f) = preview_frame(job, seq, pool, previews)
         && let Some(q) = job.project.sequence(seq)
     {
-        let (w, h) = filmcraft_render::output_size(q, job.scale);
-        let img = filmcraft_render::Image { w: f.width as usize, h: f.height as usize, px: f.to_linear_f32() };
+        let (w, h) = litecraft_render::output_size(q, job.scale);
+        let img = litecraft_render::Image { w: f.width as usize, h: f.height as usize, px: f.to_linear_f32() };
         let mut img = if img.w == w && img.h == h {
             img
         } else {
-            img.transformed(w, h, &filmcraft_geom::Affine::scale(w as f64 / img.w.max(1) as f64, h as f64 / img.h.max(1) as f64))
+            img.transformed(w, h, &litecraft_geom::Affine::scale(w as f64 / img.w.max(1) as f64, h as f64 / img.h.max(1) as f64))
         };
         if matches!(job.key.target, Target::Sequence(_)) {
-            for o in filmcraft_render::caption_overlays(q, job.time, w, h) {
+            for o in litecraft_render::caption_overlays(q, job.time, w, h) {
                 o.composite_onto(&mut img.px, w, h);
             }
         }
         return (Rgba { w: img.w, h: img.h, px: img.over_black_with_alpha_rgba8() }, true);
     }
     let provider = provider(job, pool, services);
-    let opts = filmcraft_render::RenderOptions { scale: job.scale, captions: true, ..Default::default() };
+    let opts = litecraft_render::RenderOptions { scale: job.scale, captions: true, ..Default::default() };
     let img = match job.key.target {
         Target::Sequence(seq) | Target::SequencePlan(seq, _) | Target::SequenceLive(seq) => {
-            let (w, h, px) = filmcraft_render::render_sequence_rgba8(&job.project, seq, job.time, opts, &provider);
+            let (w, h, px) = litecraft_render::render_sequence_rgba8(&job.project, seq, job.time, opts, &provider);
             return (Rgba { w, h, px }, false);
         }
-        Target::Item(item) => filmcraft_render::render_item(&job.project, item, job.time, job.scale, &provider),
+        Target::Item(item) => litecraft_render::render_item(&job.project, item, job.time, job.scale, &provider),
         Target::MulticamGrid(item, side, page) => {
             let side = (side > 0).then_some(side as usize);
-            filmcraft_render::multicam::render_grid_page(&job.project, item, job.time, job.scale, side, page as usize, &provider).map(|(img, _)| img)
+            litecraft_render::multicam::render_grid_page(&job.project, item, job.time, job.scale, side, page as usize, &provider).map(|(img, _)| img)
         }
         Target::MulticamAngle(item, angle) => {
-            filmcraft_render::multicam::render_angle_thumbnail(&job.project, item, angle as usize, job.time, job.scale, &provider)
+            litecraft_render::multicam::render_angle_thumbnail(&job.project, item, angle as usize, job.time, job.scale, &provider)
         }
     };
     let rgba = match img {
@@ -1407,7 +1407,7 @@ mod tests {
         FrameKey, Lookback, PlaybackMeter, SOURCE_BOUND_AHEAD, SampleOrigin, Target, background_work, current_source_samples, keeps_playback_job,
         lookback_frames, playback_plan, playback_span, prefetch_depth, recent_keys, same_view, source_cannot_keep_up,
     };
-    use filmcraft_project::ItemId;
+    use litecraft_project::ItemId;
 
     #[test]
     fn a_request_replaces_only_its_own_views_older_frame() {
@@ -1424,13 +1424,13 @@ mod tests {
     #[test]
     fn the_other_pictures_running_decode_survives_a_request() {
         use super::FrameServer;
-        use filmcraft_time::Tick;
+        use litecraft_time::Tick;
         use std::sync::Arc;
         use std::sync::atomic::{AtomicBool, Ordering};
 
         // The request path, with the Trim Monitor's outgoing picture (view 1) still decoding: a
         // stand-in entry in `in_flight` that no worker owns, so no decode can finish it first.
-        let s = filmcraft_engine::Session::default();
+        let s = litecraft_engine::Session::default();
         let fs = FrameServer::new(s.media.clone(), s.services.clone(), s.previews.clone(), 1);
         let key = |frame| FrameKey { target: Target::Item(ItemId(1)), frame, size: 500, revision: 0, draft: false };
         let running = Arc::new(AtomicBool::new(false));
@@ -1444,13 +1444,13 @@ mod tests {
     #[test]
     fn a_running_prefetch_a_picture_asks_for_survives_stopping_playback() {
         use super::FrameServer;
-        use filmcraft_time::Tick;
+        use litecraft_time::Tick;
         use std::sync::Arc;
         use std::sync::atomic::{AtomicBool, Ordering};
 
         // Playback is prefetching a frame (a stand-in entry no worker owns) when a Trim Monitor
         // picture asks for that exact frame; then playback stops.
-        let s = filmcraft_engine::Session::default();
+        let s = litecraft_engine::Session::default();
         let fs = FrameServer::new(s.media.clone(), s.services.clone(), s.previews.clone(), 1);
         let key = |frame| FrameKey { target: Target::Item(ItemId(1)), frame, size: 500, revision: 0, draft: false };
         let prefetching = Arc::new(AtomicBool::new(false));
@@ -1466,13 +1466,13 @@ mod tests {
     #[test]
     fn a_decode_both_pictures_wait_for_survives_either_moving_on() {
         use super::FrameServer;
-        use filmcraft_time::Tick;
+        use litecraft_time::Tick;
         use std::sync::Arc;
         use std::sync::atomic::{AtomicBool, Ordering};
 
         // Both Trim Monitor pictures can show the same frame (the incoming clip starting on the
         // outgoing one's last frame); a trim then moves one of them on while the other still waits.
-        let s = filmcraft_engine::Session::default();
+        let s = litecraft_engine::Session::default();
         let fs = FrameServer::new(s.media.clone(), s.services.clone(), s.previews.clone(), 1);
         let key = |frame| FrameKey { target: Target::Item(ItemId(1)), frame, size: 500, revision: 0, draft: false };
         let running = Arc::new(AtomicBool::new(false));
@@ -1494,7 +1494,7 @@ mod tests {
         assert!(!background_work(1, item));
         // the scopes ask for the program frame at 40 while playing: never background
         assert!(!background_work(40, Target::Sequence(ItemId(1))));
-        assert!(!background_work(50, Target::SequencePlan(ItemId(1), filmcraft_render::plan::DeviceCaps::NONE)));
+        assert!(!background_work(50, Target::SequencePlan(ItemId(1), litecraft_render::plan::DeviceCaps::NONE)));
     }
 
     #[test]
@@ -1525,7 +1525,7 @@ mod tests {
         assert!(!draft_playback(true, 1.0, true), "full resolution is never draft");
         assert!(!draft_playback(false, 0.5, true), "a paused frame is never draft");
         assert!(!draft_playback(true, 0.5, false), "off unless enabled");
-        assert!(!filmcraft_engine::autosave::Preferences::default().playback.draft_decode, "off by default");
+        assert!(!litecraft_engine::autosave::Preferences::default().playback.draft_decode, "off by default");
     }
 
     /// #1673: the recent-frame fallback looks at frames already played, newest revision first.
@@ -1609,7 +1609,7 @@ mod tests {
     #[test]
     fn source_estimate_follows_the_source_being_played() {
         use super::FrameServer;
-        let seq = Target::SequencePlan(ItemId(1), filmcraft_render::plan::DeviceCaps::NONE);
+        let seq = Target::SequencePlan(ItemId(1), litecraft_render::plan::DeviceCaps::NONE);
         let (fast, slow) = (Some(ItemId(2)), Some(ItemId(3)));
         // a fast clip played for 31 jobs, then the playhead reached a slow clip of the same
         // sequence (the same target): one slow sample
@@ -1706,11 +1706,11 @@ mod tests {
         use std::sync::Arc;
         use std::time::{Duration, Instant};
 
-        let s = filmcraft_engine::Session::default();
+        let s = litecraft_engine::Session::default();
         let server = FrameServer::new(s.media.clone(), s.services.clone(), s.previews.clone(), 3);
-        let p = Arc::new(filmcraft_project::Project::new("Frames"));
+        let p = Arc::new(litecraft_project::Project::new("Frames"));
         let key = FrameKey { target: Target::Item(ItemId(999)), frame: 0, size: 32, revision: 0, draft: false };
-        server.request(key, filmcraft_time::Tick::ZERO, 0.1, &p, 0);
+        server.request(key, litecraft_time::Tick::ZERO, 0.1, &p, 0);
         let (shared, project) = (Arc::downgrade(&server.shared), Arc::downgrade(&p));
         drop(p);
         drop(server);
@@ -1729,7 +1729,7 @@ mod tests {
         use std::sync::Arc;
         use std::sync::atomic::Ordering;
 
-        let s = filmcraft_engine::Session::default();
+        let s = litecraft_engine::Session::default();
         let server = FrameServer::new(s.media.clone(), s.services.clone(), s.previews.clone(), 1);
         let job = Job {
             key: FrameKey { target: Target::Item(ItemId(999)), frame: 0, size: 32, revision: 0, draft: false },
@@ -1737,9 +1737,9 @@ mod tests {
             cancel: Default::default(),
             prefetch: false,
             catch_up: None,
-            time: filmcraft_time::Tick::ZERO,
+            time: litecraft_time::Tick::ZERO,
             scale: 0.1,
-            project: Arc::new(filmcraft_project::Project::new("Frames")),
+            project: Arc::new(litecraft_project::Project::new("Frames")),
             prio: 0,
             view: 0,
         };
@@ -1756,11 +1756,11 @@ mod tests {
     #[test]
     fn a_sequence_plan_is_made_for_the_caps_in_its_key() {
         use super::{FrameKey, FrameServer};
-        use filmcraft_media::generators::GeneratorSource;
-        use filmcraft_media::{Generator, MediaSource};
-        use filmcraft_project::{ItemKind, Label, MediaClip, MediaRef, Project, SequenceSettings, TrackKind};
-        use filmcraft_render::plan::{DeviceCaps, FramePlan, PlanStep};
-        use filmcraft_time::{FrameRate, TICKS_PER_SECOND, Tick, TimeRange};
+        use litecraft_media::generators::GeneratorSource;
+        use litecraft_media::{Generator, MediaSource};
+        use litecraft_project::{ItemKind, Label, MediaClip, MediaRef, Project, SequenceSettings, TrackKind};
+        use litecraft_render::plan::{DeviceCaps, FramePlan, PlanStep};
+        use litecraft_time::{FrameRate, TICKS_PER_SECOND, Tick, TimeRange};
         use std::sync::Arc;
         use std::time::{Duration, Instant};
 
@@ -1790,12 +1790,12 @@ mod tests {
         for (track, item) in [(0, matte), (1, adj)] {
             let mut ti = p.make_track_item(item, TrackKind::Video, Tick::ZERO, TimeRange::new(Tick::ZERO, r.tick_of(24)), r).unwrap();
             if item == adj {
-                ti.effects.insert(0, filmcraft_project::find_effect("invert").unwrap().instance());
+                ti.effects.insert(0, litecraft_project::find_effect("invert").unwrap().instance());
             }
             p.sequence_mut(seq).unwrap().video_tracks[track].items.push(ti);
         }
         let p = Arc::new(p);
-        let s = filmcraft_engine::Session::default();
+        let s = litecraft_engine::Session::default();
         let server = FrameServer::new(s.media.clone(), s.services.clone(), s.previews.clone(), 2);
         let key = |caps| FrameKey { target: Target::SequencePlan(seq, caps), frame: 0, size: 1000, revision: 0, draft: false };
         for caps in [DeviceCaps::NONE, DeviceCaps::ALL] {

@@ -1,10 +1,10 @@
 #!/bin/sh
-# The FilmCraft Nightly launcher inside the distro tarball package.sh builds (bin/filmcraft beside
-# bin/filmcraft-bin). Those distro artifacts keep their own profile folder
-# (`XDG_DATA_HOME/filmcraft-nightly/profile`); the plain nightly tar the Launcher installs uses the
+# The LiteCraft Nightly launcher inside the distro tarball package.sh builds (bin/litecraft beside
+# bin/litecraft-bin). Those distro artifacts keep their own profile folder
+# (`XDG_DATA_HOME/litecraft-nightly/profile`); the plain nightly tar the Launcher installs uses the
 # canonical shared template in nightly-launch.sh instead.
-# The entry point inside the Nightly tarball (packaging/linux/nightly.sh stages it as `filmcraft`,
-# beside the GUI as `filmcraft-bin`), and the form every other Nightly Linux package installs.
+# The entry point inside the Nightly tarball (packaging/linux/nightly.sh stages it as `litecraft`,
+# beside the GUI as `litecraft-bin`), and the form every other Nightly Linux package installs.
 #
 # A Nightly build only starts with its private profile, and every package format passes the
 # Launcher's literal protocol: `--launch-profile nightly-v1 --profile-root <dir> -- <files>`. The
@@ -13,8 +13,8 @@
 set -eu
 
 here="$(dirname "$(readlink -f "$0")")"
-bin="$here/filmcraft-bin"
-profile="${XDG_DATA_HOME:-${HOME:-}/.local/share}/filmcraft-nightly/profile"
+bin="$here/litecraft-bin"
+profile="${XDG_DATA_HOME:-${HOME:-}/.local/share}/litecraft-nightly/profile"
 
 # The Launcher's protocol, a bare version query and the usage screen pass through untouched: the
 # first already names its profile, the others must answer without one.

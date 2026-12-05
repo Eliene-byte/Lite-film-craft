@@ -5,19 +5,19 @@
 use std::path::{Path, PathBuf};
 
 use egui_kittest::Harness;
-use filmcraft_engine::Session;
-use filmcraft_ui_egui::FilmcraftApp;
+use litecraft_engine::Session;
+use litecraft_ui_egui::LitecraftApp;
 use serde_json::json;
 
 use super::support::step_repaint as step;
 use crate::support::demo_session;
 
-fn harness() -> Harness<'static, FilmcraftApp> {
+fn harness() -> Harness<'static, LitecraftApp> {
     let mut s = demo_session();
     s.execute("file.newSequence", json!({"name":"Drop test","width":1280,"height":720,"fps":24})).unwrap();
     let mut h = Harness::builder().with_size(egui::vec2(1600.0, 980.0)).build_eframe(move |cc| {
-        filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
-        FilmcraftApp::new(s)
+        litecraft_ui_egui::framework::install_headless(&cc.egui_ctx);
+        LitecraftApp::new(s)
     });
     for _ in 0..4 {
         step(&mut h);
@@ -25,19 +25,19 @@ fn harness() -> Harness<'static, FilmcraftApp> {
     h
 }
 
-fn pointer_to(h: &mut Harness<'static, FilmcraftApp>, pos: egui::Pos2) {
+fn pointer_to(h: &mut Harness<'static, LitecraftApp>, pos: egui::Pos2) {
     h.input_mut().events.push(egui::Event::PointerMoved(pos));
     step(h);
 }
 
-fn control_rect(h: &Harness<'static, FilmcraftApp>, id: &str) -> egui::Rect {
+fn control_rect(h: &Harness<'static, LitecraftApp>, id: &str) -> egui::Rect {
     let [x, y, w, height] = h.state().auto.elements.iter().find(|e| e.id == id).or_else(|| h.state().auto.find(id)).unwrap().rect;
     egui::Rect::from_min_size(egui::pos2(x, y), egui::vec2(w, height))
 }
 
 /// A point 60 px into the Timeline's clip area on the named track row, in the part of the row the
 /// ruler does not cover: in a short Timeline body the first rows can scroll partly under it.
-fn point_on_row(h: &Harness<'static, FilmcraftApp>, row_control: &str) -> egui::Pos2 {
+fn point_on_row(h: &Harness<'static, LitecraftApp>, row_control: &str) -> egui::Pos2 {
     let row = control_rect(h, row_control);
     let panel = control_rect(h, "panel.Timeline");
     let top = h.state().auto.find("timeline.ruler").map_or(row.min.y, |ruler| row.min.y.max(ruler.rect[1] + ruler.rect[3]));
@@ -60,7 +60,7 @@ impl egui::DroppedFile for OsFile {
 
 /// Drops `path` with the pointer over `row_control`, as the OS does: the pointer is hovering first,
 /// then one frame carries the dropped file. The file is cleared afterwards, as egui only reports it once.
-fn drop_on_row(h: &mut Harness<'static, FilmcraftApp>, row_control: &str, path: &Path) {
+fn drop_on_row(h: &mut Harness<'static, LitecraftApp>, row_control: &str, path: &Path) {
     let at = point_on_row(h, row_control);
     pointer_to(h, at);
     h.input_mut().dropped_files.push(std::sync::Arc::new(OsFile(path.to_path_buf())));
@@ -70,7 +70,7 @@ fn drop_on_row(h: &mut Harness<'static, FilmcraftApp>, row_control: &str, path: 
 }
 
 /// (video clips, audio clips) on the active sequence.
-fn clip_counts(h: &Harness<'static, FilmcraftApp>) -> (usize, usize) {
+fn clip_counts(h: &Harness<'static, LitecraftApp>) -> (usize, usize) {
     let q = h.state().session.active_sequence().unwrap();
     (q.video_tracks.iter().map(|t| t.items.len()).sum(), q.audio_tracks.iter().map(|t| t.items.len()).sum())
 }
@@ -142,10 +142,10 @@ fn tone_dropped_on_a_video_row_goes_to_the_audio_track_without_error() {
 }
 
 /// Empty project: no sequence yet. Dropping on the empty Timeline must import *and* make a sequence.
-fn empty_harness() -> Harness<'static, FilmcraftApp> {
+fn empty_harness() -> Harness<'static, LitecraftApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1600.0, 980.0)).build_eframe(move |cc| {
-        filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
-        FilmcraftApp::new(Session::default())
+        litecraft_ui_egui::framework::install_headless(&cc.egui_ctx);
+        LitecraftApp::new(Session::default())
     });
     for _ in 0..4 {
         step(&mut h);
@@ -153,7 +153,7 @@ fn empty_harness() -> Harness<'static, FilmcraftApp> {
     h
 }
 
-fn drop_on_empty_timeline(h: &mut Harness<'static, FilmcraftApp>, path: &Path) {
+fn drop_on_empty_timeline(h: &mut Harness<'static, LitecraftApp>, path: &Path) {
     let panel = control_rect(h, "panel.Timeline");
     pointer_to(h, panel.center());
     h.input_mut().dropped_files.push(std::sync::Arc::new(OsFile(path.to_path_buf())));
@@ -215,15 +215,15 @@ fn several_files_dropped_together_are_placed_in_one_undo_step() {
     assert_eq!(clip_counts(&h), (0, 0), "one undo removes every placed clip");
 }
 
-fn float_panel(h: &mut Harness<'static, FilmcraftApp>, panel: &str, rect: [f32; 4]) {
+fn float_panel(h: &mut Harness<'static, LitecraftApp>, panel: &str, rect: [f32; 4]) {
     let ctx = h.ctx.clone();
-    filmcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "window.floatPanel", json!({"panel": panel, "rect": rect})).unwrap();
+    litecraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "window.floatPanel", json!({"panel": panel, "rect": rect})).unwrap();
     for _ in 0..4 {
         step(h);
     }
 }
 
-fn drop_at(h: &mut Harness<'static, FilmcraftApp>, pos: egui::Pos2, path: &Path) {
+fn drop_at(h: &mut Harness<'static, LitecraftApp>, pos: egui::Pos2, path: &Path) {
     pointer_to(h, pos);
     h.input_mut().dropped_files.push(std::sync::Arc::new(OsFile(path.to_path_buf())));
     step(h);
@@ -231,7 +231,7 @@ fn drop_at(h: &mut Harness<'static, FilmcraftApp>, pos: egui::Pos2, path: &Path)
     step(h);
 }
 
-fn hover_at(h: &mut Harness<'static, FilmcraftApp>, pos: egui::Pos2) -> bool {
+fn hover_at(h: &mut Harness<'static, LitecraftApp>, pos: egui::Pos2) -> bool {
     pointer_to(h, pos);
     h.input_mut().hovered_files.push(Default::default());
     step(h);
@@ -294,7 +294,7 @@ fn offscreen_float_uses_rendered_clamp_and_maximized_timeline_ignores_hidden_flo
     assert!(!hover_at(&mut h, at));
     drop_at(&mut h, at, &still("drop_clamped_occlusion.png"));
     assert_eq!(clip_counts(&h), (0, 0));
-    h.state_mut().ui.keys.maximized = Some(filmcraft_ui_egui::dock::PanelKind::Timeline);
+    h.state_mut().ui.keys.maximized = Some(litecraft_ui_egui::dock::PanelKind::Timeline);
     for _ in 0..4 {
         step(&mut h);
     }
@@ -334,14 +334,14 @@ fn os_cursor_hook_selects_destination_when_egui_pointer_has_no_motion() {
 #[test]
 fn a_floating_window_hidden_by_a_maximized_timeline_does_not_block_drops() {
     let mut h = harness();
-    h.state_mut().ui.keys.maximized = Some(filmcraft_ui_egui::dock::PanelKind::Timeline);
+    h.state_mut().ui.keys.maximized = Some(litecraft_ui_egui::dock::PanelKind::Timeline);
     for _ in 0..4 {
         step(&mut h);
     }
     let at = point_on_row(&h, "timeline.track.V1.target");
     // Floating a panel restores the frames; maximize again so the window over `at` is hidden.
     float_panel(&mut h, "Info", [at.x - 20.0, at.y - 60.0, 320.0, 200.0]);
-    h.state_mut().ui.keys.maximized = Some(filmcraft_ui_egui::dock::PanelKind::Timeline);
+    h.state_mut().ui.keys.maximized = Some(litecraft_ui_egui::dock::PanelKind::Timeline);
     for _ in 0..4 {
         step(&mut h);
     }

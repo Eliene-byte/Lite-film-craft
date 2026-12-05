@@ -1,14 +1,14 @@
 //! Headless UI test of gaps in the Timeline (#648, #668): clicking empty time between two clips
 //! selects the gap (drawn as a light block), and Delete, Backspace or the gap's right-click menu
-//! (Ripple Delete) closes it, as in Premiere Pro. The real `FilmcraftApp` under `egui_kittest`,
+//! (Ripple Delete) closes it, as in Premiere Pro. The real `LitecraftApp` under `egui_kittest`,
 //! driven over the control channel.
 
 use std::sync::mpsc::channel;
 
 use crate::support::{Drive, demo_session, driver, start};
 use egui_kittest::Harness;
-use filmcraft_engine::project::ClipId;
-use filmcraft_ui_egui::FilmcraftApp;
+use litecraft_engine::project::ClipId;
+use litecraft_ui_egui::LitecraftApp;
 use serde_json::{Value, json};
 
 driver!(Driver);
@@ -32,13 +32,13 @@ impl Driver {
         let v1 = &s.active_sequence().unwrap().video_tracks[0];
         let (a, b) = (v1.items[0].id, v1.items[1].id);
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(s).with_control(rx);
+        let app = LitecraftApp::new(s).with_control(rx);
         let mut builder = Harness::builder().with_size(egui::vec2(1600.0, 980.0)).with_max_steps(10_000);
-        if std::env::var_os("FILMCRAFT_UI_SHOTS").is_some() {
+        if std::env::var_os("LITECRAFT_UI_SHOTS").is_some() {
             builder = builder.wgpu();
         }
         let harness = builder.build_eframe(move |cc| {
-            filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
+            litecraft_ui_egui::framework::install_headless(&cc.egui_ctx);
             app
         });
         let d = start(Driver { harness, tx });
@@ -46,7 +46,7 @@ impl Driver {
     }
 
     fn shot(&mut self, name: &str) {
-        let Some(dir) = std::env::var_os("FILMCRAFT_UI_SHOTS").map(std::path::PathBuf::from) else { return };
+        let Some(dir) = std::env::var_os("LITECRAFT_UI_SHOTS").map(std::path::PathBuf::from) else { return };
         self.frames(3);
         std::fs::create_dir_all(&dir).unwrap();
         self.harness.render().unwrap().save(dir.join(format!("{name}.png"))).unwrap();
@@ -200,7 +200,7 @@ fn right_clicking_a_narrow_gap_opens_its_menu_and_closes_it() {
     let ra = d.rect(&format!("timeline.clip.{}", a.0)).unwrap();
     let rb = d.rect(&format!("timeline.clip.{}", b.0)).unwrap();
     let width = rb[0] - (ra[0] + ra[2]);
-    assert!(width > 0.0 && width < 2.0 * f64::from(filmcraft_ui_egui::panels::timeline_hit::EDGE_PX), "narrow gap: {width}px");
+    assert!(width > 0.0 && width < 2.0 * f64::from(litecraft_ui_egui::panels::timeline_hit::EDGE_PX), "narrow gap: {width}px");
 
     d.click_between(a, b, "right");
     assert!(d.gap().is_object(), "right-clicking the gap selects it");
@@ -246,7 +246,7 @@ fn a_narrow_gap_menu_keeps_sync_lock_protection() {
     assert!(d.gap().is_object());
     assert!(d.rect("timeline.gapMenu.edit.rippleDelete").is_some());
     let session = &d.harness.state().session;
-    let why = (filmcraft_engine::find_command("edit.rippleDelete").unwrap().enabled)(session).unwrap_err();
+    let why = (litecraft_engine::find_command("edit.rippleDelete").unwrap().enabled)(session).unwrap_err();
     assert!(why.contains("V2") && why.contains("sync"), "{why}");
     assert!(!session.is_enabled("edit.clear"));
     d.ok("ui.click", json!({"id": "timeline.gapMenu.edit.rippleDelete"}));

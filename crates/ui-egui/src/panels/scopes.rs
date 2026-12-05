@@ -1,7 +1,7 @@
 //! Video Scopes: Vectorscope YUV / HLS, Histogram, Parade (RGB / YUV / RGB-White) and Waveform
 //! (RGB / Luma / YC / YC no Chroma) of the Program frame, in a grid when several are shown.
 //!
-//! The maths is in `filmcraft-scopes` (count grids from the decimated frame); this module has them
+//! The maths is in `litecraft-scopes` (count grids from the decimated frame); this module has them
 //! computed on the scope worker (`crate::scope_worker`, never in the UI pass, so open scopes do not
 //! stall playback), turns them into textures (cached per frame and settings) and draws the
 //! graticules, labels and the
@@ -19,9 +19,9 @@ use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 use egui::{Align2, Color32, Rect, Sense, Stroke, TextureHandle, TextureOptions, pos2, vec2};
-use filmcraft_scopes::{self as sc, Brightness, ColorSpace, ParadeType, Params, Scale, ScopeKind, Signal, Targets, WaveformType};
+use litecraft_scopes::{self as sc, Brightness, ColorSpace, ParadeType, Params, Scale, ScopeKind, Signal, Targets, WaveformType};
 
-use crate::FilmcraftApp;
+use crate::LitecraftApp;
 use crate::frames::{FrameKey, Target};
 use crate::icons::{self, Icon};
 use crate::panels::panel_state::{SCOPE_PRESETS, ScopesState};
@@ -65,12 +65,12 @@ struct SignalOut {
 /// until the new frame's signal is there the last one stays.
 /// Whether the newest signal the scope worker finished for `slot` (`"program"`, `"reference"`)
 /// holds PQ code values: `None` until the worker has made one.
-pub fn worker_signal_pq(app: &FilmcraftApp, slot: &str) -> Option<bool> {
+pub fn worker_signal_pq(app: &LitecraftApp, slot: &str) -> Option<bool> {
     let (_, done) = app.scope_worker.result(&format!("signal-{slot}"))?;
     done.downcast_ref::<SignalOut>().map(|o| o.pq)
 }
 
-pub fn frame_signal(app: &mut FilmcraftApp, ctx: &egui::Context, slot: &str, frame: i64, st: &ScopesState, prio: u32) -> Option<ScopeFrame> {
+pub fn frame_signal(app: &mut LitecraftApp, ctx: &egui::Context, slot: &str, frame: i64, st: &ScopesState, prio: u32) -> Option<ScopeFrame> {
     let seq_id = app.session.state.active_sequence?;
     let q = app.session.active_sequence()?;
     let hdr_seq = q.settings.color.working.is_hdr();
@@ -104,7 +104,7 @@ pub fn frame_signal(app: &mut FilmcraftApp, ctx: &egui::Context, slot: &str, fra
             let (project, pool, services, t) = (app.session.project.clone(), app.session.media.clone(), app.session.services.clone(), rate.tick_of(frame));
             app.scope_worker.submit(ctx, &wslot, key, move || {
                 let provider = pool.provider(project.clone(), services);
-                let signal = Arc::new(filmcraft_engine::scopes::scope_signal_of(&project, seq_id, &provider, t, 0.125, true));
+                let signal = Arc::new(litecraft_engine::scopes::scope_signal_of(&project, seq_id, &provider, t, 0.125, true));
                 Some(Arc::new(SignalOut { signal, pq: true }) as Done)
             });
         }
@@ -121,7 +121,7 @@ pub fn frame_signal(app: &mut FilmcraftApp, ctx: &egui::Context, slot: &str, fra
 }
 
 /// The Video Scopes panel.
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut LitecraftApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
     let st = app.ui.panels.scopes.clone();
     let area = Rect::from_min_max(rect.min, pos2(rect.max.x, rect.max.y - FOOTER_H));
@@ -141,7 +141,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     footer(app, ui, Rect::from_min_max(pos2(rect.min.x, area.max.y), rect.max), sf.as_ref().map(|s| s.space));
 }
 
-fn footer(app: &mut FilmcraftApp, ui: &mut egui::Ui, r: Rect, space: Option<ColorSpace>) {
+fn footer(app: &mut LitecraftApp, ui: &mut egui::Ui, r: Rect, space: Option<ColorSpace>) {
     let t = app.tokens;
     let (scale0, clamp0, space0) = (app.ui.panels.scopes.scale, app.ui.panels.scopes.clamp, app.ui.panels.scopes.color_space);
     let space = space.unwrap_or(space0.resolve(false));
@@ -198,7 +198,7 @@ fn pick(ui: &mut egui::Ui, out: &mut Picks, id: &str, label: &str, on: bool) {
 }
 
 /// The scopes' settings menu (wrench and right-click).
-pub fn settings_menu(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub fn settings_menu(app: &mut LitecraftApp, ui: &mut egui::Ui) {
     ui.set_min_width(220.0);
     let st = app.ui.panels.scopes.clone();
     let mut out: Picks = Vec::new();
@@ -324,7 +324,7 @@ pub fn layout(area: Rect, n: usize) -> Vec<Rect> {
 }
 
 /// Draw `shown` scopes of a frame into `area` (black background expected).
-pub fn draw(app: &mut FilmcraftApp, ui: &mut egui::Ui, area: Rect, shown: &[ScopeKind], sf: &ScopeFrame, st: &ScopesState, prefix: &str) {
+pub fn draw(app: &mut LitecraftApp, ui: &mut egui::Ui, area: Rect, shown: &[ScopeKind], sf: &ScopeFrame, st: &ScopesState, prefix: &str) {
     let cells = layout(area, shown.len());
     if shown.len() > 1 {
         for c in &cells {
@@ -357,7 +357,7 @@ type ImageOut = (usize, usize, Vec<u8>);
 
 /// A texture computed from (frame, settings, scope), kept until either changes. `make` runs on the
 /// scope worker; until its image is there the slot's last texture stays (none at first).
-fn cached_texture(app: &FilmcraftApp, ctx: &egui::Context, slot: String, key: u64, make: impl FnOnce() -> ImageOut + Send + 'static) -> Option<TextureHandle> {
+fn cached_texture(app: &LitecraftApp, ctx: &egui::Context, slot: String, key: u64, make: impl FnOnce() -> ImageOut + Send + 'static) -> Option<TextureHandle> {
     let id = egui::Id::unique(("scope-tex", slot.clone()));
     let mut cached: Option<(u64, TextureHandle)> = ctx.data(|d| d.get_temp::<(u64, TextureHandle)>(id));
     if let Some((k, tex)) = &cached
@@ -406,7 +406,7 @@ fn trace_color(name: &str, wt: Option<WaveformType>) -> [f32; 3] {
     }
 }
 
-fn draw_one(app: &mut FilmcraftApp, ui: &mut egui::Ui, cell: Rect, k: ScopeKind, sf: &ScopeFrame, st: &ScopesState, prefix: &str) {
+fn draw_one(app: &mut LitecraftApp, ui: &mut egui::Ui, cell: Rect, k: ScopeKind, sf: &ScopeFrame, st: &ScopesState, prefix: &str) {
     let ctx = ui.ctx().clone();
     let rows = ((cell.height() - 20.0) * ctx.pixels_per_point()).clamp(64.0, 256.0) as usize;
     let key = hash_of((sf.key, settings_key(st), k, rows));

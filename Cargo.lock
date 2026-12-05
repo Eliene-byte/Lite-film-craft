@@ -3069,7 +3069,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft"
+name = "litecraft"
 version = "0.21.0"
 dependencies = [
  "arboard",
@@ -3081,15 +3081,15 @@ dependencies = [
  "craft-update",
  "eframe",
  "egui",
- "filmcraft-engine",
- "filmcraft-export",
- "filmcraft-format",
- "filmcraft-gpu",
- "filmcraft-platform",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-time",
- "filmcraft-ui-egui",
+ "litecraft-engine",
+ "litecraft-export",
+ "litecraft-format",
+ "litecraft-gpu",
+ "litecraft-platform",
+ "litecraft-project",
+ "litecraft-render",
+ "litecraft-time",
+ "litecraft-ui-egui",
  "glob",
  "log",
  "muda",
@@ -3110,14 +3110,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-audio-dsp"
+name = "litecraft-audio-dsp"
 version = "0.21.0"
 dependencies = [
- "filmcraft-testkit",
+ "litecraft-testkit",
 ]
 
 [[package]]
-name = "filmcraft-automation"
+name = "litecraft-automation"
 version = "0.21.0"
 dependencies = [
  "base64 0.23.1",
@@ -3125,8 +3125,8 @@ dependencies = [
  "craft-control",
  "craft-control-protocol",
  "craft-jsonrpc",
- "filmcraft-engine",
- "filmcraft-time",
+ "litecraft-engine",
+ "litecraft-time",
  "image",
  "rmcp",
  "schemars",
@@ -3138,53 +3138,53 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-bitstream"
+name = "litecraft-bitstream"
 version = "0.21.0"
 dependencies = [
  "craft-media",
 ]
 
 [[package]]
-name = "filmcraft-captions"
+name = "litecraft-captions"
 version = "0.21.0"
 dependencies = [
  "craft-captions",
- "filmcraft-color",
- "filmcraft-project",
- "filmcraft-text",
- "filmcraft-time",
+ "litecraft-color",
+ "litecraft-project",
+ "litecraft-text",
+ "litecraft-time",
 ]
 
 [[package]]
-name = "filmcraft-cfb"
+name = "litecraft-cfb"
 version = "0.21.0"
 dependencies = [
  "craft-cfb",
 ]
 
 [[package]]
-name = "filmcraft-cli"
+name = "litecraft-cli"
 version = "0.21.0"
 dependencies = [
  "craft-media",
- "filmcraft-automation",
- "filmcraft-codecs",
- "filmcraft-engine",
- "filmcraft-export",
- "filmcraft-gpu",
- "filmcraft-media",
- "filmcraft-platform",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-testkit",
- "filmcraft-time",
+ "litecraft-automation",
+ "litecraft-codecs",
+ "litecraft-engine",
+ "litecraft-export",
+ "litecraft-gpu",
+ "litecraft-media",
+ "litecraft-platform",
+ "litecraft-project",
+ "litecraft-render",
+ "litecraft-testkit",
+ "litecraft-time",
  "serde_json",
  "tempfile",
  "tokio",
 ]
 
 [[package]]
-name = "filmcraft-codecs"
+name = "litecraft-codecs"
 version = "0.21.0"
 dependencies = [
  "craft-audio",
@@ -3192,15 +3192,15 @@ dependencies = [
  "craft-media",
  "craft-video",
  "craft-y4m",
- "filmcraft-bitstream",
- "filmcraft-color",
- "filmcraft-dng",
- "filmcraft-frame",
- "filmcraft-isobmff",
- "filmcraft-matroska",
- "filmcraft-media",
- "filmcraft-testkit",
- "filmcraft-time",
+ "litecraft-bitstream",
+ "litecraft-color",
+ "litecraft-dng",
+ "litecraft-frame",
+ "litecraft-isobmff",
+ "litecraft-matroska",
+ "litecraft-media",
+ "litecraft-testkit",
+ "litecraft-time",
  "image",
  "log",
  "rayon",
@@ -3211,7 +3211,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-color"
+name = "litecraft-color"
 version = "0.21.0"
 dependencies = [
  "proptest",
@@ -3219,12 +3219,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-dng"
+name = "litecraft-dng"
 version = "0.21.0"
 dependencies = [
  "craft-raw",
  "craft-tiff",
- "filmcraft-dng",
+ "litecraft-dng",
  "image",
  "rayon",
  "serde",
@@ -3233,47 +3233,47 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-edit"
+name = "litecraft-edit"
 version = "0.21.0"
 dependencies = [
- "filmcraft-geom",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-time",
+ "litecraft-geom",
+ "litecraft-media",
+ "litecraft-project",
+ "litecraft-time",
  "proptest",
  "serde_json",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "filmcraft-engine"
+name = "litecraft-engine"
 version = "0.21.0"
 dependencies = [
  "chrono",
  "craft-control",
  "craft-docpath",
  "craft-media",
- "filmcraft-audio-dsp",
- "filmcraft-captions",
- "filmcraft-codecs",
- "filmcraft-color",
- "filmcraft-dng",
- "filmcraft-edit",
- "filmcraft-export",
- "filmcraft-format",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-interchange",
- "filmcraft-isobmff",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-scopes",
- "filmcraft-speech",
- "filmcraft-testkit",
- "filmcraft-text",
- "filmcraft-time",
- "filmcraft-tts",
+ "litecraft-audio-dsp",
+ "litecraft-captions",
+ "litecraft-codecs",
+ "litecraft-color",
+ "litecraft-dng",
+ "litecraft-edit",
+ "litecraft-export",
+ "litecraft-format",
+ "litecraft-frame",
+ "litecraft-geom",
+ "litecraft-interchange",
+ "litecraft-isobmff",
+ "litecraft-media",
+ "litecraft-project",
+ "litecraft-render",
+ "litecraft-scopes",
+ "litecraft-speech",
+ "litecraft-testkit",
+ "litecraft-text",
+ "litecraft-time",
+ "litecraft-tts",
  "image",
  "log",
  "rayon",
@@ -3286,7 +3286,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-export"
+name = "litecraft-export"
 version = "0.21.0"
 dependencies = [
  "craft-audio",
@@ -3298,18 +3298,18 @@ dependencies = [
  "craft-tga",
  "craft-tiff",
  "craft-video",
- "filmcraft-audio-dsp",
- "filmcraft-codecs",
- "filmcraft-color",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-isobmff",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-testkit",
- "filmcraft-text",
- "filmcraft-time",
+ "litecraft-audio-dsp",
+ "litecraft-codecs",
+ "litecraft-color",
+ "litecraft-frame",
+ "litecraft-geom",
+ "litecraft-isobmff",
+ "litecraft-media",
+ "litecraft-project",
+ "litecraft-render",
+ "litecraft-testkit",
+ "litecraft-text",
+ "litecraft-time",
  "flate2",
  "image",
  "log",
@@ -3321,15 +3321,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-format"
+name = "litecraft-format"
 version = "0.21.0"
 dependencies = [
  "chrono",
  "craft-docpath",
  "craft-fcproj-format",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-time",
+ "litecraft-media",
+ "litecraft-project",
+ "litecraft-time",
  "log",
  "serde",
  "serde_json",
@@ -3338,17 +3338,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-frame"
+name = "litecraft-frame"
 version = "0.21.0"
 dependencies = [
- "filmcraft-color",
- "filmcraft-time",
+ "litecraft-color",
+ "litecraft-time",
  "rayon",
  "serde",
 ]
 
 [[package]]
-name = "filmcraft-geom"
+name = "litecraft-geom"
 version = "0.21.0"
 dependencies = [
  "proptest",
@@ -3356,35 +3356,35 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-golden"
+name = "litecraft-golden"
 version = "0.21.0"
 dependencies = [
- "filmcraft-color",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-gpu",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-testkit",
- "filmcraft-time",
+ "litecraft-color",
+ "litecraft-frame",
+ "litecraft-geom",
+ "litecraft-gpu",
+ "litecraft-media",
+ "litecraft-project",
+ "litecraft-render",
+ "litecraft-testkit",
+ "litecraft-time",
  "pollster 1.0.1",
  "wgpu",
 ]
 
 [[package]]
-name = "filmcraft-gpu"
+name = "litecraft-gpu"
 version = "0.21.0"
 dependencies = [
  "bytemuck",
- "filmcraft-color",
- "filmcraft-export",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-time",
+ "litecraft-color",
+ "litecraft-export",
+ "litecraft-frame",
+ "litecraft-geom",
+ "litecraft-media",
+ "litecraft-project",
+ "litecraft-render",
+ "litecraft-time",
  "image",
  "log",
  "pollster 1.0.1",
@@ -3394,18 +3394,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-interchange"
+name = "litecraft-interchange"
 version = "0.21.0"
 dependencies = [
  "craft-aaf",
  "craft-audio",
  "craft-timeline",
- "filmcraft-cfb",
- "filmcraft-color",
- "filmcraft-geom",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-time",
+ "litecraft-cfb",
+ "litecraft-color",
+ "litecraft-geom",
+ "litecraft-media",
+ "litecraft-project",
+ "litecraft-time",
  "proptest",
  "roxmltree",
  "serde",
@@ -3414,26 +3414,26 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-isobmff"
+name = "litecraft-isobmff"
 version = "0.21.0"
 dependencies = [
  "craft-media",
- "filmcraft-testkit",
+ "litecraft-testkit",
  "proptest",
  "serde_json",
 ]
 
 [[package]]
-name = "filmcraft-matroska"
+name = "litecraft-matroska"
 version = "0.21.0"
 dependencies = [
  "craft-media",
- "filmcraft-testkit",
+ "litecraft-testkit",
  "serde_json",
 ]
 
 [[package]]
-name = "filmcraft-media"
+name = "litecraft-media"
 version = "0.21.0"
 dependencies = [
  "craft-audio",
@@ -3446,11 +3446,11 @@ dependencies = [
  "craft-sniff",
  "craft-tga",
  "craft-tiff",
- "filmcraft-color",
- "filmcraft-dng",
- "filmcraft-frame",
- "filmcraft-testkit",
- "filmcraft-time",
+ "litecraft-color",
+ "litecraft-dng",
+ "litecraft-frame",
+ "litecraft-testkit",
+ "litecraft-time",
  "image",
  "png 0.18.1",
  "rayon",
@@ -3460,21 +3460,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-platform"
+name = "litecraft-platform"
 version = "0.21.0"
 dependencies = [
  "craft-video",
- "filmcraft-bitstream",
- "filmcraft-codecs",
- "filmcraft-color",
- "filmcraft-export",
- "filmcraft-frame",
- "filmcraft-isobmff",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-testkit",
- "filmcraft-time",
+ "litecraft-bitstream",
+ "litecraft-codecs",
+ "litecraft-color",
+ "litecraft-export",
+ "litecraft-frame",
+ "litecraft-isobmff",
+ "litecraft-media",
+ "litecraft-project",
+ "litecraft-render",
+ "litecraft-testkit",
+ "litecraft-time",
  "libc",
  "libloading",
  "log",
@@ -3491,13 +3491,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-project"
+name = "litecraft-project"
 version = "0.21.0"
 dependencies = [
- "filmcraft-color",
- "filmcraft-geom",
- "filmcraft-media",
- "filmcraft-time",
+ "litecraft-color",
+ "litecraft-geom",
+ "litecraft-media",
+ "litecraft-time",
  "proptest",
  "serde",
  "serde_json",
@@ -3506,18 +3506,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-render"
+name = "litecraft-render"
 version = "0.21.0"
 dependencies = [
- "filmcraft-audio-dsp",
- "filmcraft-captions",
- "filmcraft-color",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-text",
- "filmcraft-time",
+ "litecraft-audio-dsp",
+ "litecraft-captions",
+ "litecraft-color",
+ "litecraft-frame",
+ "litecraft-geom",
+ "litecraft-media",
+ "litecraft-project",
+ "litecraft-text",
+ "litecraft-time",
  "image",
  "rayon",
  "rustix 1.1.6",
@@ -3526,22 +3526,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-scopes"
+name = "litecraft-scopes"
 version = "0.21.0"
 dependencies = [
- "filmcraft-color",
+ "litecraft-color",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "filmcraft-speech"
+name = "litecraft-speech"
 version = "0.21.0"
 dependencies = [
  "candle-core",
  "candle-nn",
- "filmcraft-project",
- "filmcraft-time",
+ "litecraft-project",
+ "litecraft-time",
  "rayon",
  "rustls",
  "rustls-rustcrypto",
@@ -3554,7 +3554,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-testkit"
+name = "litecraft-testkit"
 version = "0.21.0"
 dependencies = [
  "chrono",
@@ -3563,11 +3563,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-text"
+name = "litecraft-text"
 version = "0.21.0"
 dependencies = [
  "craft-font-catalog",
- "filmcraft-color",
+ "litecraft-color",
  "harfrust 0.12.0",
  "skrifa 0.44.0",
  "tempfile",
@@ -3577,7 +3577,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-time"
+name = "litecraft-time"
 version = "0.21.0"
 dependencies = [
  "craft-time",
@@ -3585,13 +3585,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-tts"
+name = "litecraft-tts"
 version = "0.21.0"
 dependencies = [
  "candle-core",
  "candle-nn",
- "filmcraft-audio-dsp",
- "filmcraft-tts-text",
+ "litecraft-audio-dsp",
+ "litecraft-tts-text",
  "serde",
  "serde_json",
  "sha2",
@@ -3600,7 +3600,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-tts-text"
+name = "litecraft-tts-text"
 version = "0.21.0"
 dependencies = [
  "serde",
@@ -3608,7 +3608,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-ui-egui"
+name = "litecraft-ui-egui"
 version = "0.21.0"
 dependencies = [
  "cpu-time",
@@ -3624,27 +3624,27 @@ dependencies = [
  "egui",
  "egui_extras",
  "egui_kittest",
- "filmcraft-audio-dsp",
- "filmcraft-captions",
- "filmcraft-codecs",
- "filmcraft-color",
- "filmcraft-dng",
- "filmcraft-edit",
- "filmcraft-engine",
- "filmcraft-export",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-gpu",
- "filmcraft-interchange",
- "filmcraft-media",
- "filmcraft-platform",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-scopes",
- "filmcraft-testkit",
- "filmcraft-text",
- "filmcraft-time",
- "filmcraft-tts",
+ "litecraft-audio-dsp",
+ "litecraft-captions",
+ "litecraft-codecs",
+ "litecraft-color",
+ "litecraft-dng",
+ "litecraft-edit",
+ "litecraft-engine",
+ "litecraft-export",
+ "litecraft-frame",
+ "litecraft-geom",
+ "litecraft-gpu",
+ "litecraft-interchange",
+ "litecraft-media",
+ "litecraft-platform",
+ "litecraft-project",
+ "litecraft-render",
+ "litecraft-scopes",
+ "litecraft-testkit",
+ "litecraft-text",
+ "litecraft-time",
+ "litecraft-tts",
  "image",
  "log",
  "pollster 1.0.1",
@@ -3659,22 +3659,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft-web"
+name = "litecraft-web"
 version = "0.21.0"
 dependencies = [
  "craft-web-api",
  "craft-web-host",
  "eframe",
  "egui",
- "filmcraft-codecs",
- "filmcraft-color",
- "filmcraft-engine",
- "filmcraft-format",
- "filmcraft-frame",
- "filmcraft-isobmff",
- "filmcraft-media",
- "filmcraft-time",
- "filmcraft-ui-egui",
+ "litecraft-codecs",
+ "litecraft-color",
+ "litecraft-engine",
+ "litecraft-format",
+ "litecraft-frame",
+ "litecraft-isobmff",
+ "litecraft-media",
+ "litecraft-time",
+ "litecraft-ui-egui",
  "js-sys",
  "log",
  "serde_json",
@@ -10313,7 +10313,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 name = "xtask"
 version = "0.21.0"
 dependencies = [
- "filmcraft-testkit",
+ "litecraft-testkit",
  "serde_json",
 ]
 

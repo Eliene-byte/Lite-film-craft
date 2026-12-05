@@ -1,10 +1,10 @@
 //! Shared row measurements and candle geometry; painting and hit targets use the same coordinates.
 
 use egui::Align2;
-use filmcraft_project::{ScriptElement, ScriptLine};
+use litecraft_project::{ScriptElement, ScriptLine};
 
 use super::{
-    Arc, DEFAULT_LINE_H, DEFAULT_THUMB_W, FilmcraftApp, HashMap, MAX_THUMB_W, MAX_VISUAL_LINES, MIN_THUMB_W, Rect, SCRIPT_FONT_SIZE, ScriptDocument,
+    Arc, DEFAULT_LINE_H, DEFAULT_THUMB_W, LitecraftApp, HashMap, MAX_THUMB_W, MAX_VISUAL_LINES, MIN_THUMB_W, Rect, SCRIPT_FONT_SIZE, ScriptDocument,
     ScriptTake, ScriptUi, TAKE_HEADER_H, THUMB_CHIN_H, Tokens,
 };
 
@@ -105,7 +105,7 @@ pub(super) struct Margins {
 }
 
 impl Margins {
-    pub fn new(app: &FilmcraftApp, ui: &egui::Ui, width: f32) -> Self {
+    pub fn new(app: &LitecraftApp, ui: &egui::Ui, width: f32) -> Self {
         let state = &app.ui.script;
         let doc = super::document(app);
         let mut scene_start = ROW_NUMBER_INSET;
@@ -173,7 +173,7 @@ pub(super) fn row_galley(ui: &egui::Ui, line: &ScriptLine, font: egui::FontId, c
 
 /// Measured once per document identity and view settings; a 4 MiB script may have 50,000 rows, so only
 /// visible rows are painted while their cached prefix heights keep the candles in exact alignment.
-pub(super) fn row_layout(app: &mut FilmcraftApp, ui: &egui::Ui, doc: &Arc<ScriptDocument>, left_w: f32, text_inset: f32) {
+pub(super) fn row_layout(app: &mut LitecraftApp, ui: &egui::Ui, doc: &Arc<ScriptDocument>, left_w: f32, text_inset: f32) {
     let width = left_w.round().max(1.0) as u32;
     let inset = text_inset.round().max(1.0) as u32;
     let font = script_font(&app.ui.script);

@@ -5,7 +5,7 @@
 //! project as `<name>-YYYY-MM-DD_HH-MM-SS.fcproj`, keeping at most *Maximum Project Versions* files.
 //! Optionally the project file itself is saved too.
 //!
-//! **Recovery journal** (FilmCraft addition): while the project has unsaved changes, a snapshot is
+//! **Recovery journal** (LiteCraft addition): while the project has unsaved changes, a snapshot is
 //! written to `<data dir>/Recovery/<session>/snapshot.fcproj` shortly after each change (debounced,
 //! and at least every *N* seconds while edits keep coming). Each running app holds an OS lock on
 //! `<session>/lock`; when the process dies (crash, `kill -9`, power cut) the lock is released, so on
@@ -25,8 +25,8 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-use filmcraft_format::autosave as names;
-use filmcraft_project::Project;
+use litecraft_format::autosave as names;
+use litecraft_project::Project;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use web_time::{Instant, SystemTime, UNIX_EPOCH};
@@ -101,8 +101,8 @@ pub struct PlaybackPrefs {
     /// a paused frame. Off by default.
     pub draft_decode: bool,
     /// "Hardware decoding": `auto` (default: the system's hardware decoder for streams it
-    /// supports, e.g. VideoToolbox H.264 / HEVC on macOS, falling back to FilmCraft's own decoder)
-    /// or `off` (always FilmCraft's own decoders). Media already open keeps its decoder until it
+    /// supports, e.g. VideoToolbox H.264 / HEVC on macOS, falling back to LiteCraft's own decoder)
+    /// or `off` (always LiteCraft's own decoders). Media already open keeps its decoder until it
     /// is reopened.
     pub hardware_decoding: String,
 }
@@ -195,8 +195,8 @@ pub struct Preferences {
     pub project_panel: crate::project_panel::ProjectPanelPrefs,
     /// Media Browser: Favorites, recent directories, file types, view, columns.
     pub media_browser: crate::media_browser::MediaBrowserPrefs,
-    /// Settings ▸ AI Integrations: the control port agents connect on while the ArtCraft Launcher's
-    /// switch lets them in, the folders they open from and save to, and what `filmcraft-cli mcp`
+    /// Settings ▸ AI Integrations: the control port agents connect on while a suite launcher's
+    /// switch lets them in, the folders they open from and save to, and what `litecraft-cli mcp`
     /// does while the app is closed. Only the person changes them: `prefs.set` and `prefs.reset`
     /// refuse this section ([`crate::Session::set_agent_settings`] is the dialog's way in).
     pub integrations: craft_control::agents::AgentSettings,
@@ -313,7 +313,7 @@ impl Default for MediaPrefs {
 }
 
 /// Essential Sound: user presets saved from the panel (built-in presets live in
-/// `filmcraft_project::essential`).
+/// `litecraft_project::essential`).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct EssentialSoundPrefs {
@@ -323,7 +323,7 @@ pub struct EssentialSoundPrefs {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct UserSoundPreset {
     pub name: String,
-    pub settings: filmcraft_project::EssentialSound,
+    pub settings: litecraft_project::EssentialSound,
 }
 
 /// Preferences ▸ Audio (the mixer-automation part) and the Track Mixer panel-menu toggle.
@@ -392,12 +392,12 @@ impl Default for AudioPrefs {
 
 impl AudioPrefs {
     /// Auto-Match target for an audio type.
-    pub fn loudness_target(&self, t: filmcraft_project::AudioType) -> f64 {
+    pub fn loudness_target(&self, t: litecraft_project::AudioType) -> f64 {
         match t {
-            filmcraft_project::AudioType::Dialogue => self.dialogue_target_lufs,
-            filmcraft_project::AudioType::Music => self.music_target_lufs,
-            filmcraft_project::AudioType::Sfx => self.sfx_target_lufs,
-            filmcraft_project::AudioType::Ambience => self.ambience_target_lufs,
+            litecraft_project::AudioType::Dialogue => self.dialogue_target_lufs,
+            litecraft_project::AudioType::Music => self.music_target_lufs,
+            litecraft_project::AudioType::Sfx => self.sfx_target_lufs,
+            litecraft_project::AudioType::Ambience => self.ambience_target_lufs,
         }
     }
     fn clamp(&mut self) {
@@ -507,7 +507,7 @@ impl Preferences {
         if let Some(d) = path.parent() {
             fs::create_dir_all(d)?;
         }
-        filmcraft_format::atomic_write(path, &serde_json::to_vec_pretty(self).unwrap_or_default())
+        litecraft_format::atomic_write(path, &serde_json::to_vec_pretty(self).unwrap_or_default())
     }
 }
 
@@ -543,28 +543,28 @@ pub fn data_dir_override() -> Option<&'static Path> {
 }
 
 /// The data directory. A selected private root ([`set_data_dir_override`]) wins; otherwise
-/// `FILMCRAFT_DATA_DIR` overrides; a portable install ([`PORTABLE_MARKER`] next to the executable)
+/// `LITECRAFT_DATA_DIR` overrides; a portable install ([`PORTABLE_MARKER`] next to the executable)
 /// uses `<exe dir>/data`; otherwise the per-user directory:
-/// macOS `~/Library/Application Support/FilmCraft`, Windows `%APPDATA%\FilmCraft`,
-/// elsewhere `$XDG_DATA_HOME/filmcraft` or `~/.local/share/filmcraft`.
+/// macOS `~/Library/Application Support/LiteCraft`, Windows `%APPDATA%\LiteCraft`,
+/// elsewhere `$XDG_DATA_HOME/litecraft` or `~/.local/share/litecraft`.
 pub fn default_data_dir() -> Option<PathBuf> {
     if let Some(root) = data_dir_override() {
         return Some(root.to_path_buf());
     }
     let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
-    if let Some(d) = env("FILMCRAFT_DATA_DIR") {
+    if let Some(d) = env("LITECRAFT_DATA_DIR") {
         return Some(d);
     }
     if let Some(d) = std::env::current_exe().ok().and_then(|exe| exe.parent().and_then(portable_data_dir)) {
         return Some(d);
     }
     if cfg!(target_os = "macos") {
-        return env("HOME").map(|h| h.join("Library/Application Support/FilmCraft"));
+        return env("HOME").map(|h| h.join("Library/Application Support/LiteCraft"));
     }
     if cfg!(windows) {
-        return env("APPDATA").map(|h| h.join("FilmCraft"));
+        return env("APPDATA").map(|h| h.join("LiteCraft"));
     }
-    env("XDG_DATA_HOME").map(|d| d.join("filmcraft")).or_else(|| env("HOME").map(|h| h.join(".local/share/filmcraft")))
+    env("XDG_DATA_HOME").map(|d| d.join("litecraft")).or_else(|| env("HOME").map(|h| h.join(".local/share/litecraft")))
 }
 
 pub fn unix_now() -> i64 {
@@ -647,10 +647,10 @@ pub fn scan_candidates(data_dir: &Path, skip: Option<&Path>) -> Vec<RecoveryCand
 }
 
 /// Load a candidate's snapshot.
-pub fn load_candidate(c: &RecoveryCandidate) -> Result<filmcraft_format::Loaded, String> {
-    let b = filmcraft_media::reader::read_regular_file_bounded(&c.dir.join(SNAPSHOT), filmcraft_format::MAX_PROJECT_BYTES)
+pub fn load_candidate(c: &RecoveryCandidate) -> Result<litecraft_format::Loaded, String> {
+    let b = litecraft_media::reader::read_regular_file_bounded(&c.dir.join(SNAPSHOT), litecraft_format::MAX_PROJECT_BYTES)
         .map_err(|e| format!("{}: {e}", c.dir.display()))?;
-    filmcraft_format::decode(&b).map_err(|e| e.to_string())
+    litecraft_format::decode(&b).map_err(|e| e.to_string())
 }
 
 pub fn discard_candidate(c: &RecoveryCandidate) -> io::Result<()> {
@@ -812,11 +812,11 @@ impl Persistence {
             first_pending: None,
             last_change: Instant::now(),
             next_autosave: Instant::now(),
-            meta: JournalMeta { pid, started_unix: started, generator: filmcraft_format::generator(), ..Default::default() },
+            meta: JournalMeta { pid, started_unix: started, generator: litecraft_format::generator(), ..Default::default() },
         };
         w.next_autosave = Instant::now() + w.autosave_interval();
         let worker_failure = failure.clone();
-        let thread = std::thread::Builder::new().name("filmcraft-autosave".into()).spawn(move || {
+        let thread = std::thread::Builder::new().name("litecraft-autosave".into()).spawn(move || {
             if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| w.run(rx))).is_err() {
                 worker_failure.report();
             }
@@ -926,7 +926,7 @@ impl Persistence {
         if snap.is_file() {
             if let Some(mut m) = fs::read(self.session_dir.join(META)).ok().and_then(|b| serde_json::from_slice::<JournalMeta>(&b).ok()) {
                 m.clean_exit = true;
-                let _ = filmcraft_format::atomic_write(&self.session_dir.join(META), &serde_json::to_vec_pretty(&m).unwrap_or_default());
+                let _ = litecraft_format::atomic_write(&self.session_dir.join(META), &serde_json::to_vec_pretty(&m).unwrap_or_default());
             }
         } else {
             let _ = fs::remove_dir_all(&self.session_dir);
@@ -1085,7 +1085,7 @@ impl Worker {
         // Recovery installs the snapshot with `meta.project_path` as its document: stored paths
         // are relative to the project's own file (#3067).
         let stored = crate::doc_path::project_for_document(&s.project, s.path.as_deref(), |p| s.media.follow(p));
-        let bytes = filmcraft_format::encode(&stored, false);
+        let bytes = litecraft_format::encode(&stored, false);
         let serialize_ms = t0.elapsed().as_secs_f64() * 1000.0;
         let t1 = Instant::now();
         let unix = unix_now();
@@ -1096,8 +1096,8 @@ impl Worker {
         meta.project_path = s.path.clone();
         meta.bytes = bytes.len();
         // Snapshot first, then the meta that makes it a candidate.
-        let r = filmcraft_format::atomic_write(&self.session_dir.join(SNAPSHOT), &bytes)
-            .and_then(|_| filmcraft_format::atomic_write(&self.session_dir.join(META), &serde_json::to_vec_pretty(&meta).unwrap_or_default()));
+        let r = litecraft_format::atomic_write(&self.session_dir.join(SNAPSHOT), &bytes)
+            .and_then(|_| litecraft_format::atomic_write(&self.session_dir.join(META), &serde_json::to_vec_pretty(&meta).unwrap_or_default()));
         let write_ms = t1.elapsed().as_secs_f64() * 1000.0;
         match r {
             Ok(()) => {
@@ -1144,7 +1144,7 @@ impl Worker {
         // auto-save directory, and the project file when Auto Save also saves the project (#3067).
         let dst = dir.join(names::auto_save_name(&name, unix, (self.local_offset)(unix)));
         let stored = crate::doc_path::project_for_document(&s.project, dst.to_str(), |p| s.media.follow(p));
-        let bytes = filmcraft_format::encode(&stored, false);
+        let bytes = litecraft_format::encode(&stored, false);
         let serialize_ms = t0.elapsed().as_secs_f64() * 1000.0;
         let t1 = Instant::now();
         let r = names::write_auto_save(&dir, &name, unix, (self.local_offset)(unix), &bytes, self.prefs.max_versions as usize);
@@ -1157,7 +1157,7 @@ impl Worker {
                     && let Some(p) = &s.path
                 {
                     let stored = crate::doc_path::project_for_document(&s.project, Some(p.as_str()), |x| s.media.follow(x));
-                    match filmcraft_format::atomic_write(Path::new(p), &filmcraft_format::encode(&stored, false)) {
+                    match litecraft_format::atomic_write(Path::new(p), &litecraft_format::encode(&stored, false)) {
                         Ok(()) => {
                             let _ = self.events.send(WorkerEvent::SavedProject { path: p.clone(), revision: s.revision });
                         }
@@ -1185,7 +1185,7 @@ mod durability_tests {
         let _ = fs::remove_dir_all(&d);
         let old_dir = recovery_root(&d).join("1-1");
         fs::create_dir_all(&old_dir).unwrap();
-        let bytes = filmcraft_format::encode(&Project::default(), false);
+        let bytes = litecraft_format::encode(&Project::default(), false);
         let original = old_dir.join(SNAPSHOT);
         fs::write(&original, &bytes).unwrap();
         let mut session = crate::Session::default();
@@ -1244,7 +1244,7 @@ mod worker_failure_tests {
         let path = dir.join("manual.fcproj");
         s.execute("file.saveAs", json!({"path": path.to_string_lossy()})).unwrap();
         assert!(!s.is_dirty());
-        let loaded = filmcraft_format::decode(&fs::read(&path).unwrap()).unwrap();
+        let loaded = litecraft_format::decode(&fs::read(&path).unwrap()).unwrap();
         assert_eq!(loaded.project, *s.project);
         s.poll_persistence();
         assert_eq!(failure_toasts(s), 0);

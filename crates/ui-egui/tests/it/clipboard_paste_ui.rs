@@ -1,4 +1,4 @@
-//! Paste files and images from the system clipboard (#611): the real `FilmcraftApp` under
+//! Paste files and images from the system clipboard (#611): the real `LitecraftApp` under
 //! `egui_kittest`, with a stand-in for the desktop app's clipboard hook.
 
 use std::cell::Cell;
@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use crate::support::{Drive, builder, demo_session, driver, launch, start};
-use filmcraft_ui_egui::ClipboardMedia;
+use litecraft_ui_egui::ClipboardMedia;
 use serde_json::json;
 
 driver! {
@@ -18,7 +18,7 @@ driver! {
 impl Driver {
     /// The demo project saved (in name) in a fresh folder, so pasted images are written there.
     fn demo(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("filmcraft-clipboard-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("litecraft-clipboard-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let mut session = demo_session();
@@ -181,7 +181,7 @@ fn ctrl_v_in_the_project_panel_imports() {
     assert!(d.app().session.project.items.values().any(|i| i.name == "Pasted Image 1.png"));
 }
 
-/// With nothing but clips copied in FilmCraft, Ctrl+V pastes the clips as before, also when the
+/// With nothing but clips copied in LiteCraft, Ctrl+V pastes the clips as before, also when the
 /// system clipboard holds no text at all. A plain V press and release (the Selection tool) pastes
 /// nothing and doesn't read the clipboard.
 #[test]

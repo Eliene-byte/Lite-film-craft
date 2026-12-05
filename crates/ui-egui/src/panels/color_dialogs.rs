@@ -4,13 +4,13 @@
 //! `colorDialog.working.<id>`, `colorDialog.wideGamut`, `colorDialog.autoToneMap`,
 //! `colorDialog.ok`, `colorDialog.cancel`.
 
-use filmcraft_color::{ColorSpace, WorkingSpace};
+use litecraft_color::{ColorSpace, WorkingSpace};
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::LitecraftApp;
 use crate::state::ColorDialog;
 
-pub fn open_interpret(app: &mut FilmcraftApp, params: &Value) {
+pub fn open_interpret(app: &mut LitecraftApp, params: &Value) {
     let items: Vec<u64> = match params.get("items").and_then(Value::as_array) {
         Some(a) => a.iter().filter_map(Value::as_u64).collect(),
         None => {
@@ -33,8 +33,8 @@ pub fn open_interpret(app: &mut FilmcraftApp, params: &Value) {
     app.ui.color_dialog = Some(ColorDialog::Interpret { items, color_space: current });
 }
 
-pub fn open_sequence(app: &mut FilmcraftApp) {
-    let c = app.session.active_sequence().map(|q| q.settings.color).unwrap_or(filmcraft_color::ColorPipeline::REC709);
+pub fn open_sequence(app: &mut LitecraftApp) {
+    let c = app.session.active_sequence().map(|q| q.settings.color).unwrap_or(litecraft_color::ColorPipeline::REC709);
     app.ui.color_dialog = Some(ColorDialog::Sequence {
         working_space: c.working.id().into(),
         wide_gamut: c.wide_gamut,
@@ -43,13 +43,13 @@ pub fn open_sequence(app: &mut FilmcraftApp) {
     });
 }
 
-fn radio(app: &mut FilmcraftApp, ui: &mut egui::Ui, id: &str, selected: bool, label: &str) -> bool {
+fn radio(app: &mut LitecraftApp, ui: &mut egui::Ui, id: &str, selected: bool, label: &str) -> bool {
     let r = ui.radio(selected, label);
     app.auto.add(id, r.rect, label);
     r.clicked()
 }
 
-fn buttons(app: &mut FilmcraftApp, ui: &mut egui::Ui) -> (bool, bool) {
+fn buttons(app: &mut LitecraftApp, ui: &mut egui::Ui) -> (bool, bool) {
     let mut out = (false, false);
     ui.add_space(6.0);
     ui.horizontal(|ui| {
@@ -62,7 +62,7 @@ fn buttons(app: &mut FilmcraftApp, ui: &mut egui::Ui) -> (bool, bool) {
     out
 }
 
-pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub fn show(app: &mut LitecraftApp, ctx: &egui::Context) {
     let Some(mut d) = app.ui.color_dialog.clone() else { return };
     let mut open = true;
     let mut apply: Option<(&'static str, Value)> = None;
@@ -126,7 +126,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     app.auto.add("colorDialog.autoToneMap", r.rect, "Auto tone map");
                     ui.add_space(4.0);
                     ui.label(tl!("HLG to SDR conversion:"));
-                    for h in filmcraft_color::HlgSdr::ALL {
+                    for h in litecraft_color::HlgSdr::ALL {
                         if radio(app, ui, &format!("colorDialog.hlgSdr.{}", h.id()), hlg_sdr == h.id(), h.label()) {
                             *hlg_sdr = h.id().into();
                         }

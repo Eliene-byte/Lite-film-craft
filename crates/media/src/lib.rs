@@ -1,4 +1,4 @@
-//! Media sources for FilmCraft.
+//! Media sources for LiteCraft.
 //!
 //! A [`MediaSource`] is anything that yields video frames and/or audio for a media time: decoded
 //! files (containers + codecs), stills, image sequences and synthetic generators (bars & tone,
@@ -26,9 +26,9 @@ pub mod wav;
 use std::path::Path;
 use std::sync::Arc;
 
-use filmcraft_color::ColorInfo;
-use filmcraft_frame::{AudioBuffer, VideoFrame};
-use filmcraft_time::{FrameRate, Tick};
+use litecraft_color::ColorInfo;
+use litecraft_frame::{AudioBuffer, VideoFrame};
+use litecraft_time::{FrameRate, Tick};
 use serde::{Deserialize, Serialize};
 
 pub use cache::FrameCache;
@@ -159,12 +159,12 @@ pub struct VideoStreamInfo {
     pub bitrate: Option<u64>,
     /// HDR static metadata (mastering display, content light level) when the file carries it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub hdr: Option<filmcraft_color::HdrMetadata>,
-    /// Which values of `color` are FilmCraft's defaults rather than read from the file. `None`
+    pub hdr: Option<litecraft_color::HdrMetadata>,
+    /// Which values of `color` are LiteCraft's defaults rather than read from the file. `None`
     /// where the source doesn't say: stills, generated media, MPEG program and transport streams,
     /// and media info saved before this was recorded.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub color_assumed: Option<filmcraft_color::ColorAssumed>,
+    pub color_assumed: Option<litecraft_color::ColorAssumed>,
 }
 
 /// Most audio streams a source reports (the count comes from the file: never trusted).
@@ -408,7 +408,7 @@ mod importable_tests {
     /// A window decoded from any start gives the samples of the whole source, and cuts don't matter.
     #[test]
     fn resampled_window_reads_absolute_positions() {
-        let source = filmcraft_testkit::cuts::noise(40_000, 3);
+        let source = litecraft_testkit::cuts::noise(40_000, 3);
         let read = |start: i64, frames: usize| {
             let ratio = 48_000f64 / 47_000f64;
             let s0 = (start as f64 * ratio).floor() as i64;
@@ -418,7 +418,7 @@ mod importable_tests {
             resample_window_into(&window, s0, 48_000, start, 47_000, &mut out);
             out
         };
-        filmcraft_testkit::cuts::assert_cut_independent("window", 1_000, 20_000, read);
+        litecraft_testkit::cuts::assert_cut_independent("window", 1_000, 20_000, read);
         let mut whole = vec![vec![0.0; 20_000]];
         resample_window_into(std::slice::from_ref(&source), 0, 48_000, 1_000, 47_000, &mut whole);
         assert_eq!(whole, read(1_000, 20_000));

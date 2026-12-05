@@ -3,9 +3,9 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use filmcraft_frame::{AudioBuffer, VideoFrame};
-use filmcraft_media::{AudioStreamInfo, FrameRequest, MediaError, MediaInfo, MediaKind, MediaSource, SharedSource};
-use filmcraft_time::Tick;
+use litecraft_frame::{AudioBuffer, VideoFrame};
+use litecraft_media::{AudioStreamInfo, FrameRequest, MediaError, MediaInfo, MediaKind, MediaSource, SharedSource};
+use litecraft_time::Tick;
 use symphonia::core::audio::SampleBuffer;
 use symphonia::core::codecs::{CODEC_TYPE_AAC, CODEC_TYPE_ALAC, CODEC_TYPE_FLAC, CODEC_TYPE_MP3, CodecParameters, CodecType, Decoder, DecoderOptions};
 use symphonia::core::formats::{FormatOptions, Packet};
@@ -245,8 +245,8 @@ impl PacketDecoder {
     pub fn is_opus(&self) -> bool {
         matches!(self.inner, Inner::Opus { .. })
     }
-    pub fn for_isobmff(c: &filmcraft_isobmff::CodecConfig, rate: u32) -> Result<Self> {
-        use filmcraft_isobmff::CodecConfig as C;
+    pub fn for_isobmff(c: &litecraft_isobmff::CodecConfig, rate: u32) -> Result<Self> {
+        use litecraft_isobmff::CodecConfig as C;
         match c {
             C::Aac(a) => Self::aac(&a.asc, if rate > 0 { rate } else { a.sample_rate }),
             C::Mp3 => Ok(Self::lazy_mpeg_audio(rate)),
@@ -494,7 +494,7 @@ pub use craft_audio::aac::{LatmConfig, latm_config, latm_split};
 pub use craft_audio::lpcm::{BlurayLpcm, bluray_lpcm_header, decode_bluray_lpcm, decode_dvd_lpcm, dvd_lpcm_group_bytes};
 
 /// Decode interleaved PCM bytes into planar f32.
-pub fn decode_pcm(data: &[u8], cfg: &filmcraft_isobmff::PcmConfig) -> Vec<Vec<f32>> {
+pub fn decode_pcm(data: &[u8], cfg: &litecraft_isobmff::PcmConfig) -> Vec<Vec<f32>> {
     let mut out = vec![Vec::new(); cfg.channels.max(1) as usize];
     let format = craft_audio::pcm_interleaved::Format { bits: cfg.bits, float: cfg.float, big_endian: cfg.big_endian, signed: cfg.signed };
     craft_audio::pcm_interleaved::decode_into(data, format, &mut out);
@@ -503,12 +503,12 @@ pub fn decode_pcm(data: &[u8], cfg: &filmcraft_isobmff::PcmConfig) -> Vec<Vec<f3
 
 /// Resample-read `frames` from planar source audio at `src_rate` into a buffer at `rate`,
 /// starting at output sample `start` (linear interpolation; the audio crate adds sinc later).
-pub fn read_resampled(src: &[Vec<f32>], src_rate: u32, start: i64, frames: usize, rate: u32) -> filmcraft_media::Result<AudioBuffer> {
+pub fn read_resampled(src: &[Vec<f32>], src_rate: u32, start: i64, frames: usize, rate: u32) -> litecraft_media::Result<AudioBuffer> {
     if rate == 0 {
         return Err(MediaError::Decode("audio sample rate must be nonzero".into()));
     }
     let ch = src.len().max(1);
-    filmcraft_media::validate_audio_buffer_shape(ch, frames)?;
+    litecraft_media::validate_audio_buffer_shape(ch, frames)?;
     let mut out = AudioBuffer::silence(rate, ch, frames);
     let total = src.first().map_or(0, Vec::len);
     let ratio = src_rate as f64 / rate as f64;
@@ -848,7 +848,7 @@ mod resample_bounds_tests {
     fn read_resampled_rejects_an_oversized_window() {
         let src = vec![vec![0.0f32; 48]; 2];
         assert!(read_resampled(&src, 48_000, 0, usize::MAX / 8, 48_000).is_err());
-        assert!(read_resampled(&src, 48_000, 0, filmcraft_media::MAX_AUDIO_BUFFER_BYTES, 48_000).is_err());
+        assert!(read_resampled(&src, 48_000, 0, litecraft_media::MAX_AUDIO_BUFFER_BYTES, 48_000).is_err());
         assert_eq!(read_resampled(&src, 48_000, 0, 24, 48_000).unwrap().channels[0].len(), 24);
         assert!(read_resampled(&src, 48_000, 0, 24, 0).is_err(), "a zero output rate must not divide");
     }
@@ -968,7 +968,7 @@ mod surround_order_tests {
     }
 
     /// #721: 5.1 AAC (configuration 6, coded C L R Ls Rs LFE) decodes to WAV/SMPTE order
-    /// L R C LFE Ls Rs, as the rest of FilmCraft and the AAC export path expect.
+    /// L R C LFE Ls Rs, as the rest of LiteCraft and the AAC export path expect.
     #[test]
     fn aac_51_decodes_in_wav_order() {
         let rate = 48_000u32;
@@ -1149,7 +1149,7 @@ mod mpeg_audio_tests {
     #[test]
     fn mp4_mpeg_audio_decodes_the_layer_its_frames_name() {
         for layer in [2u8, 3] {
-            let mut d = PacketDecoder::for_isobmff(&filmcraft_isobmff::CodecConfig::Mp3, 48_000).unwrap();
+            let mut d = PacketDecoder::for_isobmff(&litecraft_isobmff::CodecConfig::Mp3, 48_000).unwrap();
             // a packet without a frame header is an error, not a crash, and configures nothing
             assert!(d.decode(&[0u8; 16], 0).is_err());
             d.reset();
@@ -1233,7 +1233,7 @@ mod decode_pcm_tests {
 
     #[test]
     fn pcm_adapter_decodes_interleaved_big_endian_samples() {
-        let cfg = filmcraft_isobmff::PcmConfig { bits: 16, float: false, big_endian: true, signed: true, channels: 2, sample_rate: 48_000.0 };
+        let cfg = litecraft_isobmff::PcmConfig { bits: 16, float: false, big_endian: true, signed: true, channels: 2, sample_rate: 48_000.0 };
         assert_eq!(decode_pcm(&[0x40, 0, 0xc0, 0, 0xff], &cfg), [vec![0.5], vec![-0.5]]);
     }
 
@@ -1241,7 +1241,7 @@ mod decode_pcm_tests {
     fn zero_bits_decode_to_empty_channels_without_panicking() {
         // A hostile `ipcm`/`fpcm` sample entry with `sample_size == 0` used to divide by zero
         // (`bps * ch == 0`) and panic the audio worker on import/playback.
-        let cfg = filmcraft_isobmff::PcmConfig { bits: 0, float: false, big_endian: true, signed: true, channels: 2, sample_rate: 48_000.0 };
+        let cfg = litecraft_isobmff::PcmConfig { bits: 0, float: false, big_endian: true, signed: true, channels: 2, sample_rate: 48_000.0 };
         let out = decode_pcm(&[0u8; 64], &cfg);
         assert_eq!(out.len(), 2);
         assert!(out.iter().all(Vec::is_empty));

@@ -145,7 +145,7 @@ impl Default for Composer {
             pass: None,
             output_pass: None,
             on: false,
-            owner: Id::unique("filmcraft::ime_composer::Composer"),
+            owner: Id::unique("litecraft::ime_composer::Composer"),
             context: ImeContextTracker::new(),
         }
     }

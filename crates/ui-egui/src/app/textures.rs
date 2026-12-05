@@ -1,6 +1,6 @@
 use super::*;
 
-impl FilmcraftApp {
+impl LitecraftApp {
     // ---------------------------------------------------------------- textures
 
     /// Upload a rendered frame into a named texture (only when the key changed), opaque: the
@@ -75,17 +75,17 @@ impl FilmcraftApp {
     /// Cache revision of a project item's own frames: media changes only when its file does
     /// (relink, Make Offline, proxies on/off), so its frames survive unrelated edits; other items
     /// (sequences) follow the project revision.
-    pub fn item_revision(&self, item: filmcraft_project::ItemId) -> u64 {
+    pub fn item_revision(&self, item: litecraft_project::ItemId) -> u64 {
         let p = &self.session.project;
         let target = match p.item(item).map(|i| &i.kind) {
-            Some(filmcraft_project::ItemKind::Subclip { parent, .. }) => *parent,
+            Some(litecraft_project::ItemKind::Subclip { parent, .. }) => *parent,
             _ => item,
         };
         match p.item(target).map(|i| &i.kind) {
-            Some(filmcraft_project::ItemKind::Media(m)) => {
+            Some(litecraft_project::ItemKind::Media(m)) => {
                 use std::hash::{Hash, Hasher};
                 let mut h = std::collections::hash_map::DefaultHasher::new();
-                filmcraft_engine::media_pool::media_key(m).hash(&mut h);
+                litecraft_engine::media_pool::media_key(m).hash(&mut h);
                 (m.proxy.is_some() && self.session.media.use_proxies()).hash(&mut h);
                 h.finish()
             }
@@ -93,23 +93,23 @@ impl FilmcraftApp {
         }
     }
 
-    pub fn thumbnail(&mut self, ctx: &egui::Context, item: filmcraft_project::ItemId, t: Tick, width: u32) -> Option<(egui::TextureId, egui::Vec2)> {
+    pub fn thumbnail(&mut self, ctx: &egui::Context, item: litecraft_project::ItemId, t: Tick, width: u32) -> Option<(egui::TextureId, egui::Vec2)> {
         self.thumbnail_in(ctx, self.session.project.clone(), item, t, width, self.item_revision(item))
     }
 
     pub(crate) fn thumbnail_in(
         &mut self,
         ctx: &egui::Context,
-        project: Arc<filmcraft_project::Project>,
-        item: filmcraft_project::ItemId,
+        project: Arc<litecraft_project::Project>,
+        item: litecraft_project::ItemId,
         t: Tick,
         width: u32,
         rev: u64,
     ) -> Option<(egui::TextureId, egui::Vec2)> {
         let pi = project.item(item)?;
         let src_w = match &pi.kind {
-            filmcraft_project::ItemKind::Media(m) => m.info.video.as_ref()?.width,
-            filmcraft_project::ItemKind::Sequence(s) => s.settings.width,
+            litecraft_project::ItemKind::Media(m) => m.info.video.as_ref()?.width,
+            litecraft_project::ItemKind::Sequence(s) => s.settings.width,
             _ => return None,
         };
         let rate = pi.frame_rate();

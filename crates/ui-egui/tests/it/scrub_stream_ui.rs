@@ -12,9 +12,9 @@ use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex};
 
 use crate::support::{Drive, build, builder, driver, egui_rect, start};
-use filmcraft_engine::Session;
-use filmcraft_ui_egui::scrub::ScrubOut;
-use filmcraft_ui_egui::{AudioOut, FilmcraftApp};
+use litecraft_engine::Session;
+use litecraft_ui_egui::scrub::ScrubOut;
+use litecraft_ui_egui::{AudioOut, LitecraftApp};
 use serde_json::json;
 
 type Fill = Box<dyn FnMut(&mut [f32], usize) + Send>;
@@ -93,7 +93,7 @@ impl Driver {
         session.execute("file.newSequence", json!({"name": "Scrub", "video": 3, "audio": 3})).expect("sequence");
         session.prefs.audio.scrub_audio = true;
         let (tx, rx) = channel();
-        let mut app = FilmcraftApp::new(session).with_control(rx);
+        let mut app = LitecraftApp::new(session).with_control(rx);
         let scrub = Arc::new(ScrubCounts::default());
         let playback = Arc::new(PlaybackCounts::default());
         app.scrub_out = Some(Box::new(ScrubDevice { counts: scrub.clone(), fill: Arc::new(Mutex::new(None)) }));

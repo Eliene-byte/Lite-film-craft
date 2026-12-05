@@ -1,6 +1,6 @@
 //! Essential Graphics ▸ Browse (Graphics Templates), the template properties in the Edit tab and
 //! the Export As Motion Graphics Template / Replace Fonts dialogs, driven headless through the
-//! control channel (like `graphics_ui.rs`). With `FILMCRAFT_UI_SHOTS=<dir>` it also renders the
+//! control channel (like `graphics_ui.rs`). With `LITECRAFT_UI_SHOTS=<dir>` it also renders the
 //! UI with wgpu and writes PNGs there for review.
 
 use crate::support::{Drive, builder, demo_session, driver, launch, reveal_in_panel, save_shot, start, with_shots};
@@ -11,7 +11,7 @@ driver!(Driver);
 impl Driver {
     fn demo(data: &str) -> Self {
         let mut session = demo_session();
-        let dir = std::env::temp_dir().join(format!("filmcraft-gfx-ui-{data}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("litecraft-gfx-ui-{data}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         session.prefs_path = Some(dir.join("prefs.json"));
         let (harness, tx) = launch(session, with_shots(builder()));
@@ -154,12 +154,12 @@ fn type_tool_selection_styles_characters() {
     assert_eq!(hist["undo"].as_array().unwrap().last().unwrap(), "Character Style");
 }
 
-/// #611: installing a file FilmCraft refuses (a ZIP — EffectCraft's template package renamed
+/// #611: installing a file LiteCraft refuses (a ZIP — EffectCraft's template package renamed
 /// to .fcgt) from the Browse panel must say why on the status bar, not do nothing.
 #[test]
 fn install_refused_shows_the_reason_on_the_status_bar() {
     let mut d = Driver::demo("install-refused");
-    let file = std::env::temp_dir().join(format!("filmcraft-gfx-ui-zip-{}.fcgt", std::process::id()));
+    let file = std::env::temp_dir().join(format!("litecraft-gfx-ui-zip-{}.fcgt", std::process::id()));
     std::fs::write(&file, [0x50u8, 0x4b, 0x03, 0x04]).unwrap();
     let picked = file.to_string_lossy().to_string();
     d.harness.state_mut().hooks.pick_open_file = Some(Box::new(move |_, _| Some(picked.clone())));

@@ -5,14 +5,14 @@
 use craft_media::mxf::{
     CodedKind, ColorSpace, FrameInfo, MxfWriter, PackageIds, Pattern, PictureCoding, PictureDesc, Rational, SoundDesc, StartTimecode, Timestamp, WriterConfig,
 };
-use filmcraft_time::FrameRate;
+use litecraft_time::FrameRate;
 
 use crate::{ColorSignal, EncodedPacket, ExportError, ExportSettings, Format, H264Profile, Out, Result};
 
-/// The identification set FilmCraft's MXF files carry (company, product, version).
+/// The identification set LiteCraft's MXF files carry (company, product, version).
 fn named(cfg: &mut WriterConfig) {
-    cfg.company = "FilmCraft".into();
-    cfg.product = "FilmCraft".into();
+    cfg.company = "LiteCraft".into();
+    cfg.product = "LiteCraft".into();
     cfg.version = env!("CARGO_PKG_VERSION").into();
 }
 

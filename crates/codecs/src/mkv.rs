@@ -1,4 +1,4 @@
-//! Matroska/WebM media source (`filmcraft-matroska` demux, GOP-aware video via [`crate::gop`]).
+//! Matroska/WebM media source (`litecraft-matroska` demux, GOP-aware video via [`crate::gop`]).
 //!
 //! Video codecs are mapped onto ISO-BMFF sample entries so the same decoder factories serve both
 //! containers (H.264, HEVC, VP9, AV1, ProRes, MJPEG). Audio: AAC and Opus
@@ -15,12 +15,12 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use filmcraft_color::{ColorInfo, Matrix, Transfer};
-use filmcraft_frame::{AudioBuffer, VideoFrame};
-use filmcraft_isobmff::{AvcConfig, CodecConfig, FourCc, HevcConfig, PcmConfig, SampleEntry, VpcConfig};
-use filmcraft_matroska::{Codec, MkvFile, TrackKind};
-use filmcraft_media::{AudioStreamInfo, FrameRequest, MediaError, MediaInfo, MediaKind, MediaSource, SharedSource, VideoStreamInfo};
-use filmcraft_time::{FrameRate, Tick};
+use litecraft_color::{ColorInfo, Matrix, Transfer};
+use litecraft_frame::{AudioBuffer, VideoFrame};
+use litecraft_isobmff::{AvcConfig, CodecConfig, FourCc, HevcConfig, PcmConfig, SampleEntry, VpcConfig};
+use litecraft_matroska::{Codec, MkvFile, TrackKind};
+use litecraft_media::{AudioStreamInfo, FrameRequest, MediaError, MediaInfo, MediaKind, MediaSource, SharedSource, VideoStreamInfo};
+use litecraft_time::{FrameRate, Tick};
 
 use crate::audio::{PacketDecoder, decode_pcm};
 use crate::gop::{GopCache, VideoSamples};
@@ -122,7 +122,7 @@ fn opus_starts(file: &MkvFile, bytes: &crate::Src, ti: usize, head: &craft_audio
 /// `CodecDelay` is rarely a whole number of ticks (1024 AAC samples at 48 kHz are 21.333 ms, 256
 /// AC-3 samples at 44.1 kHz 5.805 ms), so starting the first packet at the rounded delay played the
 /// whole track up to 16 samples late.
-fn stamp_to_samples(t: &filmcraft_matroska::Track, rate: i64, skip: i64) -> impl Fn(i64) -> i64 {
+fn stamp_to_samples(t: &litecraft_matroska::Track, rate: i64, skip: i64) -> impl Fn(i64) -> i64 {
     let (n, d) = tb(t);
     let delay_ticks = codec_delay_ticks(t);
     move |pts: i64| {
@@ -134,22 +134,22 @@ fn stamp_to_samples(t: &filmcraft_matroska::Track, rate: i64, skip: i64) -> impl
 
 /// `CodecDelay` in sample frames at `rate`, rounded to the nearest (the element holds whole
 /// nanoseconds: 1024 samples at 48 kHz are stored as 21 333 333 ns).
-fn codec_delay_samples(t: &filmcraft_matroska::Track, rate: i64) -> i64 {
+fn codec_delay_samples(t: &litecraft_matroska::Track, rate: i64) -> i64 {
     let ns = (t.codec_delay_ns as i128).saturating_mul(rate.max(0) as i128);
     i64::try_from(ns.saturating_add(500_000_000) / 1_000_000_000).unwrap_or(i64::MAX)
 }
 
 /// `CodecDelay` in timestamp ticks, rounded as the demuxer rounds it (half away from zero) before
 /// subtracting it from every timestamp of the track.
-fn codec_delay_ticks(t: &filmcraft_matroska::Track) -> i64 {
+fn codec_delay_ticks(t: &litecraft_matroska::Track) -> i64 {
     let (n, d) = tb(t);
     let scale_ns = (n as i128 * 1_000_000_000 / d as i128).max(1);
     i64::try_from((t.codec_delay_ns as i128 + scale_ns / 2) / scale_ns).unwrap_or(i64::MAX)
 }
 
 /// The stream description of an audio track, `None` when its advertised sample rate or channel
-/// count is out of range (see [`filmcraft_media::bounded_audio_dimensions`]).
-fn audio_info(t: &filmcraft_matroska::Track) -> Option<AudioStreamInfo> {
+/// count is out of range (see [`litecraft_media::bounded_audio_dimensions`]).
+fn audio_info(t: &litecraft_matroska::Track) -> Option<AudioStreamInfo> {
     let a = t.audio.clone().unwrap_or_default();
     let mut rate = a.output_sampling_frequency.unwrap_or(a.sampling_frequency).round().max(1.0) as u32;
     let mut channels = (a.channels as u32).max(1);
@@ -157,7 +157,7 @@ fn audio_info(t: &filmcraft_matroska::Track) -> Option<AudioStreamInfo> {
         rate = crate::audio::OPUS_RATE;
         channels = h.channels as u32;
     }
-    let (rate, channels) = filmcraft_media::bounded_audio_dimensions(rate, channels).ok()?;
+    let (rate, channels) = litecraft_media::bounded_audio_dimensions(rate, channels).ok()?;
     // an audio codec without a decoder plays silent: say so in the media info, as MPEG / MXF do (#1422)
     let codec = if audio_decodable(&t.codec) { codec_label(&t.codec) } else { format!("{} (unsupported)", codec_label(&t.codec)) };
     Some(AudioStreamInfo { sample_rate: rate, channels, codec, bits_per_sample: a.bit_depth.map(|b| b as u32) })
@@ -190,21 +190,21 @@ fn rebase(file: &mut MkvFile, origin: i64) {
 }
 
 /// End of the last sample of track `i`, in its timebase.
-fn track_end(file: &MkvFile, i: usize) -> Option<(i64, &filmcraft_matroska::Track)> {
+fn track_end(file: &MkvFile, i: usize) -> Option<(i64, &litecraft_matroska::Track)> {
     let t = file.tracks.get(i)?;
     Some((t.samples.iter().map(|s| s.pts.saturating_add(i64::try_from(s.duration).unwrap_or(i64::MAX))).max().unwrap_or(0), t))
 }
 
 /// Two timestamp ticks in sample frames at `rate`, plus one: how far a packet's Matroska timestamp
 /// can be from its exact start.
-fn stamp_tolerance(t: &filmcraft_matroska::Track, rate: i64) -> i64 {
+fn stamp_tolerance(t: &litecraft_matroska::Track, rate: i64) -> i64 {
     let (n, d) = tb(t);
     i64::try_from(2 * n as i128 * rate as i128 / d as i128).unwrap_or(i64::MAX).saturating_add(1)
 }
 
 /// Whether a sample's timestamp is its own: frames after the first in a laced block without a
 /// duration repeat the block's timestamp.
-fn own_stamp(s: &filmcraft_matroska::Sample) -> bool {
+fn own_stamp(s: &litecraft_matroska::Sample) -> bool {
     s.lace == 0 || s.duration > 0
 }
 
@@ -217,11 +217,11 @@ fn opus_head(c: &Codec) -> Option<craft_audio::opus::OpusHead> {
 }
 
 /// Seconds per track timestamp unit as a rational.
-fn tb(t: &filmcraft_matroska::Track) -> (i64, i64) {
+fn tb(t: &litecraft_matroska::Track) -> (i64, i64) {
     (t.timebase.0.max(1) as i64, t.timebase.1.max(1) as i64)
 }
 
-fn to_tick(t: &filmcraft_matroska::Track, pts: i64) -> Tick {
+fn to_tick(t: &litecraft_matroska::Track, pts: i64) -> Tick {
     let (n, d) = tb(t);
     Tick::from_rational(pts, n, d)
 }
@@ -230,15 +230,15 @@ fn to_tick(t: &filmcraft_matroska::Track, pts: i64) -> Tick {
 /// round frame times to `TimestampScale` (usually 1 ms). Flooring skipped every frame whose
 /// timestamp was rounded up (every third frame at 30 fps). See [`crate::gop::lookup_time`] for
 /// `snap`, timestamp units as long as a frame.
-fn from_tick(t: &filmcraft_matroska::Track, rate: FrameRate, time: Tick, snap: bool) -> i64 {
+fn from_tick(t: &litecraft_matroska::Track, rate: FrameRate, time: Tick, snap: bool) -> i64 {
     let (n, d) = tb(t);
     crate::gop::lookup_time(time, n, d, rate, snap)
 }
 
 /// VP9 configuration from the Matroska `CodecPrivate` feature list (ID / length / value triples:
 /// 1 profile, 2 level, 3 bit depth, 4 chroma subsampling) and the track's `Colour`.
-fn vp9_config(private: &[u8], v: Option<&filmcraft_matroska::VideoInfo>) -> VpcConfig {
-    let features = filmcraft_matroska::vp9_features(private);
+fn vp9_config(private: &[u8], v: Option<&litecraft_matroska::VideoInfo>) -> VpcConfig {
+    let features = litecraft_matroska::vp9_features(private);
     let mut c = VpcConfig {
         profile: features.profile,
         level: features.level,
@@ -264,12 +264,12 @@ fn vp9_config(private: &[u8], v: Option<&filmcraft_matroska::VideoInfo>) -> VpcC
     c
 }
 
-fn sample_entry(c: &Codec, private: &[u8], v: Option<&filmcraft_matroska::VideoInfo>, w: u16, h: u16) -> Option<SampleEntry> {
+fn sample_entry(c: &Codec, private: &[u8], v: Option<&litecraft_matroska::VideoInfo>, w: u16, h: u16) -> Option<SampleEntry> {
     Some(match c {
         Codec::Vp8 => SampleEntry::video(FourCc(*b"vp08"), CodecConfig::Unknown { fourcc: FourCc(*b"vp08"), raw: Vec::new() }, w, h),
         Codec::Vp9 { private } => SampleEntry::video(FourCc(*b"vp09"), CodecConfig::Vp9(vp9_config(private, v)), w, h),
-        Codec::Av1 { av1c } => SampleEntry::video(FourCc(*b"av01"), CodecConfig::Av1(filmcraft_isobmff::Av1Config::parse(av1c).unwrap_or_default()), w, h),
-        Codec::Apv { apvc } => SampleEntry::apv(filmcraft_isobmff::ApvConfig::parse(apvc).unwrap_or_default(), w, h),
+        Codec::Av1 { av1c } => SampleEntry::video(FourCc(*b"av01"), CodecConfig::Av1(litecraft_isobmff::Av1Config::parse(av1c).unwrap_or_default()), w, h),
+        Codec::Apv { apvc } => SampleEntry::apv(litecraft_isobmff::ApvConfig::parse(apvc).unwrap_or_default(), w, h),
         Codec::Avc { avcc } => SampleEntry::avc(AvcConfig::parse(avcc).ok()?, w, h),
         Codec::Hevc { hvcc } => SampleEntry::hevc(HevcConfig::parse(hvcc).ok()?, w, h),
         Codec::ProRes { fourcc } => SampleEntry::prores(FourCc(fourcc.unwrap_or(*b"apcn")), w, h),
@@ -283,12 +283,12 @@ fn sample_entry(c: &Codec, private: &[u8], v: Option<&filmcraft_matroska::VideoI
 }
 
 /// HDR static metadata from the Matroska `Colour` element.
-fn hdr_metadata(c: &filmcraft_matroska::Color) -> Option<filmcraft_color::HdrMetadata> {
+fn hdr_metadata(c: &litecraft_matroska::Color) -> Option<litecraft_color::HdrMetadata> {
     if c.mastering.is_none() && c.max_cll.is_none() && c.max_fall.is_none() {
         return None;
     }
     let nz = |v: f64| (v > 0.0).then_some(v as f32);
-    Some(filmcraft_color::HdrMetadata {
+    Some(litecraft_color::HdrMetadata {
         mastering_max_nits: c.mastering.as_ref().and_then(|m| nz(m.luminance_max)),
         mastering_min_nits: c.mastering.as_ref().map(|m| m.luminance_min as f32),
         max_cll: c.max_cll.and_then(|v| nz(v as f64)),
@@ -300,7 +300,7 @@ fn hdr_metadata(c: &filmcraft_matroska::Color) -> Option<filmcraft_color::HdrMet
 /// when there is none, comes from the stream's own description (the SPS VUI in an `avcC` /
 /// `hvcC`, the sequence header in an `av1C`); the rest defaults by frame size, as the second value
 /// says. The flag says whether `Colour` signals anything that overrides the decoder.
-fn color_of(v: &filmcraft_matroska::VideoInfo, w: u32, h: u32, stream: Option<ColorCodes>) -> (ColorInfo, filmcraft_color::ColorAssumed, bool) {
+fn color_of(v: &litecraft_matroska::VideoInfo, w: u32, h: u32, stream: Option<ColorCodes>) -> (ColorInfo, litecraft_color::ColorAssumed, bool) {
     // H.273 code points; `Range`: 1 broadcast (limited), 2 full, 0 / 3 not signalled here
     let code = |c: Option<u64>| c.unwrap_or(2);
     let container = v.color.as_ref().map(|col| {
@@ -323,7 +323,7 @@ fn codec_label(c: &Codec) -> String {
         Codec::Vp8 => "VP8".into(),
         Codec::Vp9 { .. } => "VP9".into(),
         Codec::Av1 { .. } => "AV1".into(),
-        Codec::Apv { apvc } => match filmcraft_isobmff::ApvConfig::parse(apvc).ok().and_then(|a| craft_video::apv::Profile::from_idc(a.profile_idc)) {
+        Codec::Apv { apvc } => match litecraft_isobmff::ApvConfig::parse(apvc).ok().and_then(|a| craft_video::apv::Profile::from_idc(a.profile_idc)) {
             Some(p) => p.name().into(),
             None => "APV".into(),
         },
@@ -358,13 +358,13 @@ fn audio_decodable(c: &Codec) -> bool {
 
 impl MkvSource {
     pub fn open(name: &str, bytes: Arc<[u8]>) -> crate::Result<Self> {
-        Self::open_reader(name, Arc::new(filmcraft_media::reader::MemReader(bytes)))
+        Self::open_reader(name, Arc::new(litecraft_media::reader::MemReader(bytes)))
     }
 
     /// Open from a random-access reader: only the index is read now, samples on demand.
-    pub fn open_reader(name: &str, reader: filmcraft_media::SharedReader) -> crate::Result<Self> {
+    pub fn open_reader(name: &str, reader: litecraft_media::SharedReader) -> crate::Result<Self> {
         let bytes = crate::Src(reader);
-        let mut file = filmcraft_matroska::open(&bytes).map_err(|e| CodecError::Container(e.to_string()))?;
+        let mut file = litecraft_matroska::open(&bytes).map_err(|e| CodecError::Container(e.to_string()))?;
         let vtrack = file.tracks.iter().position(|t| t.kind == TrackKind::Video && !t.samples.is_empty());
         // every audio track is a stream (the track count comes from the file: capped)
         let atracks: Vec<usize> = file
@@ -375,7 +375,7 @@ impl MkvSource {
             // `info.audio_streams[k]` stay the same track.
             .filter(|(_, t)| t.kind == TrackKind::Audio && !t.samples.is_empty() && audio_info(t).is_some())
             .map(|(i, _)| i)
-            .take(filmcraft_media::MAX_AUDIO_STREAMS)
+            .take(litecraft_media::MAX_AUDIO_STREAMS)
             .collect();
         if vtrack.is_none() && atracks.is_empty() {
             return Err(CodecError::Unsupported("no playable tracks".into()));
@@ -522,7 +522,7 @@ impl MkvSource {
                 extra.extend_from_slice(&headers[2]);
                 PacketDecoder::new(CODEC_TYPE_VORBIS, rate, Some(extra))
             }
-            other => Err(CodecError::Unsupported(format!("{} audio (FilmCraft has no decoder for it)", codec_label(other)))),
+            other => Err(CodecError::Unsupported(format!("{} audio (LiteCraft has no decoder for it)", codec_label(other)))),
         }
     }
 
@@ -641,7 +641,7 @@ impl MediaSource for MkvSource {
         let t = req.time.max(Tick::ZERO);
         let rate = self.info.video.as_ref().map(|v| v.frame_rate).unwrap_or_default();
         let target = from_tick(&self.file.tracks[ti], rate, t, self.snap);
-        let late = filmcraft_media::cancel::catch_up().map(|m| from_tick(&self.file.tracks[ti], rate, t - m, self.snap));
+        let late = litecraft_media::cancel::catch_up().map(|m| from_tick(&self.file.tracks[ti], rate, t - m, self.snap));
         Ok(self.video.frame_late(&MkvVideo { src: self, track: ti }, target, late)?)
     }
 
@@ -651,7 +651,7 @@ impl MediaSource for MkvSource {
         let t = req.time.max(Tick::ZERO);
         let rate = self.info.video.as_ref().map(|v| v.frame_rate).unwrap_or_default();
         let target = from_tick(&self.file.tracks[ti], rate, t, self.snap);
-        let late = filmcraft_media::cancel::catch_up().map(|m| from_tick(&self.file.tracks[ti], rate, t - m, self.snap));
+        let late = litecraft_media::cancel::catch_up().map(|m| from_tick(&self.file.tracks[ti], rate, t - m, self.snap));
         Ok(self.video.frame_late_unturned(&MkvVideo { src: self, track: ti }, target, late)?)
     }
 
@@ -665,10 +665,10 @@ impl MediaSource for MkvSource {
         let ainfo = self.info.audio_streams.get(stream).ok_or(MediaError::NoStream("audio"))?;
         let src_rate = ainfo.sample_rate;
         let ch = ainfo.channels.max(1) as usize;
-        let source_frames = filmcraft_media::resample_source_frames(frames, src_rate, sample_rate)?;
+        let source_frames = litecraft_media::resample_source_frames(frames, src_rate, sample_rate)?;
         let need = source_frames.checked_add(2).ok_or_else(|| MediaError::Decode("audio source window overflows".into()))?;
-        filmcraft_media::validate_audio_buffer_shape(ch, need)?;
-        filmcraft_media::validate_audio_buffer_shape(ch, frames)?;
+        litecraft_media::validate_audio_buffer_shape(ch, need)?;
+        litecraft_media::validate_audio_buffer_shape(ch, frames)?;
         let ratio = src_rate as f64 / sample_rate as f64;
         let s0 = (start as f64 * ratio).floor() as i64;
         let need_i64 = i64::try_from(need).unwrap_or(i64::MAX);
@@ -694,7 +694,7 @@ impl MediaSource for MkvSource {
         }
         drop(st);
         let mut out = AudioBuffer::silence(sample_rate, ch, frames);
-        filmcraft_media::resample_window_into(&src, s0, src_rate, start, sample_rate, &mut out.channels);
+        litecraft_media::resample_window_into(&src, s0, src_rate, start, sample_rate, &mut out.channels);
         Ok(out)
     }
 }
@@ -706,8 +706,8 @@ pub fn opener(name: &str, bytes: Arc<[u8]>) -> Option<Result<SharedSource, Media
     Some(MkvSource::open(name, bytes).map(|s| Arc::new(s) as SharedSource).map_err(Into::into))
 }
 
-/// [`filmcraft_media::ReaderOpener`] for Matroska/WebM.
-pub fn reader_opener(name: &str, head: &[u8], reader: &filmcraft_media::SharedReader) -> Option<Result<SharedSource, MediaError>> {
+/// [`litecraft_media::ReaderOpener`] for Matroska/WebM.
+pub fn reader_opener(name: &str, head: &[u8], reader: &litecraft_media::SharedReader) -> Option<Result<SharedSource, MediaError>> {
     if !sniff(head) {
         return None;
     }
@@ -716,8 +716,8 @@ pub fn reader_opener(name: &str, head: &[u8], reader: &filmcraft_media::SharedRe
 
 #[cfg(test)]
 mod multi_audio_tests {
-    use filmcraft_matroska::{MkvWriter, MuxOptions, TrackKind, TrackSpec};
-    use filmcraft_media::MediaSource;
+    use litecraft_matroska::{MkvWriter, MuxOptions, TrackKind, TrackSpec};
+    use litecraft_media::MediaSource;
 
     #[test]
     fn every_audio_track_is_inspected_and_decoded_independently() {
@@ -751,25 +751,25 @@ mod multi_audio_tests {
         let mut t = TrackSpec::new(TrackKind::Audio, "A_PCM/FLOAT/IEEE");
         t.audio = Some((48_000.0, 1, Some(32)));
         let mut writer = MkvWriter::new(std::io::Cursor::new(Vec::new()), vec![t], MuxOptions::default()).unwrap();
-        let signs = filmcraft_testkit::cuts::signs(filmcraft_testkit::cuts::SOURCE_SAMPLES, 1);
+        let signs = litecraft_testkit::cuts::signs(litecraft_testkit::cuts::SOURCE_SAMPLES, 1);
         for (k, second) in signs.chunks(48_000).enumerate() {
             let pcm: Vec<u8> = second.iter().flat_map(|v| v.to_le_bytes()).collect();
             let ns = i64::try_from(k).unwrap() * 1_000_000_000;
             writer.write_frame(0, ns, true, &pcm, Some(1_000_000_000)).unwrap();
         }
         let source = super::MkvSource::open("tone.mkv", writer.finish().unwrap().into_inner().into()).unwrap();
-        filmcraft_testkit::cuts::assert_cut_independent("mkv 48 kHz at 1999 Hz", 1_000, filmcraft_testkit::cuts::FRAMES, |s, n| {
-            source.audio(s, n, filmcraft_testkit::cuts::RATE).unwrap().channels
+        litecraft_testkit::cuts::assert_cut_independent("mkv 48 kHz at 1999 Hz", 1_000, litecraft_testkit::cuts::FRAMES, |s, n| {
+            source.audio(s, n, litecraft_testkit::cuts::RATE).unwrap().channels
         });
     }
 }
 
 #[cfg(test)]
 mod origin_tests {
-    use filmcraft_frame::PixelData;
-    use filmcraft_matroska::{MkvWriter, MuxOptions, TrackKind, TrackSpec};
-    use filmcraft_media::{FrameRequest, MediaSource};
-    use filmcraft_time::Tick;
+    use litecraft_frame::PixelData;
+    use litecraft_matroska::{MkvWriter, MuxOptions, TrackKind, TrackSpec};
+    use litecraft_media::{FrameRequest, MediaSource};
+    use litecraft_time::Tick;
 
     /// A flat grey Motion-JPEG picture: its level says which frame it is.
     fn picture(k: u8) -> Vec<u8> {

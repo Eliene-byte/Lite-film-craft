@@ -3,10 +3,10 @@
 
 use crate::support;
 
-use filmcraft_interchange::{ExportOptions, Format, Imported, detect, export, import};
-use filmcraft_media::Generator;
-use filmcraft_project::{ItemKind, Keyframe, Label, Marker, MarkerId, MarkerKind, MediaRef, Param, ParamValue, Project, Sequence, TrackKind, TransitionAlign};
-use filmcraft_time::{FrameRate, Tick};
+use litecraft_interchange::{ExportOptions, Format, Imported, detect, export, import};
+use litecraft_media::Generator;
+use litecraft_project::{ItemKind, Keyframe, Label, Marker, MarkerId, MarkerKind, MediaRef, Param, ParamValue, Project, Sequence, TrackKind, TransitionAlign};
+use litecraft_time::{FrameRate, Tick};
 use proptest::prelude::*;
 use support::*;
 
@@ -211,12 +211,12 @@ fn assert_master_clip(p: &Project, r: FrameRate) {
     assert_eq!(tm.info.start_timecode, Some(86_400));
     assert_eq!(tm.info.duration, r.tick_of(2400));
     assert_eq!(tower.label, Label::Mango);
-    let bin = p.root.children.iter().find_map(|c| if let filmcraft_project::BinEntry::Bin(b) = c { Some(b) } else { None }).unwrap();
+    let bin = p.root.children.iter().find_map(|c| if let litecraft_project::BinEntry::Bin(b) = c { Some(b) } else { None }).unwrap();
     assert_eq!(bin.name, "Footage");
     assert_eq!(p.root.parent_of(tower.id), Some(bin.id));
 }
 
-fn assert_main_video_and_effects(p: &Project, s: &Sequence, r: FrameRate, rep: &filmcraft_interchange::Report) {
+fn assert_main_video_and_effects(p: &Project, s: &Sequence, r: FrameRate, rep: &litecraft_interchange::Report) {
     // V1: -1 start/end resolved from in/out, centred dissolve.
     let v1 = &s.video_tracks[0];
     assert_eq!(v1.items.len(), 2);
@@ -243,7 +243,7 @@ fn assert_main_video_and_effects(p: &Project, s: &Sequence, r: FrameRate, rep: &
     assert_eq!((c2.markers[0].name.as_str(), c2.markers[0].start), ("wave peak", r.tick_of(130)));
 }
 
-fn assert_nested_and_audio(p: &Project, s: &Sequence, r: FrameRate, nest: filmcraft_project::ItemId) {
+fn assert_nested_and_audio(p: &Project, s: &Sequence, r: FrameRate, nest: litecraft_project::ItemId) {
     // V2: nested sequence clip, colour matte generator, locked track.
     let v2 = &s.video_tracks[1];
     assert!(v2.locked);
@@ -269,7 +269,7 @@ fn assert_nested_and_audio(p: &Project, s: &Sequence, r: FrameRate, nest: filmcr
     assert_eq!(s.markers[0].start, r.tick_of(30));
 }
 
-fn rich_project() -> (Project, filmcraft_project::ItemId) {
+fn rich_project() -> (Project, litecraft_project::ItemId) {
     let r = FrameRate::FPS_29_97;
     let mut p = Project::new("P");
     let a = media(&mut p, "/m/a b.mov", true, true, r);
@@ -298,7 +298,7 @@ fn rich_project() -> (Project, filmcraft_project::ItemId) {
         sc.keyframes.push(Keyframe::new(r.tick_of(330), ParamValue::Float(80.0)));
         it.effect_mut("motion").unwrap().params.insert("scale".into(), sc);
         it.effect_mut("opacity").unwrap().params.insert("opacity".into(), Param::new(ParamValue::Float(75.0)));
-        it.effects.push(filmcraft_project::find_effect("gaussian_blur").unwrap().instance());
+        it.effects.push(litecraft_project::find_effect("gaussian_blur").unwrap().instance());
         it.markers.push(Marker {
             url: String::new(),
             author: String::new(),
@@ -384,7 +384,7 @@ fn grading_keeps_its_interchange_name() {
     let (mut p, s) = rich_project();
     let first = p.sequence(s).unwrap().video_tracks[0].items[0].id;
     let (_, it) = p.sequence_mut(s).unwrap().find_item_mut(first).unwrap();
-    it.effects.push(filmcraft_project::find_effect("lumetri").unwrap().instance());
+    it.effects.push(litecraft_project::find_effect("lumetri").unwrap().instance());
     let (fcp7, _) = export(&p, s, Format::Fcp7Xml, &ExportOptions::default()).unwrap();
     let fcp7 = String::from_utf8(fcp7).unwrap();
     assert!(fcp7.contains("<name>Lumetri Color</name>"), "{fcp7}");
@@ -394,7 +394,7 @@ fn grading_keeps_its_interchange_name() {
     assert!(fcpxml.contains("name=\"Lumetri Color\""), "{fcpxml}");
     assert!(!fcpxml.contains("Color Grading"), "{fcpxml}");
     // the label the user sees is the current one
-    assert_eq!(filmcraft_project::find_effect("lumetri").unwrap().name, "Color Grading");
+    assert_eq!(litecraft_project::find_effect("lumetri").unwrap().name, "Color Grading");
 }
 
 #[test]
@@ -445,7 +445,7 @@ proptest! {
         let ms = [media(&mut p, "/x/one.mov", true, true, rate), media(&mut p, "/x/two.mov", true, true, rate), media(&mut p, "/y/three four.mxf", true, true, rate)];
         let s = sequence(&mut p, "S", rate, false);
         let mut ends = [0i64; 3];
-        let mut prev: [Option<filmcraft_project::ClipId>; 3] = [None; 3];
+        let mut prev: [Option<litecraft_project::ClipId>; 3] = [None; 3];
         let mut aends = [0i64; 3];
         for g in &clips {
             let t = ends[g.track] + g.gap;
@@ -757,9 +757,9 @@ fn deeply_nested_sequence_chain_imports_without_unbounded_recursion() {
         ));
     }
     doc.push_str("</children></project></xmeml>");
-    let (imp, rep) = filmcraft_interchange::import(doc.as_bytes(), Format::Fcp7Xml, None).unwrap();
+    let (imp, rep) = litecraft_interchange::import(doc.as_bytes(), Format::Fcp7Xml, None).unwrap();
     assert!(rep.mentions("nested too deeply"), "{rep:?}");
-    assert!(imp.project.sequences().count() > filmcraft_interchange::MAX_NESTING_DEPTH);
+    assert!(imp.project.sequences().count() > litecraft_interchange::MAX_NESTING_DEPTH);
 }
 
 #[test]
@@ -783,7 +783,7 @@ fn a_sequence_cut_off_by_the_depth_limit_is_complete_when_reached_higher_up() {
         ));
     }
     doc.push_str("</children></project></xmeml>");
-    let (imp, rep) = filmcraft_interchange::import(doc.as_bytes(), Format::Fcp7Xml, None).unwrap();
+    let (imp, rep) = litecraft_interchange::import(doc.as_bytes(), Format::Fcp7Xml, None).unwrap();
     assert!(rep.mentions("nested too deeply"), "{rep:?}");
     let s63 = imp.project.sequences().find(|i| i.name == "S63").and_then(|i| imp.project.sequence(i.id)).unwrap();
     assert_eq!(s63.video_tracks[0].items.len(), 1, "sequence-63 keeps its nested sequence-64");
@@ -802,7 +802,7 @@ fn a_nested_clip_left_out_by_the_depth_limit_stays_as_an_offline_placeholder_wit
         ));
     }
     doc.push_str("</children></project></xmeml>");
-    let (imp, rep) = filmcraft_interchange::import(doc.as_bytes(), Format::Fcp7Xml, None).unwrap();
+    let (imp, rep) = litecraft_interchange::import(doc.as_bytes(), Format::Fcp7Xml, None).unwrap();
     assert!(rep.mentions("left out; imported offline"), "{rep:?}");
     let p = &imp.project;
     let placeholder = p

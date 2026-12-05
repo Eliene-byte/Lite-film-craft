@@ -1,12 +1,12 @@
 name: Feature request
-description: Suggest an improvement to a FilmCraft workflow.
+description: Suggest an improvement to a LiteCraft workflow.
 labels: [enhancement]
 body:
   - type: markdown
     attributes:
       value: |
         Please search existing issues and describe one feature per request.
-        For usage questions, visit the [community chat](https://discord.gg/artcraft).
+        For usage questions, see the upstream [FilmCraft documentation](https://github.com/storytold/filmcraft/tree/main/docs).
   - type: textarea
     id: problem
     attributes:

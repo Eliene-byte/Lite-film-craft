@@ -59,7 +59,7 @@ impl Driver {
 }
 
 fn scratch(name: &str) -> String {
-    let d = std::env::temp_dir().join(format!("filmcraft-tts-ui-{}-{name}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("litecraft-tts-ui-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d.to_string_lossy().into_owned()

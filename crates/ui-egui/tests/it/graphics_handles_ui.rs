@@ -2,12 +2,12 @@
 //! about its anchor point, a paragraph-text box is resized, a shape's Size follows the handle
 //! while its opposite side and anchor point stay (docs/graphics.md).
 //!
-//! With `FILMCRAFT_UI_SHOTS=<dir>` the tests also render the UI with wgpu and save PNGs there.
+//! With `LITECRAFT_UI_SHOTS=<dir>` the tests also render the UI with wgpu and save PNGs there.
 
 use std::sync::mpsc::{Sender, channel};
 
 use crate::support::{Drive, builder, demo_session, driver, save_shot, start, step, with_shots};
-use filmcraft_ui_egui::FilmcraftApp;
+use litecraft_ui_egui::LitecraftApp;
 use serde_json::{Value, json};
 
 driver! {
@@ -31,14 +31,14 @@ impl Driver {
         Self::new_with(|_| {})
     }
 
-    fn new_with(configure: impl FnOnce(&mut FilmcraftApp)) -> Self {
+    fn new_with(configure: impl FnOnce(&mut LitecraftApp)) -> Self {
         let s = demo_session();
         let (tx, rx) = channel();
-        let mut app = FilmcraftApp::new(s).with_control(rx);
+        let mut app = LitecraftApp::new(s).with_control(rx);
         configure(&mut app);
         let harness = with_shots(builder().with_step_dt(1.0 / 60.0)).build_eframe(move |cc| {
-            filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
-            filmcraft_ui_egui::install_ime_reset_callbacks(&cc.egui_ctx);
+            litecraft_ui_egui::framework::install_headless(&cc.egui_ctx);
+            litecraft_ui_egui::install_ime_reset_callbacks(&cc.egui_ctx);
             app
         });
         start(Driver { harness, tx, reset_requests: Vec::new() })
@@ -1178,10 +1178,10 @@ fn ime_reset_hidden_logic_or_missing_geometry_rearms_the_same_model_caret_once()
                 assert!(output.platform_output.ime.is_none());
             }
         } else {
-            d.harness.state_mut().ui.mode = filmcraft_ui_egui::state::Mode::Import;
+            d.harness.state_mut().ui.mode = litecraft_ui_egui::state::Mode::Import;
             d.frames(3);
             assert!(d.ime().is_none());
-            d.harness.state_mut().ui.mode = filmcraft_ui_egui::state::Mode::Edit;
+            d.harness.state_mut().ui.mode = litecraft_ui_egui::state::Mode::Edit;
         }
         assert_eq!(d.harness.state().ui.gfx_edit, edit, "the model target/caret stayed the same");
         d.frames(1);
@@ -1331,8 +1331,8 @@ fn ime_reset_discarded_pass_keeps_the_same_custom_request_and_admits_a_fresh_suf
 /// without allocating a NEW request; leaving it rearms exactly one fresh boundary.
 #[test]
 fn ime_reset_native_picker_and_in_app_modal_do_not_allocate_a_new_request() {
-    use filmcraft_ui_egui::Dialog;
-    use filmcraft_ui_egui::native_dialogs::FileDialog;
+    use litecraft_ui_egui::Dialog;
+    use litecraft_ui_egui::native_dialogs::FileDialog;
     use std::sync::{Arc, Mutex};
     let senders: Arc<Mutex<Vec<Sender<Vec<String>>>>> = Arc::new(Mutex::new(Vec::new()));
     let picker_senders = Arc::clone(&senders);
@@ -1814,9 +1814,9 @@ fn polygon_handles_keep_the_opposite_corner() {
 /// The Corner Radius of the shape layer of graphic clip `clip`.
 fn corner_radius(d: &mut Driver, clip: u64) -> f64 {
     let s = &d.harness.state().session;
-    let (_, it) = s.active_sequence().unwrap().find_item(filmcraft_project::ClipId(clip)).unwrap();
+    let (_, it) = s.active_sequence().unwrap().find_item(litecraft_project::ClipId(clip)).unwrap();
     let e = it.effects.iter().find(|e| e.effect == "graphic_shape").unwrap();
-    e.param("corner_radius").unwrap().value_at(filmcraft_time::Tick::ZERO).as_f64().unwrap()
+    e.param("corner_radius").unwrap().value_at(litecraft_time::Tick::ZERO).as_f64().unwrap()
 }
 
 #[test]

@@ -15,9 +15,9 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
 use craft_media::mpegts::{Codec, File, Kind, Unit};
-use filmcraft_frame::{AudioBuffer, VideoFrame};
-use filmcraft_media::{AudioStreamInfo, FrameRequest, MediaError, MediaInfo, MediaKind, MediaSource, SharedSource, VideoStreamInfo};
-use filmcraft_time::{FrameRate, Tick};
+use litecraft_frame::{AudioBuffer, VideoFrame};
+use litecraft_media::{AudioStreamInfo, FrameRequest, MediaError, MediaInfo, MediaKind, MediaSource, SharedSource, VideoStreamInfo};
+use litecraft_time::{FrameRate, Tick};
 
 use crate::CodecError;
 use crate::gop::{GopCache, VideoSamples};
@@ -176,13 +176,13 @@ fn presentation(keys: &[i64]) -> (Vec<i64>, Vec<usize>) {
 
 impl MpegSource {
     pub fn open(name: &str, bytes: Arc<[u8]>) -> crate::Result<Self> {
-        Self::open_reader(name, Arc::new(filmcraft_media::reader::MemReader(bytes)))
+        Self::open_reader(name, Arc::new(litecraft_media::reader::MemReader(bytes)))
     }
 
     /// Open from a random-access reader: the whole file is scanned once to index its access units.
-    pub fn open_reader(name: &str, reader: filmcraft_media::SharedReader) -> crate::Result<Self> {
+    pub fn open_reader(name: &str, reader: litecraft_media::SharedReader) -> crate::Result<Self> {
         let bytes = crate::Src(reader);
-        let head = filmcraft_media::reader::read_range(&*bytes.0, 0, 4096).map_err(|e| CodecError::Container(e.to_string()))?;
+        let head = litecraft_media::reader::read_range(&*bytes.0, 0, 4096).map_err(|e| CodecError::Container(e.to_string()))?;
         if is_video_es(&head) {
             return Self::open_es(name, bytes);
         }
@@ -253,7 +253,7 @@ impl MpegSource {
                     }
                 }
                 None => {
-                    src.unsupported_video = Some(format!("{} video in {} (FilmCraft has no decoder for it)", st.codec.name(), file.format.name()));
+                    src.unsupported_video = Some(format!("{} video in {} (LiteCraft has no decoder for it)", st.codec.name(), file.format.name()));
                     src.info.video = Some(VideoStreamInfo {
                         width: 0,
                         height: 0,
@@ -261,7 +261,7 @@ impl MpegSource {
                         par: (1, 1),
                         codec: format!("{} (unsupported)", st.codec.name()),
                         pixel_format: String::new(),
-                        color: filmcraft_color::ColorInfo::REC709,
+                        color: litecraft_color::ColorInfo::REC709,
                         has_alpha: false,
                         bitrate: None,
                         hdr: None,
@@ -279,7 +279,7 @@ impl MpegSource {
 
     /// A raw MPEG-1/2 video elementary stream (no timestamps: GOP / temporal reference order).
     fn open_es(name: &str, bytes: crate::Src) -> crate::Result<Self> {
-        let all: Arc<[u8]> = filmcraft_media::reader::read_range(&*bytes.0, 0, usize::try_from(bytes.0.len()).unwrap_or(usize::MAX))
+        let all: Arc<[u8]> = litecraft_media::reader::read_range(&*bytes.0, 0, usize::try_from(bytes.0.len()).unwrap_or(usize::MAX))
             .map_err(|e| CodecError::Container(e.to_string()))?
             .into();
         let aus = craft_video::mpeg2::access_units(&all);
@@ -381,7 +381,7 @@ impl MpegSource {
         let n = v.order.len();
         let (width, height, par, codec, pixel_format, mut color);
         let rate;
-        color = filmcraft_color::ColorInfo::REC709;
+        color = litecraft_color::ColorInfo::REC709;
         match v.kind {
             VKind::Mpeg2 => {
                 let info =
@@ -426,8 +426,8 @@ impl MpegSource {
                 codec = if v.kind == VKind::H264 { "H.264".into() } else { "HEVC".into() };
                 rate = None;
                 pixel_format = match &frame.data {
-                    filmcraft_frame::PixelData::Yuv8 { chroma, .. } => format!("YUV {} 8-bit", chroma_name(*chroma)),
-                    filmcraft_frame::PixelData::Yuv16 { chroma, bits, .. } => format!("YUV {} {bits}-bit", chroma_name(*chroma)),
+                    litecraft_frame::PixelData::Yuv8 { chroma, .. } => format!("YUV {} 8-bit", chroma_name(*chroma)),
+                    litecraft_frame::PixelData::Yuv16 { chroma, bits, .. } => format!("YUV {} {bits}-bit", chroma_name(*chroma)),
                     _ => String::new(),
                 };
             }
@@ -471,7 +471,7 @@ impl MpegSource {
             .enumerate()
             .filter(|(_, s)| s.kind() == Kind::Audio && !s.units.is_empty())
             .map(|(i, _)| i)
-            .take(filmcraft_media::MAX_AUDIO_STREAMS)
+            .take(litecraft_media::MAX_AUDIO_STREAMS)
             .collect();
         let mut tracks = Vec::new();
         for ai in indices {
@@ -498,7 +498,7 @@ impl MpegSource {
         let st = &file.streams[ai];
         let codec_name = st.codec.name();
         if !audio_supported(&st.codec) || st.units.is_empty() {
-            let why = format!("{codec_name} audio in {} (FilmCraft has no decoder for it)", file.format.name());
+            let why = format!("{codec_name} audio in {} (LiteCraft has no decoder for it)", file.format.name());
             return self.audio_unsupported(&codec_name, why);
         }
         let first = match file.read_unit(&self.bytes, ai, 0) {
@@ -544,7 +544,7 @@ impl MpegSource {
             _ => return self.audio_unsupported(&codec_name, format!("{codec_name} audio")),
         };
         if codec_is_ac3_unsupported(codec) {
-            return self.audio_unsupported(&codec_name, format!("{codec_name} audio (FilmCraft has no AC-3 decoder yet)"));
+            return self.audio_unsupported(&codec_name, format!("{codec_name} audio (LiteCraft has no AC-3 decoder yet)"));
         }
         // DVD LPCM packets split sample groups: units own the groups that start in them
         let mut byte_starts = Vec::new();
@@ -693,11 +693,11 @@ fn interpolate_pts(raw: &[Option<i64>], dur: impl Fn(i64) -> i64) -> Vec<Option<
         .collect()
 }
 
-fn chroma_name(c: filmcraft_frame::Chroma) -> &'static str {
+fn chroma_name(c: litecraft_frame::Chroma) -> &'static str {
     match c {
-        filmcraft_frame::Chroma::C420 => "4:2:0",
-        filmcraft_frame::Chroma::C422 => "4:2:2",
-        filmcraft_frame::Chroma::C444 => "4:4:4",
+        litecraft_frame::Chroma::C420 => "4:2:0",
+        litecraft_frame::Chroma::C422 => "4:2:2",
+        litecraft_frame::Chroma::C444 => "4:4:4",
     }
 }
 
@@ -806,7 +806,7 @@ impl MediaSource for MpegSource {
         }
         let rate = self.info.frame_rate();
         let f = rate.frame_at(req.time.max(Tick::ZERO)).clamp(0, v.order.len() as i64 - 1);
-        let late = filmcraft_media::cancel::catch_up().map(|m| rate.frame_at(req.time - m));
+        let late = litecraft_media::cancel::catch_up().map(|m| rate.frame_at(req.time - m));
         Ok(self.gop.frame_late(&MpegVideo { src: self, v }, f, late)?)
     }
 
@@ -853,7 +853,7 @@ impl MediaSource for MpegSource {
             }
             return Ok(out);
         }
-        filmcraft_media::resample_window_into(&src, s0, a.rate, start, sample_rate, &mut out.channels);
+        litecraft_media::resample_window_into(&src, s0, a.rate, start, sample_rate, &mut out.channels);
         Ok(out)
     }
 }
@@ -865,8 +865,8 @@ pub fn opener(name: &str, bytes: Arc<[u8]>) -> Option<Result<SharedSource, Media
     Some(MpegSource::open(name, bytes).map(|s| Arc::new(s) as SharedSource).map_err(Into::into))
 }
 
-/// [`filmcraft_media::ReaderOpener`] for MPEG transport / program / video elementary streams.
-pub fn reader_opener(name: &str, head: &[u8], reader: &filmcraft_media::SharedReader) -> Option<Result<SharedSource, MediaError>> {
+/// [`litecraft_media::ReaderOpener`] for MPEG transport / program / video elementary streams.
+pub fn reader_opener(name: &str, head: &[u8], reader: &litecraft_media::SharedReader) -> Option<Result<SharedSource, MediaError>> {
     if !sniff(head) {
         return None;
     }
@@ -876,7 +876,7 @@ pub fn reader_opener(name: &str, head: &[u8], reader: &filmcraft_media::SharedRe
 #[cfg(test)]
 mod tests {
     use super::*;
-    use filmcraft_media::MediaSource;
+    use litecraft_media::MediaSource;
 
     /// A mutated transport stream whose PTS span gave ~0 fps panicked on open with "attempt to
     /// divide by zero" (`FrameRate::tick_of`).
@@ -1009,7 +1009,7 @@ mod tests {
     /// a program stream.
     #[test]
     fn resampled_audio_does_not_depend_on_the_read_cuts() {
-        let signs = filmcraft_testkit::cuts::signs(filmcraft_testkit::cuts::SOURCE_SAMPLES, 6);
+        let signs = litecraft_testkit::cuts::signs(litecraft_testkit::cuts::SOURCE_SAMPLES, 6);
         let mut out = vec![0, 0, 1, 0xBA, 0x44, 0x00, 0x04, 0x00, 0x04, 0x01, 0x01, 0x89, 0xC3, 0xF8];
         for (k, block) in signs.chunks(1000).enumerate() {
             // sub-stream 0xA0: frame count, first access unit pointer, emphasis, 16-bit 48 kHz mono, dynamic range
@@ -1019,8 +1019,8 @@ mod tests {
         }
         let source = MpegSource::open("cuts.vob", out.into()).unwrap();
         assert_eq!(source.info().audio().map(|a| (a.sample_rate, a.channels)), Some((48_000, 1)));
-        filmcraft_testkit::cuts::assert_cut_independent("DVD LPCM 48 kHz at 1999 Hz", 1_000, filmcraft_testkit::cuts::FRAMES, |s, n| {
-            source.audio(s, n, filmcraft_testkit::cuts::RATE).unwrap().channels
+        litecraft_testkit::cuts::assert_cut_independent("DVD LPCM 48 kHz at 1999 Hz", 1_000, litecraft_testkit::cuts::FRAMES, |s, n| {
+            source.audio(s, n, litecraft_testkit::cuts::RATE).unwrap().channels
         });
     }
 

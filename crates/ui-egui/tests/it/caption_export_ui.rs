@@ -1,14 +1,14 @@
 //! Headless UI tests of File ▸ Export ▸ Captions… (#3365): the settings dialog picks the format,
 //! the host's save panel is asked for only that format's filter, extension and name, and
 //! `captions.export` writes it. Driven by automation id through the control channel. With
-//! `FILMCRAFT_UI_SHOTS=<dir>` the test also renders the UI with wgpu and writes PNGs there.
+//! `LITECRAFT_UI_SHOTS=<dir>` the test also renders the UI with wgpu and writes PNGs there.
 
 use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex};
 
 use crate::support::{Drive, build, builder, driver, save_shot, start, with_shots};
-use filmcraft_engine::Session;
-use filmcraft_ui_egui::FilmcraftApp;
+use litecraft_engine::Session;
+use litecraft_ui_egui::LitecraftApp;
 use serde_json::json;
 
 /// What the save panel was asked for: filter label, extensions, suggested name.
@@ -29,7 +29,7 @@ impl Driver {
         let log = asked.clone();
         let typed = Arc::<Mutex<Option<String>>>::default();
         let answer = typed.clone();
-        let mut app = FilmcraftApp::new(session).with_control(rx);
+        let mut app = LitecraftApp::new(session).with_control(rx);
         app.hooks.pick_save_as = Some(Box::new(move |filter, exts, suggested| {
             log.lock().unwrap().push((filter.to_string(), exts.iter().map(|e| e.to_string()).collect(), suggested.to_string()));
             let name = answer.lock().unwrap().take().unwrap_or_else(|| suggested.to_string());

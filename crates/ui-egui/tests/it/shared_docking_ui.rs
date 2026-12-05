@@ -1,4 +1,4 @@
-//! Shared docking preserves FilmCraft document state and legacy workspace files.
+//! Shared docking preserves LiteCraft document state and legacy workspace files.
 
 use crate::support::demo_session;
 use craft_behavior::dock::{Action, DockPlacement, DockSide, Node, SplitSize, Target};
@@ -6,9 +6,9 @@ use craft_behavior::flow::Axis;
 use egui::{Event, Modifiers, PointerButton, Rect, pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use filmcraft_engine::Session;
-use filmcraft_ui_egui::{
-    FilmcraftApp,
+use litecraft_engine::Session;
+use litecraft_ui_egui::{
+    LitecraftApp,
     dock::{self, Layout, LayoutExt, PanelKind},
     menus,
 };
@@ -29,14 +29,14 @@ fn root(node: Node<PanelKind>) -> Layout {
 /// A context with the framework runtime installed, for commands run outside a harness.
 fn context() -> egui::Context {
     let ctx = egui::Context::default();
-    filmcraft_ui_egui::framework::install_headless(&ctx);
+    litecraft_ui_egui::framework::install_headless(&ctx);
     ctx
 }
 
 /// The app in a harness of `size`, with the framework runtime installed.
-fn harness(size: egui::Vec2, app: FilmcraftApp) -> Harness<'static, FilmcraftApp> {
+fn harness(size: egui::Vec2, app: LitecraftApp) -> Harness<'static, LitecraftApp> {
     Harness::builder().with_size(size).build_eframe(move |cc| {
-        filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
+        litecraft_ui_egui::framework::install_headless(&cc.egui_ctx);
         app
     })
 }
@@ -65,15 +65,15 @@ fn layout() -> Layout {
 fn active_tab_underline_follows_selection_even_when_another_tab_is_hovered() {
     let mut session = Session::default();
     session.prefs.appearance.accessible_contrast = true;
-    let mut app = FilmcraftApp::new(session);
+    let mut app = LitecraftApp::new(session);
     app.ui.dock = layout();
     let mut h = harness(vec2(1200.0, 760.0), app);
     for _ in 0..4 {
         step(&mut h);
     }
     // The dock's tab strip marks the selected tab itself (not by colour alone) and reports it as
-    // the tab's selected state; FilmCraft no longer draws the tab labels.
-    let underlined = |h: &Harness<'_, FilmcraftApp>, panel: PanelKind| {
+    // the tab's selected state; LiteCraft no longer draws the tab labels.
+    let underlined = |h: &Harness<'_, LitecraftApp>, panel: PanelKind| {
         h.query_all_by_label(panel.title())
             .find(|node| node.accesskit_node().role() == egui::accesskit::Role::Tab)
             .map(|node| node.accesskit_node().is_selected() == Some(true))
@@ -122,11 +122,11 @@ fn builtin_and_legacy_workspace_shapes_roundtrip_and_save_floating() {
             assert!(serde_json::to_value(&prefs).unwrap()["saved"][0].get("floating").is_none());
         }
     }
-    let dir = std::env::temp_dir().join(format!("filmcraft-shared-dock-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("litecraft-shared-dock-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut session = Session::default();
     session.prefs_path = Some(dir.join("preferences.json"));
-    let mut app = FilmcraftApp::new(session);
+    let mut app = LitecraftApp::new(session);
     let ctx = context();
     app.ui.dock = layout();
     menus::invoke(&mut app, &ctx, "window.floatPanel", json!({"panel": "Info", "rect": [45, 65, 420, 320]})).unwrap();
@@ -139,7 +139,7 @@ fn builtin_and_legacy_workspace_shapes_roundtrip_and_save_floating() {
     assert_eq!(prefs.saved[0].floating[0]["panels"], json!(["Info"]));
     let mut restarted_session = Session::default();
     restarted_session.prefs_path = Some(dir.join("preferences.json"));
-    let restarted = FilmcraftApp::new(restarted_session);
+    let restarted = LitecraftApp::new(restarted_session);
     let mut h = harness(vec2(1200.0, 760.0), restarted);
     for _ in 0..4 {
         step(&mut h);
@@ -171,7 +171,7 @@ fn legacy_effects_workspace_drops_only_the_known_inactive_duplicate() {
     assert_eq!(dock::saved_docking(&prefs, "Historical Effects"), expected);
 }
 
-/// The frame tree as FilmCraft wrote it before its workspaces were craft-ui workspaces.
+/// The frame tree as LiteCraft wrote it before its workspaces were craft-ui workspaces.
 fn legacy(node: &Node<PanelKind>) -> serde_json::Value {
     match node {
         Node::Tabs { panels, active, .. } => json!({"Tabs": {"panels": panels, "active": active}}),
@@ -190,18 +190,18 @@ fn legacy(node: &Node<PanelKind>) -> serde_json::Value {
     }
 }
 
-fn step(h: &mut Harness<'_, FilmcraftApp>) {
+fn step(h: &mut Harness<'_, LitecraftApp>) {
     let ctx = h.ctx.clone();
     let mut input = std::mem::take(h.input_mut());
     eframe::App::raw_input_hook(h.state_mut(), &ctx, &mut input);
     *h.input_mut() = input;
     h.step();
 }
-fn rect(h: &Harness<'_, FilmcraftApp>, id: &str) -> Rect {
+fn rect(h: &Harness<'_, LitecraftApp>, id: &str) -> Rect {
     let element = h.state().auto.find(id).unwrap_or_else(|| panic!("missing {id}"));
     Rect::from_min_size(pos2(element.rect[0], element.rect[1]), vec2(element.rect[2], element.rect[3]))
 }
-fn click(h: &mut Harness<'_, FilmcraftApp>, id: &str) {
+fn click(h: &mut Harness<'_, LitecraftApp>, id: &str) {
     let pos = rect(h, id).center();
     h.event(Event::PointerMoved(pos));
     step(h);
@@ -213,7 +213,7 @@ fn click(h: &mut Harness<'_, FilmcraftApp>, id: &str) {
         step(h);
     }
 }
-fn drag(h: &mut Harness<'_, FilmcraftApp>, from: egui::Pos2, to: egui::Pos2, modifiers: Modifiers) {
+fn drag(h: &mut Harness<'_, LitecraftApp>, from: egui::Pos2, to: egui::Pos2, modifiers: Modifiers) {
     h.event(Event::ModifiersChanged(modifiers));
     h.event(Event::PointerMoved(from));
     step(h);
@@ -231,7 +231,7 @@ fn drag(h: &mut Harness<'_, FilmcraftApp>, from: egui::Pos2, to: egui::Pos2, mod
     }
 }
 
-fn maximize_frame_round_trip(h: &mut Harness<'_, FilmcraftApp>, action_log: &mut Vec<serde_json::Value>) {
+fn maximize_frame_round_trip(h: &mut Harness<'_, LitecraftApp>, action_log: &mut Vec<serde_json::Value>) {
     let saved_root = h.state().ui.dock.clone();
     let saved_floating = h.state().ui.dock.floating.clone();
     let ctx = h.ctx.clone();
@@ -255,14 +255,14 @@ fn maximize_frame_round_trip(h: &mut Harness<'_, FilmcraftApp>, action_log: &mut
 #[test]
 fn real_panel_drag_merges_splits_floats_and_redocks_without_editing_documents() {
     let session = demo_session();
-    let app = FilmcraftApp::new(session);
+    let app = LitecraftApp::new(session);
     let snapshots = std::env::var_os("CRAFT_UI_DOCKING_SNAPSHOT_DIR").map(std::path::PathBuf::from);
     let mut builder = Harness::builder().with_size(vec2(1200.0, 760.0));
     if snapshots.is_some() {
         builder = builder.wgpu();
     }
     let mut h = builder.build_eframe(move |cc| {
-        filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
+        litecraft_ui_egui::framework::install_headless(&cc.egui_ctx);
         app
     });
     for _ in 0..4 {
@@ -322,7 +322,7 @@ fn real_panel_drag_merges_splits_floats_and_redocks_without_editing_documents() 
 
     if let Some(directory) = &snapshots {
         std::fs::create_dir_all(directory).unwrap();
-        h.render().unwrap().save(directory.join("filmcraft-floating.png")).unwrap();
+        h.render().unwrap().save(directory.join("litecraft-floating.png")).unwrap();
     }
     let from = rect(&h, "panel.tab.Info").center();
     let to = rect(&h, "panel.History").center();
@@ -337,10 +337,10 @@ fn real_panel_drag_merges_splits_floats_and_redocks_without_editing_documents() 
     assert!(h.state().auto.elements.iter().any(|element| element.id.starts_with("timeline.clip.")));
     action_log.push(action_state(&h, "program-step-forward"));
     if let Some(directory) = &snapshots {
-        std::fs::write(directory.join("filmcraft-actions.json"), serde_json::to_vec_pretty(&action_log).unwrap()).unwrap();
+        std::fs::write(directory.join("litecraft-actions.json"), serde_json::to_vec_pretty(&action_log).unwrap()).unwrap();
     }
     if let Some(directory) = &snapshots {
-        h.render().unwrap().save(directory.join("filmcraft-redocked.png")).unwrap();
+        h.render().unwrap().save(directory.join("litecraft-redocked.png")).unwrap();
     }
     assert!(std::sync::Arc::ptr_eq(&project, &h.state().session.project));
     assert!(h.state().ui_error.is_none());
@@ -348,7 +348,7 @@ fn real_panel_drag_merges_splits_floats_and_redocks_without_editing_documents() 
 
 #[test]
 fn dropping_on_the_window_edge_docks_beside_the_whole_workspace() {
-    let mut app = FilmcraftApp::new(Session::default());
+    let mut app = LitecraftApp::new(Session::default());
     app.ui.dock = layout();
     let mut h = harness(vec2(1200.0, 760.0), app);
     for _ in 0..4 {
@@ -376,7 +376,7 @@ fn dropping_on_the_window_edge_docks_beside_the_whole_workspace() {
 /// nothing floats and nothing moves. Only Ctrl/Cmd or leaving the window floats.
 #[test]
 fn a_release_over_no_target_cancels_the_drag() {
-    let mut app = FilmcraftApp::new(Session::default());
+    let mut app = LitecraftApp::new(Session::default());
     app.ui.dock = layout();
     let mut h = harness(vec2(1200.0, 760.0), app);
     for _ in 0..4 {
@@ -397,7 +397,7 @@ fn a_release_over_no_target_cancels_the_drag() {
 
 #[test]
 fn dock_panel_without_anchor_docks_along_a_workspace_edge() {
-    let mut app = FilmcraftApp::new(Session::default());
+    let mut app = LitecraftApp::new(Session::default());
     app.ui.dock = layout();
     let ctx = context();
     menus::invoke(&mut app, &ctx, "window.dockPanel", json!({"panel": "Program", "zone": "bottom"})).unwrap();
@@ -437,7 +437,7 @@ fn tabs_containing(layout: &Layout, panel: PanelKind) -> Vec<PanelKind> {
 
 #[test]
 fn docking_commands_reject_bad_geometry_and_targets_without_partial_changes() {
-    let mut app = FilmcraftApp::new(Session::default());
+    let mut app = LitecraftApp::new(Session::default());
     app.ui.dock = layout();
     let ctx = context();
     let before = app.ui.dock.clone();
@@ -457,13 +457,13 @@ fn docking_commands_reject_bad_geometry_and_targets_without_partial_changes() {
     assert!(menus::invoke(&mut app, &ctx, "window.floatPanel", json!({"panel": "Project", "rect": [1, 2, 300, 200]})).is_err());
 }
 
-fn action_state(h: &Harness<'_, FilmcraftApp>, action: &str) -> serde_json::Value {
+fn action_state(h: &Harness<'_, LitecraftApp>, action: &str) -> serde_json::Value {
     json!({"action": action, "dock": h.state().ui.dock, "floating": h.state().ui.dock.floating, "focused": h.state().ui.focused})
 }
 
 #[test]
 fn catalog_docking_action_supports_resize_reorder_and_floating_geometry() {
-    let mut app = FilmcraftApp::new(Session::default());
+    let mut app = LitecraftApp::new(Session::default());
     app.ui.dock = root(split(false, SplitSize::FixedFirst(300.0), tabs(&[PanelKind::Project, PanelKind::Info], 1), tabs(&[PanelKind::Program], 0)));
     let ctx = context();
     for action in [
@@ -472,14 +472,14 @@ fn catalog_docking_action_supports_resize_reorder_and_floating_geometry() {
         Action::float(PanelKind::Info, dock::rect_of([20.0, 40.0, 300.0, 200.0])),
         Action::move_floating(PanelKind::Info, dock::rect_of([45.0, 65.0, 330.0, 240.0])),
     ] {
-        filmcraft_ui_egui::menus::invoke(&mut app, &ctx, "window.dockAction", json!({"action": action})).unwrap();
+        litecraft_ui_egui::menus::invoke(&mut app, &ctx, "window.dockAction", json!({"action": action})).unwrap();
     }
     assert_eq!(app.ui.dock.floating[0].rect, dock::rect_of([45.0, 65.0, 330.0, 240.0]));
     let Some(Node::Split { size, .. }) = &app.ui.dock.root else { panic!("split lost") };
     assert_eq!(*size, SplitSize::FixedFirst(360.0));
     let before = json!({"dock": app.ui.dock, "floating": app.ui.dock.floating});
     assert!(
-        filmcraft_ui_egui::menus::invoke(
+        litecraft_ui_egui::menus::invoke(
             &mut app,
             &ctx,
             "window.dockAction",
@@ -506,7 +506,7 @@ fn unreadable_floating_workspace_does_not_erase_valid_workspaces_or_current_name
     .into_iter()
     .enumerate()
     {
-        let path = std::env::temp_dir().join(format!("filmcraft-floating-isolation-{}-{index}.json", std::process::id()));
+        let path = std::env::temp_dir().join(format!("litecraft-floating-isolation-{}-{index}.json", std::process::id()));
         let prefs = json!({"saved": [valid.clone(), {"name": "Broken", "layout": tree, "floating": bad}], "current": "Valid"});
         std::fs::write(&path, serde_json::to_vec(&prefs).unwrap()).unwrap();
         let loaded = dock::WorkspacePrefs::load(&path);
@@ -526,7 +526,7 @@ fn unreadable_floating_workspace_does_not_erase_valid_workspaces_or_current_name
 #[test]
 fn floating_tts_and_timeline_reveal_keeps_one_owner_and_draft_without_project_edits() {
     let session = demo_session();
-    let mut app = FilmcraftApp::new(session);
+    let mut app = LitecraftApp::new(session);
     app.ui.tts.text = "Synthetic retained narration".into();
     app.show_panel(PanelKind::TextToSpeech);
     let project = app.session.project.clone();
@@ -562,21 +562,21 @@ fn narration_selection_reveals_covered_floating_tts_once_without_editing_the_pro
         .iter()
         .flat_map(|track| &track.items)
         .find(|clip| {
-            session.project.item(clip.item).and_then(|item| item.as_media()).is_some_and(|media| media.info.kind == filmcraft_media::MediaKind::AudioOnly)
+            session.project.item(clip.item).and_then(|item| item.as_media()).is_some_and(|media| media.info.kind == litecraft_media::MediaKind::AudioOnly)
         })
         .unwrap()
         .clone();
-    let narration = filmcraft_project::Narration {
+    let narration = litecraft_project::Narration {
         text: "Synthetic narration behind an overlapping pane".into(),
         language: "en-US".into(),
-        voice: filmcraft_tts::default_voice_id().into(),
-        pitch: filmcraft_project::VocalPitch::Default,
+        voice: litecraft_tts::default_voice_id().into(),
+        pitch: litecraft_project::VocalPitch::Default,
         pace: 1.2,
-        speech_duration: filmcraft_time::Tick::ZERO,
+        speech_duration: litecraft_time::Tick::ZERO,
     };
     std::sync::Arc::make_mut(&mut session.project).narrations.insert(clip.item, narration.clone());
     let project = session.project.clone();
-    let mut app = FilmcraftApp::new(session);
+    let mut app = LitecraftApp::new(session);
     app.show_panel(PanelKind::TextToSpeech);
     let mut h = harness(vec2(1200.0, 760.0), app);
     for _ in 0..4 {
@@ -651,7 +651,7 @@ fn narration_selection_reveals_covered_floating_tts_once_without_editing_the_pro
 
 /// A primary press on the floating Info window, at a corner of its body that the Text to Speech
 /// window does not cover: the user bringing Info to the front.
-fn bring_info_forward(h: &mut Harness<'_, FilmcraftApp>) {
+fn bring_info_forward(h: &mut Harness<'_, LitecraftApp>) {
     let info = rect(h, "panel.Info");
     // Clear of the window's corner resize grip.
     let pos = info.right_bottom() - vec2(40.0, 16.0);
@@ -663,7 +663,7 @@ fn bring_info_forward(h: &mut Harness<'_, FilmcraftApp>) {
 /// it now floats again where it was. Closed while docked, it opens docked as before.
 #[test]
 fn a_panel_closed_while_floating_reopens_floating_where_it_was() {
-    let mut app = FilmcraftApp::new(Session::default());
+    let mut app = LitecraftApp::new(Session::default());
     let ctx = context();
     menus::invoke(&mut app, &ctx, "window.floatPanel", json!({"panel": "Info", "rect": [45, 65, 420, 320]})).unwrap();
     let rect = app.ui.dock.floating.iter().find(|g| g.contains(&PanelKind::Info)).unwrap().rect;
@@ -690,7 +690,7 @@ fn a_panel_closed_while_floating_reopens_floating_where_it_was() {
 
     // with nothing else docked, a reopened panel has to stay docked (the workspace keeps one
     // docked panel); its floating place is kept, not lost (#2482 review)
-    let mut app = FilmcraftApp::new(Session::default());
+    let mut app = LitecraftApp::new(Session::default());
     menus::invoke(&mut app, &ctx, "window.floatPanel", json!({"panel": "Info", "rect": [45, 65, 420, 320]})).unwrap();
     let rect = app.ui.dock.floating.iter().find(|g| g.contains(&PanelKind::Info)).unwrap().rect;
     for _ in 0..64 {
@@ -710,10 +710,10 @@ fn a_panel_closed_while_floating_reopens_floating_where_it_was() {
     assert!(app.ui.closed_floating.iter().any(|(p, r)| *p == PanelKind::Info && *r == dock::array_of(rect)), "{:?}", app.ui.closed_floating);
 }
 
-/// craft-ui's `window.panel.*` commands and FilmCraft's own docking commands share one path.
+/// craft-ui's `window.panel.*` commands and LiteCraft's own docking commands share one path.
 #[test]
-fn shared_dock_commands_and_filmcraft_names_move_panels() {
-    let mut app = FilmcraftApp::new(Session::default());
+fn shared_dock_commands_and_litecraft_names_move_panels() {
+    let mut app = LitecraftApp::new(Session::default());
     app.ui.dock = layout();
     let ctx = context();
     menus::invoke(&mut app, &ctx, "window.panel.move", json!({"panel": "Info", "anchor": "Program", "zone": "right"})).unwrap();
@@ -729,7 +729,7 @@ fn shared_dock_commands_and_filmcraft_names_move_panels() {
 
 /// The layer of the floating window holding `panel`: the smallest area above the background that
 /// holds the panel's body.
-fn window_layer(h: &Harness<'_, FilmcraftApp>, panel: PanelKind) -> egui::LayerId {
+fn window_layer(h: &Harness<'_, LitecraftApp>, panel: PanelKind) -> egui::LayerId {
     let body = rect(h, &format!("panel.{}", panel.id()));
     h.ctx
         .memory(|memory| {
@@ -744,9 +744,9 @@ fn window_layer(h: &Harness<'_, FilmcraftApp>, panel: PanelKind) -> egui::LayerI
         .unwrap_or_else(|| panic!("{panel:?} is in no floating window"))
 }
 
-fn demo_harness() -> Harness<'static, FilmcraftApp> {
+fn demo_harness() -> Harness<'static, LitecraftApp> {
     let session = demo_session();
-    let app = FilmcraftApp::new(session);
+    let app = LitecraftApp::new(session);
     let mut h = harness(vec2(1400.0, 900.0), app);
     for _ in 0..4 {
         step(&mut h);
@@ -766,7 +766,7 @@ fn clicking_the_active_sequence_tab_focuses_the_timeline() {
 }
 
 /// Dock `panel` as a tab of `anchor`'s group, in front.
-fn tab_into(h: &mut Harness<'_, FilmcraftApp>, panel: PanelKind, anchor: PanelKind) {
+fn tab_into(h: &mut Harness<'_, LitecraftApp>, panel: PanelKind, anchor: PanelKind) {
     let ctx = h.ctx.clone();
     let action = Action::move_beside(panel, anchor, DockPlacement::tab(None));
     menus::invoke(h.state_mut(), &ctx, "window.dockAction", json!({ "action": action })).unwrap();
@@ -839,7 +839,7 @@ fn clicking_the_timeline_leaves_a_closed_or_floating_program_monitor_alone() {
 /// No move or float may empty the frame tree, whichever unit it moves.
 #[test]
 fn the_last_docked_group_cannot_float_away() {
-    let mut app = FilmcraftApp::new(Session::default());
+    let mut app = LitecraftApp::new(Session::default());
     app.ui.dock = root(tabs(&[PanelKind::Project, PanelKind::Info], 0));
     let ctx = context();
     let before = app.ui.dock.clone();
@@ -885,7 +885,7 @@ fn program_floats_at_a_useful_height() {
 /// Only docked frames maximize: Maximize Frame on a floating panel leaves nothing maximized.
 #[test]
 fn a_floating_panel_does_not_maximize() {
-    let mut app = FilmcraftApp::new(Session::default());
+    let mut app = LitecraftApp::new(Session::default());
     app.ui.dock = layout();
     let ctx = context();
     menus::invoke(&mut app, &ctx, "window.floatPanel", json!({"panel": "Info", "rect": [45, 65, 420, 320]})).unwrap();
@@ -900,7 +900,7 @@ fn a_floating_panel_does_not_maximize() {
 /// A closed panel reopens through `window.panel.activate`.
 #[test]
 fn activate_reopens_a_closed_panel() {
-    let mut app = FilmcraftApp::new(Session::default());
+    let mut app = LitecraftApp::new(Session::default());
     app.ui.dock = layout();
     let ctx = context();
     menus::invoke(&mut app, &ctx, "window.panel.close", json!({"panel": "Info"})).unwrap();
@@ -910,7 +910,7 @@ fn activate_reopens_a_closed_panel() {
 }
 
 /// Press and release `button` at `pos`.
-fn click_at(h: &mut Harness<'_, FilmcraftApp>, pos: egui::Pos2, button: PointerButton) {
+fn click_at(h: &mut Harness<'_, LitecraftApp>, pos: egui::Pos2, button: PointerButton) {
     h.event(Event::PointerMoved(pos));
     step(h);
     for pressed in [true, false] {
@@ -923,7 +923,7 @@ fn click_at(h: &mut Harness<'_, FilmcraftApp>, pos: egui::Pos2, button: PointerB
 }
 
 /// The centre of the open menu's item labeled `item`.
-fn menu_item(h: &Harness<'_, FilmcraftApp>, item: &str) -> egui::Pos2 {
+fn menu_item(h: &Harness<'_, LitecraftApp>, item: &str) -> egui::Pos2 {
     h.query_all_by_label(item)
         .find(|node| node.accesskit_node().role() == egui::accesskit::Role::MenuItem)
         .unwrap_or_else(|| panic!("no menu item {item:?}"))
@@ -932,14 +932,14 @@ fn menu_item(h: &Harness<'_, FilmcraftApp>, item: &str) -> egui::Pos2 {
 }
 
 /// Right-click the tab `tab` and choose the context-menu item labeled `item`.
-fn tab_menu(h: &mut Harness<'_, FilmcraftApp>, tab: &str, item: &str) {
+fn tab_menu(h: &mut Harness<'_, LitecraftApp>, tab: &str, item: &str) {
     let pos = rect(h, tab).center();
     click_at(h, pos, PointerButton::Secondary);
     let item = menu_item(h, item);
     click_at(h, item, PointerButton::Primary);
 }
 
-/// FilmCraft's Timeline items (Reveal Sequence in Project, Close Other Timeline Panels, Restore
+/// LiteCraft's Timeline items (Reveal Sequence in Project, Close Other Timeline Panels, Restore
 /// Workspace) are in the Timeline's ≡ panel menu: next's tab context menu holds only its own rows.
 /// The tab menu's Close item (Close Panel before the port) closes the active sequence: the
 /// Timeline stays.
@@ -984,7 +984,7 @@ fn close_panel_group_keeps_the_timeline_and_closes_the_sequence() {
 /// viewport is drawn below the strip, where a press on it cannot move the app window.
 #[test]
 fn a_floating_panel_stays_out_of_the_integrated_titlebar() {
-    let mut app = FilmcraftApp::new(Session::default());
+    let mut app = LitecraftApp::new(Session::default());
     app.ui.dock = layout();
     app.integrated_titlebar = true;
     let ctx = context();
@@ -996,5 +996,5 @@ fn a_floating_panel_stays_out_of_the_integrated_titlebar() {
         step(&mut h);
     }
     let drawn = h.ctx.memory(|memory| memory.area_rect(window_layer(&h, PanelKind::Info).id)).expect("Info is drawn floating");
-    assert!(drawn.min.y >= filmcraft_ui_egui::header::HEIGHT, "drawn at {drawn:?}");
+    assert!(drawn.min.y >= litecraft_ui_egui::header::HEIGHT, "drawn at {drawn:?}");
 }

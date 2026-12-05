@@ -2,7 +2,7 @@
 //! while it is dragged, Shift adds to the selection the drag began with, and Escape cancels.
 
 use crate::support::{Drive, builder, demo_session, driver, egui_rect, launch, start};
-use filmcraft_project::ClipId;
+use litecraft_project::ClipId;
 use serde_json::{Value, json};
 
 driver! {

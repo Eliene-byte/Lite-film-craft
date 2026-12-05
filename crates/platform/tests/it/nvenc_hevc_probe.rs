@@ -5,8 +5,8 @@
 
 use std::time::{Duration, Instant};
 
-use filmcraft_export::Format;
-use filmcraft_platform::nvenc::hevc_available;
+use litecraft_export::Format;
+use litecraft_platform::nvenc::hevc_available;
 
 #[test]
 fn the_probe_runs_once_and_registers_the_format() {
@@ -23,10 +23,10 @@ fn the_probe_runs_once_and_registers_the_format() {
 
     // `register` makes `available(Hevc)` follow the probe; registering again changes nothing
     // (AMD AMF registers HEVC too, #880)
-    let amf = filmcraft_platform::amf::hevc_available();
-    assert!(!filmcraft_export::available(Format::Hevc) || first || amf);
-    filmcraft_platform::register();
-    filmcraft_platform::register();
-    assert_eq!(filmcraft_export::available(Format::Hevc), first || amf);
-    assert!(filmcraft_export::available(Format::H264));
+    let amf = litecraft_platform::amf::hevc_available();
+    assert!(!litecraft_export::available(Format::Hevc) || first || amf);
+    litecraft_platform::register();
+    litecraft_platform::register();
+    assert_eq!(litecraft_export::available(Format::Hevc), first || amf);
+    assert!(litecraft_export::available(Format::H264));
 }

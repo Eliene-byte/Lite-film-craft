@@ -2,7 +2,7 @@
 //! sorting, view presets, Freeform positions / stacks / arrangements (undoable, saved with the
 //! project) and bin renames.
 
-use filmcraft_project::{BinEntry, ItemId, ItemKind};
+use litecraft_project::{BinEntry, ItemId, ItemKind};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -215,7 +215,7 @@ fn freeform_positions_are_undoable_and_saved_with_the_project() {
     assert_eq!(pos(&s, ids[0]).2, Some(250.0));
     // saved with the project (item metadata) and back
     let text = serde_json::to_string(&*s.project).unwrap();
-    let p2: filmcraft_project::Project = serde_json::from_str(&text).unwrap();
+    let p2: litecraft_project::Project = serde_json::from_str(&text).unwrap();
     assert_eq!(p2.item(ids[0]).unwrap().metadata.get(FREEFORM_POS), s.project.item(ids[0]).unwrap().metadata.get(FREEFORM_POS));
     // the Metadata panel doesn't list the bookkeeping keys
     let m = s.execute("metadata.get", json!({"item": ids[0].0})).unwrap();
@@ -277,7 +277,7 @@ fn bins_rename_nest_and_list() {
     assert_eq!(r[cam + 2]["item"], json!(ids[0].0));
     assert_eq!(r[cam + 2]["depth"], 2);
     s.execute("edit.undo", json!({})).unwrap();
-    assert_eq!(s.project.root.find_bin(filmcraft_project::BinId(b)).unwrap().name, "Footage");
+    assert_eq!(s.project.root.find_bin(litecraft_project::BinId(b)).unwrap().name, "Footage");
     assert!(s.execute("project.renameBin", json!({"bin": b, "name": "  "})).is_err());
     // only the bin's rows without `recursive`
     let rows = s.execute("project.items", json!({"bin": inner})).unwrap();
@@ -394,7 +394,7 @@ fn select_all_rejects_bad_bins_without_touching_the_selection() {
 
 #[test]
 fn metadata_identity_survives_columns_sort_edit_and_reload() {
-    use filmcraft_project::find::{FindOp, FindQuery, metadata_id};
+    use litecraft_project::find::{FindOp, FindQuery, metadata_id};
     let mut s = demo();
     let ids = media(&s);
     let a = ids[0];
@@ -445,7 +445,7 @@ fn metadata_identity_survives_columns_sort_edit_and_reload() {
     s.execute("edit.undo", json!({})).unwrap();
     assert_eq!(s.project.item(a).unwrap().metadata["Name"], "z custom");
     s.execute("edit.redo", json!({})).unwrap();
-    let back = filmcraft_format::decode(&filmcraft_format::encode(&s.project, false)).unwrap().project;
+    let back = litecraft_format::decode(&litecraft_format::encode(&s.project, false)).unwrap().project;
     assert_eq!(back.item(a).unwrap().metadata, s.project.item(a).unwrap().metadata);
     assert_eq!(back.item(a).unwrap().metadata.get("Blank").map(String::as_str), Some(""));
     assert!(!back.item(b).unwrap().metadata.contains_key("Blank"));
@@ -473,9 +473,9 @@ fn explicit_metadata_rejects_invalid_keys_atomically() {
     let mut s = demo();
     let id = media(&s)[0];
     for key in ["metadata:", "metadata:   "] {
-        let before = filmcraft_format::encode(&s.project, false);
+        let before = litecraft_format::encode(&s.project, false);
         assert!(s.execute("metadata.set", json!({"item": id.0, "fields": {key: "x", "metadata:valid": "y"}})).is_err());
-        assert_eq!(filmcraft_format::encode(&s.project, false), before);
+        assert_eq!(litecraft_format::encode(&s.project, false), before);
     }
     assert!(s.execute("metadata.set", json!({"item": id.0, "field": format!("metadata:{FREEFORM_POS}"), "value": "x"})).is_err());
     assert!(s.execute("metadata.set", json!({"item": u64::MAX, "field": "metadata:Name", "value": "x"})).is_err());

@@ -1,5 +1,5 @@
 [package]
-name = "filmcraft-gpu"
+name = "litecraft-gpu"
 description = "wgpu compositor: YUV/RGB layer sampling, linear-light premultiplied compositing in WGSL"
 version.workspace = true
 edition.workspace = true
@@ -10,12 +10,12 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-filmcraft-color = { workspace = true }
-filmcraft-frame = { workspace = true }
-filmcraft-geom = { workspace = true }
-filmcraft-project = { workspace = true }
-filmcraft-render = { workspace = true }
-filmcraft-time = { workspace = true }
+litecraft-color = { workspace = true }
+litecraft-frame = { workspace = true }
+litecraft-geom = { workspace = true }
+litecraft-project = { workspace = true }
+litecraft-render = { workspace = true }
+litecraft-time = { workspace = true }
 wgpu = { version = "30", default-features = false, features = ["wgsl"] }
 bytemuck = "1"
 log = { workspace = true }
@@ -26,8 +26,8 @@ rayon = { workspace = true }
 [dev-dependencies]
 pollster = "1"
 tempfile = "3"
-filmcraft-export = { workspace = true }
+litecraft-export = { workspace = true }
 image = { version = "0.25", default-features = false, features = ["png"] }
 wgpu = { version = "30", features = ["wgsl", "metal", "vulkan", "dx12", "gles"] }
-filmcraft-media = { workspace = true }
-filmcraft-time = { workspace = true }
+litecraft-media = { workspace = true }
+litecraft-time = { workspace = true }

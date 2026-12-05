@@ -7,8 +7,8 @@ use std::time::{Duration, Instant};
 
 use crate::support::{Drive, Launch, builder, demo_session, driver, egui_rect};
 use egui::CursorIcon;
-use filmcraft_engine::Session;
-use filmcraft_engine::autosave::AutosaveConfig;
+use litecraft_engine::Session;
+use litecraft_engine::autosave::AutosaveConfig;
 use serde_json::json;
 
 driver!(Driver);

@@ -1,0 +1,27 @@
+LiteCraft brand assets: license
+
+The LiteCraft name, wordmark and mark (the "LiteCraft Marks"), including every file in this
+directory in every colour, size and format, identify the LiteCraft project. They are not
+covered by LiteCraft's MIT OR Apache-2.0 licence, which covers the source code.
+
+Permission
+
+You may copy, redistribute and display the LiteCraft Marks unmodified, to refer to LiteCraft
+itself: in copies of this repository, in documentation about LiteCraft, and in builds of this
+repository you distribute unchanged. A fork that changes the code may keep saying, in plain
+text, that it is based on LiteCraft.
+
+Conditions
+
+  - The marks are used exactly as supplied in this directory: do not redraw, recolor, crop,
+    stretch, rotate, distort or combine them with other artwork.
+  - They must not suggest that the LiteCraft project made, sponsors, endorses or supports any
+    other product, service, fork or organisation.
+  - A modified version you distribute must use its own name and marks, and must not present
+    itself as LiteCraft.
+
+Everything else needs written permission from the project maintainers. All other rights are
+reserved.
+
+The app icon and wordmark are drawn by `packaging/icons-litecraft.py`; run that script to
+regenerate every render.

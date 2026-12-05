@@ -1,27 +1,27 @@
 //! Headless UI tests of the Slip Monitor: with the Slip tool (Y), dragging a clip turns the
 //! Program monitor into the four-up slip view (previous clip's Out, the new In and Out, the next
 //! clip's In) that follows the pointer frame by frame, shows the decoded frames, and commits on
-//! release exactly what it showed; Escape drops it. The real `FilmcraftApp` under `egui_kittest`
+//! release exactly what it showed; Escape drops it. The real `LitecraftApp` under `egui_kittest`
 //! with the demo project, the pointer moving a few pixels per frame as a mouse does.
 
 use crate::support::{Drive, Launch, builder, driver, screenshot};
 use egui::{Pos2, pos2};
-use filmcraft_engine::Session;
-use filmcraft_project::{ClipId, ItemId, TrackItem};
-use filmcraft_time::Tick;
-use filmcraft_ui_egui::FilmcraftApp;
-use filmcraft_ui_egui::panels::timeline::Drag;
-use filmcraft_ui_egui::state::Tool;
+use litecraft_engine::Session;
+use litecraft_project::{ClipId, ItemId, TrackItem};
+use litecraft_time::Tick;
+use litecraft_ui_egui::LitecraftApp;
+use litecraft_ui_egui::panels::timeline::Drag;
+use litecraft_ui_egui::state::Tool;
 use serde_json::{Value, json};
 
 driver!(Driver);
 
 impl Driver {
-    fn app(&self) -> &FilmcraftApp {
+    fn app(&self) -> &LitecraftApp {
         self.harness.state()
     }
 
-    fn app_mut(&mut self) -> &mut FilmcraftApp {
+    fn app_mut(&mut self) -> &mut LitecraftApp {
         self.harness.state_mut()
     }
 
@@ -140,7 +140,7 @@ fn dragging_with_the_slip_tool_shows_the_four_up_and_follows_the_pointer() {
     let mut d = Driver::demo_snap_off();
     let (clip, at) = d.middle_clip();
     let before = d.clip(clip);
-    let partners = filmcraft_engine::commands::with_links(&d.app().session, &[clip]);
+    let partners = litecraft_engine::commands::with_links(&d.app().session, &[clip]);
     let partners_before: Vec<TrackItem> = partners.iter().map(|c| d.clip(*c)).collect();
     let undo0 = d.app().session.history.undo.len();
     d.key(egui::Key::Y);
@@ -314,7 +314,7 @@ fn slip_and_trim_tools_still_edit_after_a_slip() {
 }
 
 /// Screenshots of the Slip Monitor mid-drag, for looking at (needs a GPU):
-/// `cargo test -p filmcraft-ui-egui --test it slip_monitor_ui:: -- --ignored --nocapture`
+/// `cargo test -p litecraft-ui-egui --test it slip_monitor_ui:: -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn slip_monitor_screenshots() {
@@ -344,7 +344,7 @@ fn movie_4k(codec: &str, gop: u32) -> Option<std::path::PathBuf> {
     std::fs::create_dir_all(&dir).ok()?;
     let path = dir.join(format!("slip_4k_{}_g{gop}.mp4", if codec == "libx265" { "hevc" } else { "h264" }));
     if !path.exists() {
-        let ffmpeg = std::env::var_os("FILMCRAFT_FFMPEG").unwrap_or_else(|| "ffmpeg".into());
+        let ffmpeg = std::env::var_os("LITECRAFT_FFMPEG").unwrap_or_else(|| "ffmpeg".into());
         let ok = std::process::Command::new(ffmpeg)
             .args([
                 "-loglevel",
@@ -374,7 +374,7 @@ fn movie_4k(codec: &str, gop: u32) -> Option<std::path::PathBuf> {
 /// pointer slips a clip fast (decoding is off the UI thread, so it stays a display refresh),
 /// the frame jobs waiting, and how long after the pointer stops the exact In and Out frames are
 /// on screen. Prints the numbers:
-/// `cargo test --release -p filmcraft-ui-egui --test it slip_monitor_ui::perf_ -- --ignored --nocapture`
+/// `cargo test --release -p litecraft-ui-egui --test it slip_monitor_ui::perf_ -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn perf_slip_monitor_4k_long_gop() {

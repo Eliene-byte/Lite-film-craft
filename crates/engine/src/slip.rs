@@ -9,9 +9,9 @@
 
 use serde_json::{Value, json};
 
-use filmcraft_edit as edit;
-use filmcraft_project::{ClipId, ItemId, Sequence, TrackKind};
-use filmcraft_time::{Tick, TimeDisplay, format_time};
+use litecraft_edit as edit;
+use litecraft_project::{ClipId, ItemId, Sequence, TrackKind};
+use litecraft_time::{Tick, TimeDisplay, format_time};
 
 use crate::commands::{slip_linked, with_links};
 use crate::trim::side_json;

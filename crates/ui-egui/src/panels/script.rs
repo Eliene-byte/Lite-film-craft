@@ -2,14 +2,14 @@
 //! Rows, take coverage and script marks share one vertical scroll coordinate.
 
 use egui::{Align2, Color32, Rect, Sense, Stroke, pos2, vec2};
-use filmcraft_project::{ItemId, ItemKind, ScriptColor, ScriptDocument, ScriptLine, ScriptTake};
-use filmcraft_time::{TICKS_PER_SECOND, Tick};
+use litecraft_project::{ItemId, ItemKind, ScriptColor, ScriptDocument, ScriptLine, ScriptTake};
+use litecraft_time::{TICKS_PER_SECOND, Tick};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use crate::FilmcraftApp;
+use crate::LitecraftApp;
 use crate::dock::PanelKind;
 use crate::native_dialogs::FileDialog;
 use crate::theme::Tokens;
@@ -201,7 +201,7 @@ enum Action {
     FinishSlateDrag,
 }
 
-pub(crate) fn add_mark_at_selection(app: &mut FilmcraftApp) -> Result<Value, String> {
+pub(crate) fn add_mark_at_selection(app: &mut LitecraftApp) -> Result<Value, String> {
     let item = app.ui.script.item;
     let doc = document(app).ok_or("open a script first")?;
     let take = take_by_id(doc, app.ui.script.selected_take).ok_or("select a candle first")?;
@@ -238,7 +238,7 @@ pub(crate) fn add_mark_at_selection(app: &mut FilmcraftApp) -> Result<Value, Str
     execute(app, command, params)
 }
 
-pub(crate) fn delete_selection(app: &mut FilmcraftApp) -> Result<Value, String> {
+pub(crate) fn delete_selection(app: &mut LitecraftApp) -> Result<Value, String> {
     let item = app.ui.script.item;
     let (command, params) = if let (Some(take), Some(mark)) = (app.ui.script.selected_take, app.ui.script.selected_mark) {
         ("script.deleteMark", json!({"item":item,"take":take,"mark":mark}))
@@ -254,7 +254,7 @@ pub(crate) fn delete_selection(app: &mut FilmcraftApp) -> Result<Value, String> 
     Ok(result)
 }
 
-pub(crate) fn toggle_offscreen_selection(app: &mut FilmcraftApp) -> Result<Value, String> {
+pub(crate) fn toggle_offscreen_selection(app: &mut LitecraftApp) -> Result<Value, String> {
     let item = app.ui.script.item;
     let doc = document(app).ok_or("open a script first")?;
     let take = take_by_id(doc, app.ui.script.selected_take).ok_or("select a candle first")?;
@@ -275,7 +275,7 @@ pub(crate) fn toggle_offscreen_selection(app: &mut FilmcraftApp) -> Result<Value
     execute(app, "script.setTakeStyle", json!({"item":item,"take":take.id.0,"offscreenLines":updated.iter().map(|id|id.0).collect::<Vec<_>>()}))
 }
 
-pub(crate) fn apply_candle_color(app: &mut FilmcraftApp) -> Result<Value, String> {
+pub(crate) fn apply_candle_color(app: &mut LitecraftApp) -> Result<Value, String> {
     let doc = document(app).ok_or(tl!("Open a lined script first."))?;
     let take = take_by_id(doc, app.ui.script.selected_take).ok_or(tl!("Select the candle rows to color."))?;
     let rows = selected_take_lines(doc, &app.ui.script, take);
@@ -288,13 +288,13 @@ pub(crate) fn apply_candle_color(app: &mut FilmcraftApp) -> Result<Value, String
     let mut updated = take.line_colors.clone();
     updated.retain(|entry| !selected.contains(&entry.line));
     if color != take.color {
-        updated.extend(rows.into_iter().map(|line| filmcraft_project::ScriptLineColor { line, color }));
+        updated.extend(rows.into_iter().map(|line| litecraft_project::ScriptLineColor { line, color }));
     }
     execute(app, "script.setTakeStyle", json!({"item":app.ui.script.item, "take":take.id, "lineColors":updated}))
 }
 
 /// A focused take owns horizontal arrows before the application-wide playhead shortcuts.
-pub(crate) fn preview_arrow_keys(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
+pub(crate) fn preview_arrow_keys(app: &mut LitecraftApp, ctx: &egui::Context) -> bool {
     let Some((id, slate, take)) = app.ui.script.preview_focus else { return false };
     if !ctx.memory(|m| m.has_focus(id)) || egui::Popup::is_any_open(ctx) {
         return false;
@@ -325,12 +325,12 @@ pub(crate) fn preview_arrow_keys(app: &mut FilmcraftApp, ctx: &egui::Context) ->
     true
 }
 
-pub(crate) fn shuttle_thumbnail(app: &mut FilmcraftApp, ctx: &egui::Context, direction: i8) -> Result<Value, String> {
+pub(crate) fn shuttle_thumbnail(app: &mut LitecraftApp, ctx: &egui::Context, direction: i8) -> Result<Value, String> {
     advance_thumbnail(app, ctx, direction, None)
 }
 
 // Plain arrows step by frame, while the assigned shuttle commands start at a second per step.
-fn advance_thumbnail(app: &mut FilmcraftApp, ctx: &egui::Context, direction: i8, arrow_repeat: Option<bool>) -> Result<Value, String> {
+fn advance_thumbnail(app: &mut LitecraftApp, ctx: &egui::Context, direction: i8, arrow_repeat: Option<bool>) -> Result<Value, String> {
     let item = app.ui.script.item;
     let slate_id = app.ui.script.selected_slate.ok_or("select a thumbnail first")?;
     let doc = document(app).ok_or("open a script first")?;
@@ -338,7 +338,7 @@ fn advance_thumbnail(app: &mut FilmcraftApp, ctx: &egui::Context, direction: i8,
     let take =
         slate.takes.iter().find(|take| app.ui.script.selected_take == Some(take.id.0)).or_else(|| slate.takes.first()).ok_or("thumbnail has no candles")?;
     let source = take.source.ok_or("reattach this candle's source first")?;
-    let view = filmcraft_engine::clip_ops::source_view(practice::source_session(app, source), source).ok_or("linked source is unavailable")?;
+    let view = litecraft_engine::clip_ops::source_view(practice::source_session(app, source), source).ok_or("linked source is unavailable")?;
     let first = take.thumbnail_time.or_else(|| doc.first_visible_mark_time(take)).unwrap_or(view.start);
     let take_id = take.id.0;
     let now = ctx.input(|input| input.time);
@@ -371,7 +371,7 @@ fn advance_thumbnail(app: &mut FilmcraftApp, ctx: &egui::Context, direction: i8,
 }
 
 /// Clipboard actions on the script selection for Edit menu commands and shortcuts.
-pub(crate) fn section_clipboard_action(app: &mut FilmcraftApp, ctx: &egui::Context, copy: bool) -> Result<Value, String> {
+pub(crate) fn section_clipboard_action(app: &mut LitecraftApp, ctx: &egui::Context, copy: bool) -> Result<Value, String> {
     if copy {
         let result = copy_paste_section(app, true)?;
         if let Some(text) = copied_plain_text(app) {
@@ -391,7 +391,7 @@ pub(crate) fn section_clipboard_action(app: &mut FilmcraftApp, ctx: &egui::Conte
 
 /// Route the ordinary Edit menu shortcuts to Script when this panel has focus.
 /// Text fields keep their native clipboard handling before shortcuts reach here.
-pub(crate) fn copy_paste_section(app: &mut FilmcraftApp, copy: bool) -> Result<Value, String> {
+pub(crate) fn copy_paste_section(app: &mut LitecraftApp, copy: bool) -> Result<Value, String> {
     let item = app.ui.script.item;
     if copy {
         let doc = document(app).ok_or("open a script first")?;
@@ -417,17 +417,17 @@ pub(crate) fn copy_paste_section(app: &mut FilmcraftApp, copy: bool) -> Result<V
 }
 
 /// Plain text mirrors the OS clipboard representation of a copied Script section.
-pub(crate) fn copied_plain_text(app: &FilmcraftApp) -> Option<String> {
+pub(crate) fn copied_plain_text(app: &LitecraftApp) -> Option<String> {
     let rows = app.ui.script.section_clipboard.as_ref()?.get("lines")?.as_array()?;
     let text: Option<Vec<_>> = rows.iter().map(|line| line.get("text")?.as_str()).collect();
     Some(text?.join("\n"))
 }
 
-fn require_text_editing(app: &FilmcraftApp) -> Result<(), String> {
+fn require_text_editing(app: &LitecraftApp) -> Result<(), String> {
     if app.ui.script.edit_mode { Ok(()) } else { Err(tl!("Turn on Edit to paste script text.").into()) }
 }
 
-pub(crate) fn paste_plain_text(app: &mut FilmcraftApp, text: &str) -> Result<Value, String> {
+pub(crate) fn paste_plain_text(app: &mut LitecraftApp, text: &str) -> Result<Value, String> {
     if text.len() > ScriptDocument::MAX_TEXT_BYTES {
         return Err(tl!("Pasted text exceeds the 4 MiB limit.").into());
     }
@@ -457,7 +457,7 @@ pub(crate) fn paste_plain_text(app: &mut FilmcraftApp, text: &str) -> Result<Val
 
 /// Finish Script fields before another panel/tab can hide them. Plain canvas clicks
 /// do not necessarily focus a new egui widget, so explicitly release the old field.
-pub(crate) fn finish_edit_on_click_away(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn finish_edit_on_click_away(app: &mut LitecraftApp, ctx: &egui::Context) {
     // Opening an editor and giving it keyboard focus are separate egui events.
     // The editor must also close if it never received focus or already lost it.
     let editor = app
@@ -480,7 +480,7 @@ pub(crate) fn finish_edit_on_click_away(app: &mut FilmcraftApp, ctx: &egui::Cont
     }
 }
 
-fn finish_script_fields(app: &mut FilmcraftApp) -> bool {
+fn finish_script_fields(app: &mut LitecraftApp) -> bool {
     let item = app.ui.script.item;
     let params = document(app).and_then(|doc| {
         if let Some(line) = app.ui.script.edit_line {
@@ -510,11 +510,11 @@ fn finish_script_fields(app: &mut FilmcraftApp) -> bool {
     true
 }
 
-pub(crate) fn has_text_paste_undo(app: &FilmcraftApp) -> bool {
+pub(crate) fn has_text_paste_undo(app: &LitecraftApp) -> bool {
     app.ui.script.edit_line.is_some() && app.ui.script.text_paste_revision == Some(practice::revision(app))
 }
 
-pub(crate) fn undo_text_paste(app: &mut FilmcraftApp, ctx: &egui::Context) -> Result<Value, String> {
+pub(crate) fn undo_text_paste(app: &mut LitecraftApp, ctx: &egui::Context) -> Result<Value, String> {
     let result = execute(app, "edit.undo", json!({}))?;
     app.ui.script.text_paste_revision = None;
     app.ui.script.edit_line = None;
@@ -529,7 +529,7 @@ pub(crate) fn undo_text_paste(app: &mut FilmcraftApp, ctx: &egui::Context) -> Re
     Ok(result)
 }
 
-fn command(app: &mut FilmcraftApp, id: &str, params: Value) -> Option<Value> {
+fn command(app: &mut LitecraftApp, id: &str, params: Value) -> Option<Value> {
     match execute(app, id, params) {
         Ok(value) => Some(value),
         Err(error) => {
@@ -539,7 +539,7 @@ fn command(app: &mut FilmcraftApp, id: &str, params: Value) -> Option<Value> {
     }
 }
 
-fn run_actions(app: &mut FilmcraftApp, actions: Vec<Action>) {
+fn run_actions(app: &mut LitecraftApp, actions: Vec<Action>) {
     for action in actions {
         match action {
             Action::Command(id, params) => {
@@ -672,7 +672,7 @@ fn run_actions(app: &mut FilmcraftApp, actions: Vec<Action>) {
     }
 }
 
-fn import_text(app: &mut FilmcraftApp) {
+fn import_text(app: &mut LitecraftApp) {
     app.pick_ui(FileDialog::open_file(tl!("Plain-text script"), &["txt"]), |app, paths| {
         let Some(path) = paths.into_iter().next() else { return };
         let file = std::path::Path::new(&path);
@@ -725,7 +725,7 @@ fn shift_click(ui: &egui::Ui) -> bool {
     })
 }
 
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut LitecraftApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
     ui.painter().rect_filled(rect, 0.0, t.panel_bg);
     tabs::reconcile(app);
@@ -776,7 +776,7 @@ fn guide_steps() -> [(&'static str, &'static str, &'static str, &'static str); 4
     ]
 }
 
-fn guide_contents(app: &mut FilmcraftApp, ui: &mut egui::Ui, prefix: &str) {
+fn guide_contents(app: &mut LitecraftApp, ui: &mut egui::Ui, prefix: &str) {
     let t = app.tokens;
     let title = ui.label(egui::RichText::new(tl!("Get started with Lined Script")).size(19.0).strong().color(t.text));
     app.auto.add(prefix, title.rect, "Get started with Lined Script");
@@ -798,7 +798,7 @@ fn guide_contents(app: &mut FilmcraftApp, ui: &mut egui::Ui, prefix: &str) {
     ui.label(tl!("To mark during playback, select a candle and choose Record. Click its rows as you hear each line. Click Record again to stop."));
 }
 
-fn rebind_confirmation(app: &mut FilmcraftApp, ctx: &egui::Context) {
+fn rebind_confirmation(app: &mut LitecraftApp, ctx: &egui::Context) {
     let Some((take, source)) = app.ui.script.pending_rebind else { return };
     egui::Window::new(tl!("Replace take?")).centered(ctx).collapsible(false).resizable(false).show(ctx, |ui| {
         ui.label(tl!("This replacement could be different footage. Old script marks would point to the wrong frames."));
@@ -828,7 +828,7 @@ fn rebind_confirmation(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 /// Reveal the first script take using a selected Project item; exposed as a UI-only command.
-pub fn find_source(app: &mut FilmcraftApp, source: ItemId) -> Result<Value, String> {
+pub fn find_source(app: &mut LitecraftApp, source: ItemId) -> Result<Value, String> {
     let matches = source_matches(app, source);
     if matches.is_empty() {
         return Err("This clip is not linked to a script".into());
@@ -850,7 +850,7 @@ struct SourceMatch {
     label: String,
 }
 
-fn source_matches(app: &FilmcraftApp, source: ItemId) -> Vec<SourceMatch> {
+fn source_matches(app: &LitecraftApp, source: ItemId) -> Vec<SourceMatch> {
     let mut matches = Vec::new();
     for item in app.session.project.items.values() {
         let Some(doc) = item.as_script() else { continue };
@@ -872,7 +872,7 @@ fn source_matches(app: &FilmcraftApp, source: ItemId) -> Vec<SourceMatch> {
     matches
 }
 
-fn select_source_match(app: &mut FilmcraftApp, entry: &SourceMatch) {
+fn select_source_match(app: &mut LitecraftApp, entry: &SourceMatch) {
     activate_tab(app, Some(entry.item.0));
     let state = &mut app.ui.script;
     state.selected_take = Some(entry.take);
@@ -882,7 +882,7 @@ fn select_source_match(app: &mut FilmcraftApp, entry: &SourceMatch) {
     state.scroll_to_line = Some(entry.start);
 }
 
-fn selected_take_lines(doc: &ScriptDocument, state: &ScriptUi, take: &ScriptTake) -> Vec<filmcraft_project::ScriptLineId> {
+fn selected_take_lines(doc: &ScriptDocument, state: &ScriptUi, take: &ScriptTake) -> Vec<litecraft_project::ScriptLineId> {
     if state.selected_take != Some(take.id.0) {
         return Vec::new();
     }
@@ -893,7 +893,7 @@ fn selected_take_lines(doc: &ScriptDocument, state: &ScriptUi, take: &ScriptTake
     if start > end { Vec::new() } else { doc_ids(doc, (start, end)).collect() }
 }
 
-fn script_color(app: &FilmcraftApp, color: ScriptColor) -> Color32 {
+fn script_color(app: &LitecraftApp, color: ScriptColor) -> Color32 {
     match color {
         ScriptColor::Default => app.tokens.panel_bg,
         ScriptColor::White => Color32::from_rgb(238, 238, 238),
@@ -906,7 +906,7 @@ fn script_color(app: &FilmcraftApp, color: ScriptColor) -> Color32 {
     }
 }
 
-fn toggle_offscreen(app: &FilmcraftApp, take: &ScriptTake, ids: Vec<filmcraft_project::ScriptLineId>, actions: &mut Vec<Action>) {
+fn toggle_offscreen(app: &LitecraftApp, take: &ScriptTake, ids: Vec<litecraft_project::ScriptLineId>, actions: &mut Vec<Action>) {
     let mut updated = take.offscreen_lines.clone();
     if ids.iter().all(|id| updated.contains(id)) {
         updated.retain(|id| !ids.contains(id));
@@ -924,7 +924,7 @@ fn toggle_offscreen(app: &FilmcraftApp, take: &ScriptTake, ids: Vec<filmcraft_pr
     ));
 }
 
-fn doc_ids(doc: &ScriptDocument, range: (usize, usize)) -> impl Iterator<Item = filmcraft_project::ScriptLineId> + '_ {
+fn doc_ids(doc: &ScriptDocument, range: (usize, usize)) -> impl Iterator<Item = litecraft_project::ScriptLineId> + '_ {
     doc.lines.get(range.0..=range.1).unwrap_or_default().iter().map(|line| line.id)
 }
 
@@ -934,14 +934,14 @@ mod tests {
 
     #[test]
     fn help_ends_with_one_editable_blank_row() {
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default());
+        let mut app = LitecraftApp::new(litecraft_engine::Session::default());
         practice::open(&mut app);
         let doc = document(&app).expect("Help script");
         let [.., dialogue, blank] = doc.lines.as_slice() else { panic!("missing final rows") };
         assert!(!dialogue.text.is_empty());
         assert!(blank.text.is_empty());
         assert_ne!(dialogue.id, blank.id);
-        use filmcraft_project::ScriptElement;
+        use litecraft_project::ScriptElement;
         assert_eq!(dialogue.element, Some(ScriptElement::Dialogue));
         let heading = doc.lines.iter().find(|line| line.scene.as_deref() == Some("1")).unwrap();
         assert_eq!(heading.element, Some(ScriptElement::SceneHeading));
@@ -951,7 +951,7 @@ mod tests {
 
     #[test]
     fn parenthetical_is_indented_from_dialogue_and_a_wrapped_transition_aligns_right() {
-        use filmcraft_project::ScriptElement::{Dialogue, Parenthetical, Transition};
+        use litecraft_project::ScriptElement::{Dialogue, Parenthetical, Transition};
         let column = |role| layout::row_column(Some(role), 64.0, 448.0, 4.0).0;
         assert!(column(Dialogue) < column(Parenthetical));
 
@@ -969,12 +969,12 @@ mod tests {
 
     #[test]
     fn document_caches_survive_unrelated_edits_and_refresh_for_same_length_text_changes() {
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default());
+        let mut app = LitecraftApp::new(litecraft_engine::Session::default());
         let item = app.session.execute("script.importText", json!({"name":"Cached","text":"Needle\nOther"})).unwrap()["item"].as_u64().unwrap();
         app.ui.script.item = Some(item);
         app.ui.script.search = "needle".into();
         let ctx = egui::Context::default();
-        let draw = |app: &mut FilmcraftApp| {
+        let draw = |app: &mut LitecraftApp| {
             let mut output =
                 ctx.run_ui(egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(1600.0, 980.0))), ..Default::default() }, |ui| {
                     show(app, ui, ui.max_rect());

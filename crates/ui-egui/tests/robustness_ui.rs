@@ -3,7 +3,7 @@
 //! work) — it shows an error window and the session carries on.
 
 use egui_kittest::Harness;
-use filmcraft_ui_egui::FilmcraftApp;
+use litecraft_ui_egui::LitecraftApp;
 use serde_json::{Value, json};
 #[path = "it/support.rs"]
 mod support;
@@ -21,7 +21,7 @@ driver!(Driver);
 
 impl Driver {
     fn demo() -> Self {
-        filmcraft_ui_egui::crash::install(None);
+        litecraft_ui_egui::crash::install(None);
         let (harness, tx) = launch(demo_session(), builder());
         start(Driver { harness, tx })
     }
@@ -55,7 +55,7 @@ fn frame_worker_survives_a_panicking_job_and_keeps_rendering() {
     let faults = workers + 2;
     let jobs = |st: &Value| st["jobs"].as_u64().unwrap_or(0);
     // more faults than there are workers: before the fix every worker died and nothing rendered
-    filmcraft_ui_egui::frames::inject_job_panics(faults as u32);
+    litecraft_ui_egui::frames::inject_job_panics(faults as u32);
     // Each new position needs a frame not rendered yet: the first jobs take the injected panics,
     // later ones must render. `settle` waits for the queue, not for running jobs, so up to one job
     // per worker may still finish after the last panic having started before it: more than
@@ -115,12 +115,12 @@ fn a_ui_panic_shows_an_error_window_and_the_app_keeps_running() {
 #[test]
 fn tiny_windows_and_squeezed_panels_do_not_panic() {
     let _serial = serial();
-    filmcraft_ui_egui::crash::install(None);
+    litecraft_ui_egui::crash::install(None);
     for (w, h) in [(120.0, 80.0), (300.0, 200.0), (60.0, 40.0), (900.0, 560.0)] {
         let session = demo_session();
-        let app = FilmcraftApp::new(session);
+        let app = LitecraftApp::new(session);
         let mut harness = Harness::builder().with_size(egui::vec2(w, h)).with_max_steps(10_000).build_eframe(move |cc| {
-            filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
+            litecraft_ui_egui::framework::install_headless(&cc.egui_ctx);
             app
         });
         for ws in ["Editing", "Color", "Audio", "Effects", "Captions and Graphics", "Assembly"] {

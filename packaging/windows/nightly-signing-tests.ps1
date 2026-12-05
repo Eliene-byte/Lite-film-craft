@@ -22,13 +22,13 @@ $root = Join-Path $FixtureRoot ('signing-policy-' + [Guid]::NewGuid().ToString('
 New-Item -ItemType Directory -Path $root | Out-Null
 $repositoryRoot = (Resolve-Path (Join-Path $PackagingRoot '..\..')).Path
 $source = Get-NightlySourceState $repositoryRoot
-$oldVersion = $env:FILMCRAFT_VERSION
-$oldSha = $env:FILMCRAFT_BUILD_SHA
-$oldDate = $env:FILMCRAFT_BUILD_DATE
-$env:FILMCRAFT_BUILD_SHA = $source.Head
-$env:FILMCRAFT_BUILD_DATE = '2026-11-21'
+$oldVersion = $env:LITECRAFT_VERSION
+$oldSha = $env:LITECRAFT_BUILD_SHA
+$oldDate = $env:LITECRAFT_BUILD_DATE
+$env:LITECRAFT_BUILD_SHA = $source.Head
+$env:LITECRAFT_BUILD_DATE = '2026-11-21'
 $version = "0.23.1-nightly.20261121.12345.1.g$($source.Head.Substring(0, 12))"
-$env:FILMCRAFT_VERSION = $version
+$env:LITECRAFT_VERSION = $version
 function Invoke-Build([switch] $BuildOnly) {
   $arguments = @{Arch='x64';Version=$version;Target='x86_64-pc-windows-msvc';TargetDir=$root;Dist=(Join-Path $root 'dist')}
   if ($BuildOnly) { $arguments.BuildOnly = $true }
@@ -86,8 +86,8 @@ try {
   Write-Output 'PASS: stable-optional-policy-preserves-owned-bytes'
 } finally {
   Clear-SigningFixtures
-  $env:FILMCRAFT_VERSION = $oldVersion
-  $env:FILMCRAFT_BUILD_SHA = $oldSha
-  $env:FILMCRAFT_BUILD_DATE = $oldDate
+  $env:LITECRAFT_VERSION = $oldVersion
+  $env:LITECRAFT_BUILD_SHA = $oldSha
+  $env:LITECRAFT_BUILD_DATE = $oldDate
   Remove-Item -LiteralPath $root -Recurse -Force
 }

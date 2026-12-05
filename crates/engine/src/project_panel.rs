@@ -21,8 +21,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use filmcraft_project::{Bin, BinEntry, BinId, ItemId, ItemKind, MediaRef, Project, ProjectItem, TrackKind};
-use filmcraft_time::{Tick, TimeDisplay, format_time};
+use litecraft_project::{Bin, BinEntry, BinId, ItemId, ItemKind, MediaRef, Project, ProjectItem, TrackKind};
+use litecraft_time::{Tick, TimeDisplay, format_time};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -258,7 +258,7 @@ pub const BUILTIN_COLUMNS: [&str; 37] = [
     "Camera Angle",
 ];
 
-/// Metadata keys FilmCraft uses for its own bookkeeping (not offered as columns).
+/// Metadata keys LiteCraft uses for its own bookkeeping (not offered as columns).
 pub const INTERNAL_KEYS: [&str; 3] = [FREEFORM_POS, FREEFORM_STACK, crate::keyboard::POSTER_FRAME_KEY];
 
 /// Freeform position, stack and arrangement keys (hidden from the Metadata panel).
@@ -273,9 +273,9 @@ pub fn is_internal_key(k: &str) -> bool {
 /// Keep ordinary legacy headings; qualify collisions with built-ins and the selector prefix.
 pub fn metadata_column(key: &str) -> String {
     if BUILTIN_COLUMNS.iter().chain(["All", "Type", "Duration", "Path"].iter()).any(|c| c.eq_ignore_ascii_case(key))
-        || filmcraft_project::find::metadata_key(key).is_some()
+        || litecraft_project::find::metadata_key(key).is_some()
     {
-        filmcraft_project::find::metadata_id(key)
+        litecraft_project::find::metadata_id(key)
     } else {
         key.to_string()
     }
@@ -318,7 +318,7 @@ pub enum SortKey {
     Text(String),
 }
 
-fn media_of<'a>(p: &'a Project, it: &'a ProjectItem) -> Option<&'a filmcraft_project::MediaClip> {
+fn media_of<'a>(p: &'a Project, it: &'a ProjectItem) -> Option<&'a litecraft_project::MediaClip> {
     match &it.kind {
         ItemKind::Media(m) => Some(m),
         ItemKind::Subclip { parent, .. } => p.item(*parent).and_then(|x| x.as_media()),
@@ -343,7 +343,7 @@ pub fn usage(p: &Project, id: ItemId) -> (usize, usize) {
 
 /// The text and sort key of one List view cell.
 pub fn cell(p: &Project, it: &ProjectItem, column: &str) -> (String, SortKey) {
-    if let Some(key) = filmcraft_project::find::metadata_key(column) {
+    if let Some(key) = litecraft_project::find::metadata_key(column) {
         let value = it.metadata.get(key).cloned().unwrap_or_default();
         let sort = SortKey::Text(value.to_lowercase());
         return (value, sort);
@@ -423,7 +423,7 @@ pub fn cell(p: &Project, it: &ProjectItem, column: &str) -> (String, SortKey) {
         ),
         "Audio Codec" => text(media.and_then(|m| m.info.audio()).map(|a| a.codec.clone()).unwrap_or_default()),
         "Color Space" => text(match (media.and_then(|m| m.info.video.as_ref().map(|v| (m, v))), &it.kind) {
-            (Some((m, v)), _) => m.interpret.color_space.unwrap_or_else(|| filmcraft_color::ColorSpace::from_info(&v.color)).label().to_string(),
+            (Some((m, v)), _) => m.interpret.color_space.unwrap_or_else(|| litecraft_color::ColorSpace::from_info(&v.color)).label().to_string(),
             (None, ItemKind::Sequence(q)) => q.settings.color.working.label().to_string(),
             _ => String::new(),
         }),
@@ -522,7 +522,7 @@ pub fn bin_children(p: &Project, bin: &Bin, sort: &SortSpec) -> (Vec<BinId>, Vec
 /// Metadata key of a card's Freeform position and size: `"x,y"` or `"x,y,size"` (points).
 pub const FREEFORM_POS: &str = "Freeform Position";
 /// Metadata key of a card's stack (the id of the stack's first item).
-pub use filmcraft_project::FREEFORM_STACK;
+pub use litecraft_project::FREEFORM_STACK;
 /// Prefix of saved arrangements: `"Freeform Arrangement: <name>"` = `"x,y[,size]"`.
 pub const ARRANGEMENT_PREFIX: &str = "Freeform Arrangement: ";
 
@@ -987,7 +987,7 @@ fn canonical_column(p: &Project, shown: &[Column], c: &str) -> Option<String> {
     }
     // Explicit metadata selectors are case-sensitive, including unknown fields configured
     // before import. Only built-in aliases retain the historical case-insensitive spelling.
-    if let Some(key) = filmcraft_project::find::metadata_key(c) {
+    if let Some(key) = litecraft_project::find::metadata_key(c) {
         return p.items.values().any(|it| it.metadata.contains_key(key)).then(|| c.to_string());
     }
     BUILTIN_COLUMNS.iter().find(|x| x.eq_ignore_ascii_case(c.trim())).map(|x| x.to_string())
@@ -1004,8 +1004,8 @@ fn columns_set(s: &mut Session, p: &Value) -> Result<Value> {
         };
         // custom fields may be added before any item has them
         let name = canonical_column(&s.project, &s.prefs.project_panel.view.columns, &name)
-            .unwrap_or_else(|| if filmcraft_project::find::metadata_key(&name).is_some() { name.clone() } else { name.trim().to_string() });
-        if name.is_empty() || filmcraft_project::find::metadata_key(&name).is_some_and(|k| k.trim().is_empty() || is_internal_key(k)) {
+            .unwrap_or_else(|| if litecraft_project::find::metadata_key(&name).is_some() { name.clone() } else { name.trim().to_string() });
+        if name.is_empty() || litecraft_project::find::metadata_key(&name).is_some_and(|k| k.trim().is_empty() || is_internal_key(k)) {
             return Err(bad("project.columns.set", "empty or internal column name"));
         }
         if cols.iter().any(|c| c.name == name) {

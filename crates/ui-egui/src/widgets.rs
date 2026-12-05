@@ -4,7 +4,7 @@ pub mod color_picker;
 pub mod toolbar_fit;
 
 use egui::{Align2, Color32, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
-use filmcraft_time::{FrameRate, Tick, TimeDisplay, parse_time_display};
+use litecraft_time::{FrameRate, Tick, TimeDisplay, parse_time_display};
 
 use crate::icons::{self, Icon};
 use crate::theme::Tokens;

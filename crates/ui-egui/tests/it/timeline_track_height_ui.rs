@@ -3,7 +3,7 @@
 //! track.
 
 use crate::support::{Drive, Launch, builder, demo_session, driver};
-use filmcraft_ui_egui::FilmcraftApp;
+use litecraft_ui_egui::LitecraftApp;
 use serde_json::json;
 
 driver!(Driver);
@@ -17,7 +17,7 @@ impl Driver {
         d
     }
 
-    fn app(&self) -> &FilmcraftApp {
+    fn app(&self) -> &LitecraftApp {
         self.harness.state()
     }
 

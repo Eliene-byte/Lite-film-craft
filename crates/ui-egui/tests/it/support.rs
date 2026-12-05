@@ -1,4 +1,4 @@
-//! The shared harness of the scripted UI tests: the real `FilmcraftApp` runs headless under
+//! The shared harness of the scripted UI tests: the real `LitecraftApp` runs headless under
 //! `egui_kittest` and is driven through the JSON control channel (`docs/control-protocol.md`).
 //!
 //! Each test file keeps its own `Driver` (its fields and the helpers that are genuinely its own),
@@ -16,13 +16,13 @@ use std::sync::mpsc::{Sender, channel};
 use std::time::{Duration, Instant};
 
 use egui_kittest::{Harness, HarnessBuilder};
-use filmcraft_engine::Session;
-use filmcraft_ui_egui::FilmcraftApp;
-use filmcraft_ui_egui::control::ControlRequest;
+use litecraft_engine::Session;
+use litecraft_ui_egui::LitecraftApp;
+use litecraft_ui_egui::control::ControlRequest;
 use serde_json::{Value, json};
 
 /// The harness every scripted test drives.
-pub type AppHarness = Harness<'static, FilmcraftApp>;
+pub type AppHarness = Harness<'static, LitecraftApp>;
 
 /// A fresh session with the demo project open.
 pub fn demo_session() -> Session {
@@ -32,42 +32,42 @@ pub fn demo_session() -> Session {
 }
 
 /// The usual harness: a 1600×980 window that may take up to 10 000 steps to settle.
-pub fn builder() -> HarnessBuilder<FilmcraftApp> {
+pub fn builder() -> HarnessBuilder<LitecraftApp> {
     Harness::builder().with_size(egui::vec2(1600.0, 980.0)).with_max_steps(10_000)
 }
 
-/// `FILMCRAFT_UI_SNAPSHOT_DIR`: where tests write PNGs of the window (off by default).
+/// `LITECRAFT_UI_SNAPSHOT_DIR`: where tests write PNGs of the window (off by default).
 pub fn snapshot_dir() -> Option<PathBuf> {
-    std::env::var_os("FILMCRAFT_UI_SNAPSHOT_DIR").map(PathBuf::from)
+    std::env::var_os("LITECRAFT_UI_SNAPSHOT_DIR").map(PathBuf::from)
 }
 
-/// `FILMCRAFT_UI_SHOTS`: where tests write screenshots that must render (off by default).
+/// `LITECRAFT_UI_SHOTS`: where tests write screenshots that must render (off by default).
 pub fn shots_dir() -> Option<PathBuf> {
-    std::env::var_os("FILMCRAFT_UI_SHOTS").map(PathBuf::from)
+    std::env::var_os("LITECRAFT_UI_SHOTS").map(PathBuf::from)
 }
 
 /// `b` with a wgpu renderer when [`snapshot_dir`] is set.
-pub fn with_snapshots(b: HarnessBuilder<FilmcraftApp>) -> HarnessBuilder<FilmcraftApp> {
+pub fn with_snapshots(b: HarnessBuilder<LitecraftApp>) -> HarnessBuilder<LitecraftApp> {
     if snapshot_dir().is_some() { b.wgpu() } else { b }
 }
 
 /// `b` with a wgpu renderer at 1 pixel per point when [`shots_dir`] is set.
-pub fn with_shots(b: HarnessBuilder<FilmcraftApp>) -> HarnessBuilder<FilmcraftApp> {
+pub fn with_shots(b: HarnessBuilder<LitecraftApp>) -> HarnessBuilder<LitecraftApp> {
     if shots_dir().is_some() { b.wgpu().with_pixels_per_point(1.0) } else { b }
 }
 
 /// Build the harness around `app`, with the headless framework (theme, fonts) installed.
-pub fn build(b: HarnessBuilder<FilmcraftApp>, app: FilmcraftApp) -> AppHarness {
+pub fn build(b: HarnessBuilder<LitecraftApp>, app: LitecraftApp) -> AppHarness {
     b.build_eframe(move |cc| {
-        filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
+        litecraft_ui_egui::framework::install_headless(&cc.egui_ctx);
         app
     })
 }
 
 /// The app on `session`, listening on a control channel; returns the harness and the sender.
-pub fn launch(session: Session, b: HarnessBuilder<FilmcraftApp>) -> (AppHarness, Sender<ControlRequest>) {
+pub fn launch(session: Session, b: HarnessBuilder<LitecraftApp>) -> (AppHarness, Sender<ControlRequest>) {
     let (tx, rx) = channel();
-    (build(b, FilmcraftApp::new(session).with_control(rx)), tx)
+    (build(b, LitecraftApp::new(session).with_control(rx)), tx)
 }
 
 /// Run the first frames (theme and fonts installed) of a freshly built driver.
@@ -198,7 +198,7 @@ pub fn save_settled_shot<D: Drive>(d: &mut D, file: &str) {
 pub fn screenshot<D: Drive>(d: &mut D, name: &str) -> PathBuf {
     d.frames(2);
     let img = d.parts().0.render().expect("render");
-    let png = filmcraft_ui_egui::control::encode_png(img.as_raw(), img.width(), img.height()).expect("png");
+    let png = litecraft_ui_egui::control::encode_png(img.as_raw(), img.width(), img.height()).expect("png");
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("ui-screenshots");
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join(format!("{name}.png"));
@@ -256,7 +256,7 @@ pub fn painted_texts(h: &AppHarness) -> Vec<egui::epaint::TextShape> {
 }
 
 /// The demo's Footage bin and its media items.
-pub fn demo_footage(app: &FilmcraftApp) -> (u64, Vec<u64>) {
+pub fn demo_footage(app: &LitecraftApp) -> (u64, Vec<u64>) {
     let bin = app
         .session
         .project
@@ -264,11 +264,11 @@ pub fn demo_footage(app: &FilmcraftApp) -> (u64, Vec<u64>) {
         .children
         .iter()
         .find_map(|e| match e {
-            filmcraft_project::BinEntry::Bin(b) if b.name == "Footage" => Some(b.clone()),
+            litecraft_project::BinEntry::Bin(b) if b.name == "Footage" => Some(b.clone()),
             _ => None,
         })
         .expect("Footage bin");
-    let items = bin.children.iter().filter_map(|e| if let filmcraft_project::BinEntry::Item(i) = e { Some(i.0) } else { None }).collect();
+    let items = bin.children.iter().filter_map(|e| if let litecraft_project::BinEntry::Item(i) = e { Some(i.0) } else { None }).collect();
     (bin.id.0, items)
 }
 
@@ -349,7 +349,7 @@ pub trait Drive {
     }
 
     /// The app under test.
-    fn app(&mut self) -> &mut FilmcraftApp {
+    fn app(&mut self) -> &mut LitecraftApp {
         self.parts().0.state_mut()
     }
 
@@ -493,7 +493,7 @@ pub trait Launch: Drive + Sized {
     fn from_parts(harness: AppHarness, tx: Sender<ControlRequest>) -> Self;
 
     /// The app on `session`, built from `b`, after its first frames.
-    fn open(session: Session, b: HarnessBuilder<FilmcraftApp>) -> Self {
+    fn open(session: Session, b: HarnessBuilder<LitecraftApp>) -> Self {
         let (harness, tx) = launch(session, b);
         start(Self::from_parts(harness, tx))
     }
@@ -521,7 +521,7 @@ macro_rules! impl_drive {
         impl $crate::support::Drive for $driver {
             fn parts(
                 &mut self,
-            ) -> (&mut $crate::support::AppHarness, &::std::sync::mpsc::Sender<::filmcraft_ui_egui::control::ControlRequest>) {
+            ) -> (&mut $crate::support::AppHarness, &::std::sync::mpsc::Sender<::litecraft_ui_egui::control::ControlRequest>) {
                 (&mut self.harness, &self.tx)
             }
             $($($item)*)?
@@ -538,13 +538,13 @@ macro_rules! driver {
         $(#[$meta])*
         $vis struct $driver {
             $vis harness: $crate::support::AppHarness,
-            $vis tx: ::std::sync::mpsc::Sender<::filmcraft_ui_egui::control::ControlRequest>,
+            $vis tx: ::std::sync::mpsc::Sender<::litecraft_ui_egui::control::ControlRequest>,
         }
         $crate::support::impl_drive!($driver $(, $($item)*)?);
         impl $crate::support::Launch for $driver {
             fn from_parts(
                 harness: $crate::support::AppHarness,
-                tx: ::std::sync::mpsc::Sender<::filmcraft_ui_egui::control::ControlRequest>,
+                tx: ::std::sync::mpsc::Sender<::litecraft_ui_egui::control::ControlRequest>,
             ) -> Self {
                 Self { harness, tx }
             }
@@ -554,7 +554,7 @@ macro_rules! driver {
         $(#[$meta])*
         $vis struct $driver {
             $vis harness: $crate::support::AppHarness,
-            $vis tx: ::std::sync::mpsc::Sender<::filmcraft_ui_egui::control::ControlRequest>,
+            $vis tx: ::std::sync::mpsc::Sender<::litecraft_ui_egui::control::ControlRequest>,
             $($(#[$fmeta])* $vis $field: $ty,)*
         }
         $crate::support::impl_drive!($driver $(, $($item)*)?);

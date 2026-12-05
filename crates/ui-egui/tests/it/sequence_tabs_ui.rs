@@ -2,7 +2,7 @@
 //! dialog.
 
 use crate::support::{Drive, Launch, builder, demo_session, driver};
-use filmcraft_engine::project::ItemKind;
+use litecraft_engine::project::ItemKind;
 use serde_json::json;
 
 driver! {
@@ -14,7 +14,7 @@ impl Driver {
     fn new() -> Self {
         Self::open(demo_session(), builder().with_step_dt(1.0 / 60.0))
     }
-    fn v1(&mut self, i: usize) -> filmcraft_engine::project::TrackItem {
+    fn v1(&mut self, i: usize) -> litecraft_engine::project::TrackItem {
         self.app().session.active_sequence().unwrap().video_tracks[0].items[i].clone()
     }
 }
@@ -25,7 +25,7 @@ impl Driver {
     }
 
     fn has_timeline(&mut self) -> bool {
-        self.app().ui.dock.contains(&filmcraft_ui_egui::dock::PanelKind::Timeline)
+        self.app().ui.dock.contains(&litecraft_ui_egui::dock::PanelKind::Timeline)
     }
 }
 
@@ -104,7 +104,7 @@ fn timeline_has_a_tab_per_open_sequence() {
     assert!(d.has_timeline(), "closing the last sequence keeps the Timeline panel");
     assert!(d.has("panel.tab.Timeline"));
     // reopening from the project brings it back, even if the panel itself was closed
-    d.app().ui.dock.apply(craft_behavior::dock::Action::close(filmcraft_ui_egui::dock::PanelKind::Timeline)).unwrap();
+    d.app().ui.dock.apply(craft_behavior::dock::Action::close(litecraft_ui_egui::dock::PanelKind::Timeline)).unwrap();
     d.frames(2);
     assert!(!d.has_timeline());
     d.exec("sequence.open", json!({"item": main}));

@@ -38,10 +38,10 @@ pub use settings::*;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock};
 
-use filmcraft_isobmff::SampleEntry;
-use filmcraft_project::{ItemId, Project};
-use filmcraft_render::SourceProvider;
-use filmcraft_time::{FrameRate, Tick, TimeRange};
+use litecraft_isobmff::SampleEntry;
+use litecraft_project::{ItemId, Project};
+use litecraft_render::SourceProvider;
+use litecraft_time::{FrameRate, Tick, TimeRange};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -153,7 +153,7 @@ pub struct Report {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub extra_files: Vec<String>,
     /// The video encoder that ran: the hardware encoder's name ("NVENC", "VideoToolbox"), or
-    /// "software" for FilmCraft's own. `None` for exports without one (audio, image sequences, GIF).
+    /// "software" for LiteCraft's own. `None` for exports without one (audio, image sequences, GIF).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub encoder: Option<String>,
     /// What the user should know about how the export ran: hardware encoding asked for, but the

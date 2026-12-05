@@ -3,8 +3,8 @@
 //! Right move the caret inside it (#3372) instead of moving focus out, which committed the value.
 
 use crate::support::{Drive, builder, demo_session, driver, launch, start, step};
-use filmcraft_project::{ClipId, ParamValue};
-use filmcraft_time::Tick;
+use litecraft_project::{ClipId, ParamValue};
+use litecraft_time::Tick;
 use serde_json::json;
 
 driver! {
@@ -174,8 +174,8 @@ fn arrow_keys_move_the_caret_in_the_source_text() {
 mod arrow_step {
     use egui::{Event, Key, Modifiers};
     use egui_kittest::Harness;
-    use filmcraft_ui_egui::theme::{ThemeKind, Tokens};
-    use filmcraft_ui_egui::widgets::{HotNumberOptions, hot_number};
+    use litecraft_ui_egui::theme::{ThemeKind, Tokens};
+    use litecraft_ui_egui::widgets::{HotNumberOptions, hot_number};
 
     struct Field {
         value: f64,

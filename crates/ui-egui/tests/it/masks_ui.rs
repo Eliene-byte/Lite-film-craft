@@ -2,7 +2,7 @@
 //! Effect Controls mask icons, edit them on the Program monitor (vertex, Bézier handle, feather,
 //! whole-mask drags), draw a pen mask, toggle Inverted, track a mask; apply and save effect presets.
 //!
-//! With `FILMCRAFT_UI_SHOTS=<dir>` the test also renders the UI with wgpu and writes PNGs there.
+//! With `LITECRAFT_UI_SHOTS=<dir>` the test also renders the UI with wgpu and writes PNGs there.
 
 use crate::support::{Drive, Launch, builder, demo_session, driver, save_settled_shot, with_shots};
 use serde_json::{Value, json};
@@ -410,7 +410,7 @@ fn marker_dialog_escape_does_not_discard_an_unfinished_pen_mask() {
     let time = start + dur / 2;
     d.exec("playhead.set", json!({"time": time}));
     d.exec("timeline.select", json!({"clips": [id]}));
-    let marker_time = filmcraft_time::Tick::from_seconds_f64(2.0).0;
+    let marker_time = litecraft_time::Tick::from_seconds_f64(2.0).0;
     let marker = d.exec("markers.add", json!({"time": marker_time, "name": "Mask draft"}))["marker"].as_u64().unwrap();
     d.frames(3);
     d.ok("ui.click", json!({"id": "effectControls.opacity.mask.pen"}));

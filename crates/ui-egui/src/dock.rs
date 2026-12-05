@@ -1,4 +1,4 @@
-//! FilmCraft's panels and workspaces. craft-ui's docking owns the frame tree, the tab strips,
+//! LiteCraft's panels and workspaces. craft-ui's docking owns the frame tree, the tab strips,
 //! floating windows and gestures (`dock_ui.rs` draws it); this module names the
 //! panels, builds the built-in workspaces and draws the Timeline's sequence tabs.
 
@@ -144,7 +144,7 @@ impl PanelKind {
     }
 }
 
-/// A FilmCraft panel arrangement: craft-ui's frame tree and floating windows.
+/// A LiteCraft panel arrangement: craft-ui's frame tree and floating windows.
 pub type Layout = craft_behavior::dock::Layout<PanelKind>;
 /// What a saved workspace stores: its layout, closed panels and lock.
 pub type Workspace = craft_behavior::dock::Workspace<PanelKind>;
@@ -154,7 +154,7 @@ pub fn rect_of([x, y, width, height]: [f32; 4]) -> Rect {
     Rect::from_min_size(pos2(x, y), vec2(width, height))
 }
 
-/// `rect` as `[x, y, width, height]`, the form FilmCraft's own files keep.
+/// `rect` as `[x, y, width, height]`, the form LiteCraft's own files keep.
 pub fn array_of(rect: Rect) -> [f32; 4] {
     [rect.min.x, rect.min.y, rect.width(), rect.height()]
 }
@@ -213,7 +213,7 @@ pub const RENAMED_CUSTOM_LINED_SCRIPT: &str = "Lined Script (custom)";
 
 /// A named workspace. Each representation stays as JSON so one unreadable entry does not
 /// lose the rest of the preferences. `workspace` is readable by the previous release, with
-/// the complete new layout in a nested `filmcraftV4` field the previous preferences writer
+/// the complete new layout in a nested `litecraftV4` field the previous preferences writer
 /// carries through untouched entries. Older releases still read `layout` and `floating`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -348,7 +348,7 @@ pub fn saved_workspace(prefs: &WorkspacePrefs, name: &str) -> Workspace {
 pub fn read_saved(saved: &SavedWorkspace) -> Option<Workspace> {
     let workspace = if saved.workspace.is_null() {
         Workspace::new(legacy::layout(&saved.layout, &saved.floating)?)
-    } else if let Some(full) = saved.workspace.get("filmcraftV4") {
+    } else if let Some(full) = saved.workspace.get("litecraftV4") {
         serde_json::from_value::<Workspace>(full.clone()).ok()?
     } else {
         workspace_compat::read(saved.workspace.clone())?
@@ -416,7 +416,7 @@ mod workspace_compat {
                 old
             })
             .collect();
-        json!({"version": 2, "layout": {"root": root, "floating": floating}, "hidden": [], "filmcraftV4": current})
+        json!({"version": 2, "layout": {"root": root, "floating": floating}, "hidden": [], "litecraftV4": current})
     }
 
     #[derive(Deserialize)]
@@ -497,7 +497,7 @@ mod workspace_compat {
     }
 }
 
-/// The frame tree and floating groups FilmCraft wrote before its workspaces were craft-ui
+/// The frame tree and floating groups LiteCraft wrote before its workspaces were craft-ui
 /// [`Workspace`]s.
 mod legacy {
     use super::{Axis, Floating, Layout, Node, PanelKind, SplitSize, array_of, rect_of};
@@ -770,7 +770,7 @@ fn workspace_root(name: &str) -> Node<PanelKind> {
     }
 }
 
-/// FilmCraft's queries and changes on a [`Layout`] beyond craft-ui's actions.
+/// LiteCraft's queries and changes on a [`Layout`] beyond craft-ui's actions.
 pub trait LayoutExt {
     /// Whether `panel` is the shown tab of its frame or floating window.
     fn is_visible(&self, panel: PanelKind) -> bool;
@@ -1186,7 +1186,7 @@ mod tests {
         assert_eq!(d.root, Some(hsplit(SplitSize::Ratio(0.5), tabs(&[PanelKind::Effects, PanelKind::Info], 1), tabs(&[PanelKind::Markers], 0))));
     }
 
-    /// A workspace file written before FilmCraft saved craft-ui workspaces still opens, and a
+    /// A workspace file written before LiteCraft saved craft-ui workspaces still opens, and a
     /// saved workspace reads back as written.
     #[test]
     fn saved_workspaces_read_earlier_files_and_round_trip() {
@@ -1371,7 +1371,7 @@ mod tests {
         // The next app must see the old edit, not resurrect its earlier V4 active tab.
         old.workspace.layout.floating[0].groups[0].active = 0;
         let old_save = serde_json::to_value(old).unwrap();
-        assert!(old_save["workspace"].get("filmcraftV4").is_none());
+        assert!(old_save["workspace"].get("litecraftV4").is_none());
         let back = read_saved(&serde_json::from_value(old_save).unwrap()).unwrap();
         assert_eq!(back.layout().floating[0].groups()[0].active, 0);
     }
@@ -1380,9 +1380,9 @@ mod tests {
     fn damaged_or_future_workspace_is_not_loaded_as_the_downgrade_projection() {
         let layout = workspace("Editing");
         let mut entry = SavedWorkspace::new("Mine", &layout).unwrap();
-        entry.workspace["filmcraftV4"]["version"] = serde_json::json!(99);
+        entry.workspace["litecraftV4"]["version"] = serde_json::json!(99);
         assert!(read_saved(&entry).is_none());
-        entry.workspace.as_object_mut().unwrap().remove("filmcraftV4");
+        entry.workspace.as_object_mut().unwrap().remove("litecraftV4");
         assert_eq!(read_saved(&entry).unwrap().layout(), &layout);
         entry.workspace = serde_json::json!(42);
         assert!(read_saved(&entry).is_none());

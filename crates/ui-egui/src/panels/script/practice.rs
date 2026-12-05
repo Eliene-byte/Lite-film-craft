@@ -1,11 +1,11 @@
 //! Editable Help screenplay, kept in a private editing session for the current visit.
 
-use super::{Arc, FilmcraftApp, ItemId, ItemKind, ScriptDocument, Value, guide_steps, json};
-use filmcraft_engine::Session;
-use filmcraft_media::{DemoScene, Generator, generators::GeneratorSource};
-use filmcraft_project::MediaRef;
-use filmcraft_project::{BinEntry, Label, Project, ScriptElement, ScriptLine, ScriptLineId};
-use filmcraft_time::Tick;
+use super::{Arc, LitecraftApp, ItemId, ItemKind, ScriptDocument, Value, guide_steps, json};
+use litecraft_engine::Session;
+use litecraft_media::{DemoScene, Generator, generators::GeneratorSource};
+use litecraft_project::MediaRef;
+use litecraft_project::{BinEntry, Label, Project, ScriptElement, ScriptLine, ScriptLineId};
+use litecraft_time::Tick;
 use std::sync::Weak;
 
 const DIALOGUE_COLUMNS: usize = 35;
@@ -17,7 +17,7 @@ pub(crate) struct Practice {
     sources: Weak<Project>,
     examples: Arc<Project>,
     example_slates: Vec<u64>,
-    preview: Option<Box<FilmcraftApp>>,
+    preview: Option<Box<LitecraftApp>>,
 }
 
 impl Practice {
@@ -37,7 +37,7 @@ impl Practice {
                 Arc::make_mut(&mut session.project).items.insert(item.id, item.clone());
                 item.id
             } else {
-                filmcraft_engine::demo::add_generator(&mut examples, &session.media, GeneratorSource::demo(scene), scene.file_name(), Label::Iris, None)
+                litecraft_engine::demo::add_generator(&mut examples, &session.media, GeneratorSource::demo(scene), scene.file_name(), Label::Iris, None)
             };
             example_sources.push((scene, source));
         }
@@ -133,7 +133,7 @@ impl HelpExchange {
             DemoScene::Plasma => 3,
             _ => 1,
         };
-        let view = filmcraft_engine::clip_ops::source_view(session, source).ok_or(tl!("Example clip unavailable"))?;
+        let view = litecraft_engine::clip_ops::source_view(session, source).ok_or(tl!("Example clip unavailable"))?;
         let frames = view.rate.frame_at(view.end - view.start);
         for reset in 0..resets {
             let question_only = scene == DemoScene::Dunes && reset == 0;
@@ -202,7 +202,7 @@ fn help_document() -> Result<(ScriptDocument, Vec<HelpExchange>), String> {
     Ok((doc, coverage))
 }
 
-pub(super) fn open(app: &mut FilmcraftApp) {
+pub(super) fn open(app: &mut LitecraftApp) {
     close_example(app);
     match Practice::new(&app.session) {
         Ok(help) => {
@@ -216,7 +216,7 @@ pub(super) fn open(app: &mut FilmcraftApp) {
     }
 }
 
-pub(super) fn document(app: &FilmcraftApp) -> Option<&Arc<ScriptDocument>> {
+pub(super) fn document(app: &LitecraftApp) -> Option<&Arc<ScriptDocument>> {
     if let Some(id) = app.ui.script.item {
         match &app.session.project.item(ItemId(id))?.kind {
             ItemKind::Script(doc) => Some(doc),
@@ -227,20 +227,20 @@ pub(super) fn document(app: &FilmcraftApp) -> Option<&Arc<ScriptDocument>> {
     }
 }
 
-fn practice(app: &FilmcraftApp) -> Option<&Practice> {
+fn practice(app: &LitecraftApp) -> Option<&Practice> {
     app.script_practice.as_ref().filter(|_| app.ui.script.practicing)
 }
 
 /// Stagger the staged thumbnails so the next one leaves the preceding candle visible.
-pub(super) fn example_lane(app: &FilmcraftApp, slate: u64) -> Option<usize> {
+pub(super) fn example_lane(app: &LitecraftApp, slate: u64) -> Option<usize> {
     practice(app)?.example_slates.iter().position(|&id| id == slate).map(|index| index % 2)
 }
 
-pub(super) fn revision(app: &FilmcraftApp) -> u64 {
+pub(super) fn revision(app: &LitecraftApp) -> u64 {
     practice(app).map_or(app.session.revision, |help| help.session.revision)
 }
 
-pub(crate) fn history_enabled(app: &FilmcraftApp, id: &str) -> Option<bool> {
+pub(crate) fn history_enabled(app: &LitecraftApp, id: &str) -> Option<bool> {
     let help = practice(app)?;
     match id {
         "edit.undo" => Some(help.session.history.can_undo()),
@@ -249,7 +249,7 @@ pub(crate) fn history_enabled(app: &FilmcraftApp, id: &str) -> Option<bool> {
     }
 }
 
-pub(crate) fn execute(app: &mut FilmcraftApp, id: &str, mut params: Value) -> Result<Value, String> {
+pub(crate) fn execute(app: &mut LitecraftApp, id: &str, mut params: Value) -> Result<Value, String> {
     let history = matches!(id, "edit.undo" | "edit.redo");
     let practice_edit = id.starts_with("script.") && params.get("item").is_some_and(Value::is_null);
     if !app.ui.script.practicing || !(history || practice_edit) {
@@ -288,35 +288,35 @@ pub(crate) fn execute(app: &mut FilmcraftApp, id: &str, mut params: Value) -> Re
 
 /// An example that isn't in the user's bins uses a private Source monitor. Its
 /// ordinary playback, marks and transport can never edit or save the user's project.
-pub(super) fn examples(app: &FilmcraftApp, source: ItemId) -> Option<Arc<Project>> {
+pub(super) fn examples(app: &LitecraftApp, source: ItemId) -> Option<Arc<Project>> {
     let project = &practice(app)?.examples;
     project.item(source).map(|_| project.clone())
 }
 
-pub(super) fn source_session(app: &FilmcraftApp, source: ItemId) -> &Session {
+pub(super) fn source_session(app: &LitecraftApp, source: ItemId) -> &Session {
     practice(app).filter(|help| help.examples.item(source).is_some()).map_or(&app.session, |help| &help.session)
 }
 
-pub(super) fn visible_source(app: &FilmcraftApp) -> &FilmcraftApp {
+pub(super) fn visible_source(app: &LitecraftApp) -> &LitecraftApp {
     visible_example(app).unwrap_or(app)
 }
 
-pub(crate) fn example_visible(app: &FilmcraftApp) -> bool {
+pub(crate) fn example_visible(app: &LitecraftApp) -> bool {
     visible_example(app).is_some()
 }
 
-fn visible_example(app: &FilmcraftApp) -> Option<&FilmcraftApp> {
+fn visible_example(app: &LitecraftApp) -> Option<&LitecraftApp> {
     app.script_practice
         .as_ref()
         .and_then(|help| help.preview.as_deref())
         .filter(|preview| Arc::ptr_eq(&preview.session.project_instance, &app.session.project_instance))
 }
 
-pub(crate) fn example_monitor(app: &mut FilmcraftApp) -> Option<&mut FilmcraftApp> {
+pub(crate) fn example_monitor(app: &mut LitecraftApp) -> Option<&mut LitecraftApp> {
     app.script_practice.as_mut()?.preview.as_deref_mut()
 }
 
-pub(crate) fn with_example_monitor<R>(app: &mut FilmcraftApp, show: impl FnOnce(&mut FilmcraftApp) -> R) -> Option<R> {
+pub(crate) fn with_example_monitor<R>(app: &mut LitecraftApp, show: impl FnOnce(&mut LitecraftApp) -> R) -> Option<R> {
     if app.script_practice.as_ref()?.preview.as_ref().is_some_and(|monitor| !Arc::ptr_eq(&monitor.session.project_instance, &app.session.project_instance)) {
         close_example(app);
     }
@@ -331,7 +331,7 @@ pub(crate) fn with_example_monitor<R>(app: &mut FilmcraftApp, show: impl FnOnce(
     Some(result)
 }
 
-pub(crate) fn close_example(app: &mut FilmcraftApp) {
+pub(crate) fn close_example(app: &mut LitecraftApp) {
     if let Some(mut monitor) = app.script_practice.as_mut().and_then(|help| help.preview.take()) {
         std::mem::swap(&mut monitor.audio, &mut app.audio);
         monitor.stop_source();
@@ -339,7 +339,7 @@ pub(crate) fn close_example(app: &mut FilmcraftApp) {
     }
 }
 
-pub(super) fn open_example(app: &mut FilmcraftApp, source: ItemId, time: Option<Tick>, focus: bool) -> Result<(), String> {
+pub(super) fn open_example(app: &mut LitecraftApp, source: ItemId, time: Option<Tick>, focus: bool) -> Result<(), String> {
     app.stop_source();
     let help = app.script_practice.as_mut().ok_or(tl!("Open Help first"))?;
     let monitor = help.preview.get_or_insert_with(|| {
@@ -348,7 +348,7 @@ pub(super) fn open_example(app: &mut FilmcraftApp, source: ItemId, time: Option<
         session.project_instance = app.session.project_instance.clone();
         session.media = app.session.media.clone();
         session.prefs = app.session.prefs.clone();
-        let mut monitor = Box::new(FilmcraftApp::with_frames(session, app.frames.clone()));
+        let mut monitor = Box::new(LitecraftApp::with_frames(session, app.frames.clone()));
         monitor.ui.focused = crate::dock::PanelKind::Source;
         monitor
     });
@@ -414,7 +414,7 @@ mod tests {
 
     #[test]
     fn help_mark_respects_changes_to_the_playback_preference() {
-        let mut app = FilmcraftApp::new(Session::default());
+        let mut app = LitecraftApp::new(Session::default());
         open(&mut app);
         let original = document(&app).unwrap().clone();
         let take = &original.slates[0].takes[0];
@@ -434,7 +434,7 @@ mod tests {
         use crate::{dock::PanelKind, menus::invoke_command};
         let mut session = Session::default();
         session.execute("file.newSequence", json!({"name":"Program","fps":24})).unwrap();
-        let mut app = FilmcraftApp::new(session);
+        let mut app = LitecraftApp::new(session);
         let ctx = egui::Context::default();
         open(&mut app);
         let source = document(&app).unwrap().slates[0].takes[0].source.unwrap();
@@ -457,7 +457,7 @@ mod tests {
 
     #[test]
     fn recording_help_uses_its_private_source_and_disarms_after_transport_restarts() {
-        let mut app = FilmcraftApp::new(Session::default());
+        let mut app = LitecraftApp::new(Session::default());
         app.session.execute("file.newSequence", json!({})).unwrap();
         open(&mut app);
         let project = app.session.project.clone();
@@ -487,7 +487,7 @@ mod tests {
 
     #[test]
     fn sample_takes_cue_and_mark_in_an_empty_project_without_becoming_project_media() {
-        let mut app = FilmcraftApp::new(Session::default());
+        let mut app = LitecraftApp::new(Session::default());
         let live = app.session.project.clone();
         open(&mut app);
         let doc = document(&app).unwrap().clone();

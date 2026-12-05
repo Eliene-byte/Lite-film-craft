@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-use crate::FilmcraftApp;
+use crate::LitecraftApp;
 
 #[cfg(not(target_arch = "wasm32"))]
 use craft_ui::dialog::DialogHost;
@@ -20,7 +20,7 @@ pub(crate) struct Runtime {
     /// The desktop app turns the check at start on; tests and the web build leave it off.
     #[cfg(not(target_arch = "wasm32"))]
     startup_check: bool,
-    /// The Nightly channel is updated by ArtCraft Launcher, never by this app's updater.
+    /// The nightly channel is updated out of band (CI artifacts), never by this app's updater.
     #[cfg(not(target_arch = "wasm32"))]
     disabled: bool,
     #[cfg(not(target_arch = "wasm32"))]
@@ -39,6 +39,9 @@ impl Default for Runtime {
             #[cfg(not(target_arch = "wasm32"))]
             dialogs: DialogHost::new(),
             #[cfg(not(target_arch = "wasm32"))]
+            // Off by default: this fork publishes unsigned CI artifacts, not the signed feed the
+            // updater installs from. Settings ▸ Updates still offers a manual check against this
+            // repository's releases (crates/ui-egui/src/lib.rs, UPDATE_APP).
             startup_check: false,
             #[cfg(not(target_arch = "wasm32"))]
             disabled: false,
@@ -51,14 +54,14 @@ impl Default for Runtime {
     }
 }
 
-impl FilmcraftApp {
+impl LitecraftApp {
     /// Whether the app asks for a newer release when it starts (off until the desktop app turns it on).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn set_startup_update_check(&mut self, on: bool) {
         self.updates_rt.startup_check = on;
     }
 
-    /// Turn the updater off: a Nightly build is updated by ArtCraft Launcher, and offering stable
+    /// Turn the updater off: a nightly build is updated out of band, and offering stable
     /// releases here would replace it with a different channel.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn disable_updates(&mut self) {
@@ -67,11 +70,11 @@ impl FilmcraftApp {
     }
 }
 
-pub(crate) fn check(app: &mut FilmcraftApp) -> Result<Value, String> {
+pub(crate) fn check(app: &mut LitecraftApp) -> Result<Value, String> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         if app.updates_rt.disabled {
-            return Err("Updates are managed by ArtCraft Launcher.".into());
+            return Err("Update checks are off for this build.".into());
         }
         app.updates_rt.check_requested = true;
         app.updates_rt.manual_window_open = true;
@@ -87,7 +90,7 @@ pub(crate) fn check(app: &mut FilmcraftApp) -> Result<Value, String> {
     }
 }
 
-pub(crate) fn tick(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn tick(app: &mut LitecraftApp, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let rt = &mut app.updates_rt;
@@ -106,7 +109,7 @@ pub(crate) fn tick(app: &mut FilmcraftApp, ctx: &egui::Context) {
     let _ = (app, ctx);
 }
 
-pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub(crate) fn show(app: &mut LitecraftApp, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -165,7 +168,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     #[cfg(target_arch = "wasm32")]
     if app.updates_rt.manual_window_open {
         let mut open = true;
-        egui::Window::new(crate::i18n::t("FilmCraft Updates"))
+        egui::Window::new(crate::i18n::t("LiteCraft Updates"))
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
@@ -216,7 +219,7 @@ fn sync_check_dialog(rt: &mut Runtime) {
 
 /// Starts an update that waits for the app to exit. Called from `on_exit`; dropping the updater
 /// does the same, and later calls do nothing.
-pub(crate) fn exiting(app: &mut FilmcraftApp) {
+pub(crate) fn exiting(app: &mut LitecraftApp) {
     #[cfg(not(target_arch = "wasm32"))]
     app.updates_rt.updater.start_pending_update();
     #[cfg(target_arch = "wasm32")]
@@ -253,12 +256,12 @@ mod tests {
         use std::{cell::RefCell, rc::Rc};
         let opened = Rc::new(RefCell::new(Vec::<String>::new()));
         let record = opened.clone();
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default());
+        let mut app = LitecraftApp::new(litecraft_engine::Session::default());
         app.hooks.open_url = Some(Box::new(move |url| {
             record.borrow_mut().push(url.to_owned());
             Ok(())
         }));
-        let url = "https://github.com/storytold/filmcraft/releases/tag/v99.0.0";
+        let url = "https://github.com/Eliene-byte/Lite-film-craft/releases/tag/v99.0.0";
         offer_and_wait(
             &mut app.updates_rt.updater,
             craft_update::Release { tag: "v99.0.0".into(), version: craft_update::parse_version("99.0.0"), html_url: url.into(), ..Default::default() },
@@ -266,7 +269,7 @@ mod tests {
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         ctx.global_style_mut(|style| style.animation_time = 0.0);
-        let frame = |app: &mut FilmcraftApp, events| {
+        let frame = |app: &mut LitecraftApp, events| {
             crate::framework::before_input(&ctx, app);
             let mut output = ctx.run_ui(
                 egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1000.0, 700.0))), events, ..Default::default() },
@@ -308,13 +311,13 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn startup_prompt_shows_and_closes() {
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default());
+        let mut app = LitecraftApp::new(litecraft_engine::Session::default());
         let ctx = egui::Context::default();
         let release = craft_update::Release {
             tag: "v99.0.0".into(),
             version: craft_update::parse_version("99.0.0"),
-            name: "FilmCraft 99.0.0".into(),
-            html_url: "https://github.com/storytold/filmcraft/releases/tag/v99.0.0".into(),
+            name: "LiteCraft 99.0.0".into(),
+            html_url: "https://github.com/Eliene-byte/Lite-film-craft/releases/tag/v99.0.0".into(),
             ..Default::default()
         };
         offer_and_wait(&mut app.updates_rt.updater, release);
@@ -353,13 +356,13 @@ mod tests {
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod nightly_tests {
-    /// A Nightly build is updated by ArtCraft Launcher: the stable updater must not run, and a
+    /// A nightly build is updated out of band: the stable updater must not run, and a
     /// manual check says so instead of offering a release from another channel.
     #[test]
     fn a_nightly_app_never_asks_the_stable_updater() {
-        let mut app = crate::FilmcraftApp::new(filmcraft_engine::Session::default());
+        let mut app = crate::LitecraftApp::new(litecraft_engine::Session::default());
         app.set_startup_update_check(true);
         app.disable_updates();
-        assert!(super::check(&mut app).unwrap_err().contains("ArtCraft Launcher"));
+        assert!(super::check(&mut app).unwrap_err().contains("Update checks are off"));
     }
 }

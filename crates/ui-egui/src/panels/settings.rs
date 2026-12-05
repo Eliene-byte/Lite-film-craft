@@ -1,7 +1,7 @@
 //! The Settings dialog (app menu ▸ Settings ▸ `<category>`; Edit ▸ Preferences in the in-window
 //! menu bar; General is Cmd+,). One window titled "Preferences": the category list on the left,
 //! the category's fields on the right, Help / Reset… / Cancel / OK at the bottom. The page layout
-//! comes from the engine's field schema ([`filmcraft_engine::settings::categories`]); edits go to a
+//! comes from the engine's field schema ([`litecraft_engine::settings::categories`]); edits go to a
 //! draft (`UiState::settings`, serde so `ui.inspect` / `ui.set` reach it) and are applied with
 //! `prefs.set` on OK.
 //!
@@ -13,15 +13,15 @@
 //! `settings.ok`.
 
 use egui::{Align, Align2, Color32, CornerRadius, Frame, Layout, Margin, Rect, RichText, Sense, Stroke, Ui, vec2};
-use filmcraft_engine::settings::{self, DeviceList, Field, Kind, Row};
-use filmcraft_project::Label;
+use litecraft_engine::settings::{self, DeviceList, Field, Kind, Row};
+use litecraft_project::Label;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::icons::Icon;
 use crate::native_dialogs::FileDialog;
 use crate::theme::Tokens;
-use crate::{AudioDevices, Dialog, FilmcraftApp};
+use crate::{AudioDevices, Dialog, LitecraftApp};
 
 /// Window size (Premiere's is 927 × 724 pt).
 const W: f32 = 900.0;
@@ -62,7 +62,7 @@ pub struct SettingsDraft {
 }
 
 /// Open the dialog on a category page.
-pub fn open(app: &mut FilmcraftApp, page: &str) -> Result<Value, String> {
+pub fn open(app: &mut LitecraftApp, page: &str) -> Result<Value, String> {
     let cat = settings::category(page).ok_or_else(|| format!("unknown settings category `{page}`"))?;
     app.ui.settings = Some(SettingsDraft { page: cat.id.into(), values: app.session.prefs.to_value(), ..Default::default() });
     app.dialog = Some(Dialog::Preferences);
@@ -70,7 +70,7 @@ pub fn open(app: &mut FilmcraftApp, page: &str) -> Result<Value, String> {
 }
 
 /// `app.settings.<category>` (and the older `app.preferences[.autoSave]` ids).
-pub fn route(app: &mut FilmcraftApp, id: &str) -> Option<Result<Value, String>> {
+pub fn route(app: &mut LitecraftApp, id: &str) -> Option<Result<Value, String>> {
     if let Some(page) = id.strip_prefix("app.settings.") {
         return Some(open(app, page));
     }
@@ -82,13 +82,13 @@ pub fn route(app: &mut FilmcraftApp, id: &str) -> Option<Result<Value, String>> 
 }
 
 /// The colour of a label (Settings ▸ Labels).
-pub fn label_color(app: &FilmcraftApp, l: Label) -> Color32 {
+pub fn label_color(app: &LitecraftApp, l: Label) -> Color32 {
     let c = app.session.prefs.labels.rgb(l);
     Color32::from_rgb(c[0], c[1], c[2])
 }
 
 /// Choose a theme from View ▸ Appearance or `ui.set`: stored as Settings ▸ Appearance ▸ Color Theme.
-pub fn set_theme(app: &mut FilmcraftApp, ctx: &egui::Context, k: crate::theme::ThemeKind) {
+pub fn set_theme(app: &mut LitecraftApp, ctx: &egui::Context, k: crate::theme::ThemeKind) {
     if let Err(e) = app.session.execute("prefs.set", json!({"key": "appearance.colorTheme", "value": k.pref_name()})) {
         app.ui.status = e.to_string();
     }
@@ -98,7 +98,7 @@ pub fn set_theme(app: &mut FilmcraftApp, ctx: &egui::Context, k: crate::theme::T
 
 /// The header's appearance button and View ▸ Appearance ▸ Next Appearance Mode: Auto, Light, Dark,
 /// then Auto again. The light and dark theme choices are kept.
-pub fn cycle_appearance(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub fn cycle_appearance(app: &mut LitecraftApp, ctx: &egui::Context) {
     let next = app.session.prefs.appearance.next_mode();
     if let Err(e) = app.session.execute("prefs.set", json!({"key": "appearance.appearanceMode", "value": next})) {
         app.ui.status = e.to_string();
@@ -107,7 +107,7 @@ pub fn cycle_appearance(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 /// Favorite shortcuts use a stable light-then-dark order, independently of insertion order.
-pub fn appearance_context_menu(app: &mut FilmcraftApp, ui: &mut Ui) {
+pub fn appearance_context_menu(app: &mut LitecraftApp, ui: &mut Ui) {
     if ui.button(tl!("Appearance Settings…")).clicked() {
         if let Err(error) = open(app, "appearance") {
             app.ui.status = error;
@@ -134,7 +134,7 @@ pub fn appearance_context_menu(app: &mut FilmcraftApp, ui: &mut Ui) {
 const APPEARANCE_KEYS: &[&str] =
     &["appearance.appearanceMode", "appearance.lightTheme", "appearance.darkTheme", "appearance.colorTheme", "appearance.favoriteThemes"];
 
-/// A small FilmCraft editor painted with `t`'s colours: the header with the Import / Edit / Export
+/// A small LiteCraft editor painted with `t`'s colours: the header with the Import / Edit / Export
 /// tabs, the Source and Program monitors, the Project panel, the tools, the Timeline with video and
 /// audio clips and the playhead, and the audio meters (the Editing workspace).
 fn theme_preview(ui: &mut Ui, t: &Tokens, width: f32) {
@@ -249,7 +249,7 @@ fn theme_preview(ui: &mut Ui, t: &Tokens, width: f32) {
 /// One theme card of the Appearance page: title, "Active" while the mode shows it, the preview and
 /// a radio button per theme (automation ids `settings.<key>.<value>`).
 #[allow(clippy::too_many_arguments)]
-fn theme_card(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, key: &str, title: &str, opts: &[(&str, &str)], active: bool, width: f32) {
+fn theme_card(app: &mut LitecraftApp, ui: &mut Ui, d: &mut SettingsDraft, key: &str, title: &str, opts: &[(&str, &str)], active: bool, width: f32) {
     let t = app.tokens;
     let current = choice_text(get(&d.values, key));
     let shown = opts.iter().find(|(v, _)| *v == current).or(opts.first()).map_or("darkest", |(v, _)| v);
@@ -306,7 +306,7 @@ fn theme_card(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, key: &
 }
 
 /// Settings ▸ Appearance: the Appearance Mode selector above the light and dark theme cards.
-fn appearance_modes(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft) {
+fn appearance_modes(app: &mut LitecraftApp, ui: &mut Ui, d: &mut SettingsDraft) {
     let key = "appearance.appearanceMode";
     let mode = choice_text(get(&d.values, key));
     ui.horizontal(|ui| {
@@ -328,7 +328,7 @@ fn appearance_modes(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft) 
 }
 
 /// Patch the open dialog's draft (`ui.set {"settings": {"page": "trim", "values": {key: value}}}`).
-pub fn patch(app: &mut FilmcraftApp, p: &Value) -> Result<(), String> {
+pub fn patch(app: &mut LitecraftApp, p: &Value) -> Result<(), String> {
     let d = app.ui.settings.as_mut().ok_or("the Settings dialog is not open")?;
     // Settings › AI Integrations names the folders agents may use: control input doesn't fill it in
     // for the person's next OK (`person_only_agent_settings` covers clicks and typing). The check reads
@@ -384,7 +384,7 @@ fn modal_frame(t: &Tokens) -> Frame {
     Frame::new().fill(t.panel_bg).stroke(Stroke::new(1.0, t.separator)).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(0))
 }
 
-fn button(app: &mut FilmcraftApp, ui: &mut Ui, id: &str, label: &str, primary: bool) -> bool {
+fn button(app: &mut LitecraftApp, ui: &mut Ui, id: &str, label: &str, primary: bool) -> bool {
     let t = app.tokens;
     let text = RichText::new(label).size(13.0).color(if primary { Color32::WHITE } else { t.text });
     let b = egui::Button::new(text)
@@ -444,7 +444,7 @@ fn choice_text(v: &Value) -> String {
 }
 
 /// A dropdown of (value, label) options; returns the chosen value.
-fn combo(app: &mut FilmcraftApp, ui: &mut Ui, key: &str, label: &str, current: &str, opts: &[(String, String)], width: f32) -> Option<String> {
+fn combo(app: &mut LitecraftApp, ui: &mut Ui, key: &str, label: &str, current: &str, opts: &[(String, String)], width: f32) -> Option<String> {
     let shown = opts.iter().find(|o| o.0 == current).map(|o| o.1.clone()).unwrap_or_else(|| current.to_string());
     let mut chosen = None;
     let mut items: Vec<(String, Rect, String)> = Vec::new();
@@ -477,7 +477,7 @@ fn static_opts(o: &[(&str, &str)]) -> Vec<(String, String)> {
     o.iter().map(|(v, l)| (v.to_string(), l.to_string())).collect()
 }
 
-fn device_opts(app: &mut FilmcraftApp, d: &mut SettingsDraft, list: DeviceList) -> Vec<(String, String)> {
+fn device_opts(app: &mut LitecraftApp, d: &mut SettingsDraft, list: DeviceList) -> Vec<(String, String)> {
     if d.devices.is_none() {
         d.devices = Some(app.audio.as_ref().map(|a| a.devices()).unwrap_or_default());
     }
@@ -492,7 +492,7 @@ fn device_opts(app: &mut FilmcraftApp, d: &mut SettingsDraft, list: DeviceList) 
     v
 }
 
-fn number(app: &mut FilmcraftApp, ui: &mut Ui, key: &str, value: f64, range: (f64, f64), decimals: usize, label: &str) -> Option<f64> {
+fn number(app: &mut LitecraftApp, ui: &mut Ui, key: &str, value: f64, range: (f64, f64), decimals: usize, label: &str) -> Option<f64> {
     let mut x = value;
     let speed = ((range.1 - range.0) / 2000.0).clamp(0.05, 1.0);
     let dv = crate::widgets::number_drag(&mut x).range(range.0..=range.1).speed(speed).fixed_decimals(decimals);
@@ -508,7 +508,7 @@ fn field_enabled(f: &Field, values: &Value) -> bool {
     !f.unavailable && f.enabled_by.is_none_or(|k| get(values, k).as_bool().unwrap_or(true))
 }
 
-fn draw_field(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, f: &Field) {
+fn draw_field(app: &mut LitecraftApp, ui: &mut Ui, d: &mut SettingsDraft, f: &Field) {
     let enabled = field_enabled(f, &d.values);
     let cur = get(&d.values, f.key).clone();
     let drawn = ui.add_enabled_ui(enabled, |ui| {
@@ -627,7 +627,7 @@ fn draw_field(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, f: &Fi
 }
 
 /// A colour swatch (opens a picker) and its `#rrggbb` text.
-fn color_field(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, key: &str, label: &str) {
+fn color_field(app: &mut LitecraftApp, ui: &mut Ui, d: &mut SettingsDraft, key: &str, label: &str) {
     let hex = choice_text(get(&d.values, key));
     let mut rgb = settings::parse_hex(&hex).unwrap_or([128, 128, 128]);
     let r = egui::color_picker::color_edit_button_srgb(ui, &mut rgb);
@@ -659,7 +659,7 @@ fn color_field(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, key: 
 /// Settings ▸ Labels ▸ Label Color Presets: take the label names and colours from a preset, and
 /// share presets as files. Picking a preset or Revert edits the draft (OK applies it, Cancel
 /// discards it); Import, Export and Delete act on the files at once.
-fn label_presets(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft) {
+fn label_presets(app: &mut LitecraftApp, ui: &mut Ui, d: &mut SettingsDraft) {
     let t = app.tokens;
     let presets = d.label_presets.get_or_insert_with(|| app.session.label_presets().into_iter().map(|(p, _)| p).collect()).clone();
     let labels: settings::LabelPrefs = serde_json::from_value(get(&d.values, "labels").clone()).unwrap_or_default();
@@ -736,7 +736,7 @@ fn label_presets(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft) {
 }
 
 /// An icon button of the Label Color Presets row (`settings.labelPresets.<id>`).
-fn preset_button(app: &mut FilmcraftApp, ui: &mut Ui, id: &str, icon: Icon, tip: &str, enabled: bool) -> bool {
+fn preset_button(app: &mut LitecraftApp, ui: &mut Ui, id: &str, icon: Icon, tip: &str, enabled: bool) -> bool {
     let t = app.tokens;
     let r = ui.add_enabled_ui(enabled, |ui| crate::icons::button(ui, icon, 24.0, false, &t, tip)).inner;
     app.auto.add(&format!("settings.labelPresets.{id}"), r.rect, tip);
@@ -751,7 +751,7 @@ fn mb(bytes: u64) -> String {
     if bytes >= 1 << 30 { format!("{:.1} GB", bytes as f64 / (1u64 << 30) as f64) } else { format!("{:.1} MB", bytes as f64 / (1u64 << 20) as f64) }
 }
 
-fn custom(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, name: &str) {
+fn custom(app: &mut LitecraftApp, ui: &mut Ui, d: &mut SettingsDraft, name: &str) {
     let t = app.tokens;
     match name {
         "labelColors" => {
@@ -785,7 +785,7 @@ fn custom(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, name: &str
         "memoryInfo" => {
             let (used, budget) = app.frames.cache_usage();
             note(ui, &t, &tlf!("Decoded frames held for the monitors and thumbnails: {used} of {budget}.", used = mb(used as u64), budget = mb(budget as u64)));
-            note(ui, &t, tl!("FilmCraft keeps the rest of the RAM free for other applications."));
+            note(ui, &t, tl!("LiteCraft keeps the rest of the RAM free for other applications."));
         }
         "mediaCacheInfo" => {
             if d.cache_info.is_null() {
@@ -840,16 +840,16 @@ fn custom(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, name: &str
 /// Settings ▸ AI Integrations: the shared Agents page (`craft_automation::ui::agents`) over the
 /// `integrations` section of the dialog's values. OK saves them with [`apply_agent_settings`].
 #[cfg(not(target_arch = "wasm32"))]
-fn agents_page(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft) {
+fn agents_page(app: &mut LitecraftApp, ui: &mut Ui, d: &mut SettingsDraft) {
     let t = app.tokens;
     if !app.agents.mcp_flag() {
-        // FilmCraft had no agent consent of its own before the launcher's switch, so without the flag
+        // LiteCraft had no agent consent of its own before the launcher's switch, so without the flag
         // there is nothing to set here.
         note(
             ui,
             &t,
             tl!(
-                "AI apps reach the open FilmCraft window once ArtCraft Launcher › Settings › AI agents is available on this computer. Until then they work with FilmCraft without a window."
+                "AI apps reach the open LiteCraft window once ArtCraft Launcher › Settings › AI agents is available on this computer. Until then they work with LiteCraft without a window."
             ),
         );
         return;
@@ -869,7 +869,7 @@ fn agents_page(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft) {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn agents_page(app: &mut FilmcraftApp, ui: &mut Ui, _: &mut SettingsDraft) {
+fn agents_page(app: &mut LitecraftApp, ui: &mut Ui, _: &mut SettingsDraft) {
     let t = app.tokens;
     note(ui, &t, tl!("AI apps work with the desktop app; the web version has no connection for them."));
 }
@@ -880,7 +880,7 @@ const AGENTS: &str = "integrations";
 /// OK: the draft's changes saved, the agent settings first ([`apply_agent_settings`]). A save that
 /// fails after the session took the values (`Session::set_prefs` sets them, then writes the file) is
 /// tried again by the next OK, which would otherwise find no difference and close.
-fn save(app: &mut FilmcraftApp, d: &mut SettingsDraft) -> Result<(), String> {
+fn save(app: &mut LitecraftApp, d: &mut SettingsDraft) -> Result<(), String> {
     let mut changes = Map::new();
     diff("", &app.session.prefs.to_value(), &d.values, &mut changes);
     person_only_agent_settings(app, d, &mut changes)?;
@@ -900,7 +900,7 @@ fn save(app: &mut FilmcraftApp, d: &mut SettingsDraft) -> Result<(), String> {
 /// OK, before the agent settings are saved: Settings › AI Integrations names the folders agents may
 /// use, so only the person changes it. Values control input changed, or an OK control input clicked,
 /// are not saved: they go back to the saved ones, and the dialog stays open and says why.
-fn person_only_agent_settings(app: &FilmcraftApp, d: &mut SettingsDraft, changes: &mut Map<String, Value>) -> Result<(), String> {
+fn person_only_agent_settings(app: &LitecraftApp, d: &mut SettingsDraft, changes: &mut Map<String, Value>) -> Result<(), String> {
     let touched = changes.keys().any(|key| key == AGENTS || key.starts_with("integrations."));
     if !touched || !(d.agents_by_control || app.synthetic_pass) {
         return Ok(());
@@ -912,10 +912,10 @@ fn person_only_agent_settings(app: &FilmcraftApp, d: &mut SettingsDraft, changes
         .to_string())
 }
 
-/// OK: the agent settings go through [`filmcraft_engine::Session::set_agent_settings`], since no
+/// OK: the agent settings go through [`litecraft_engine::Session::set_agent_settings`], since no
 /// command may change them (an agent could widen its own folders); the rest of `changes` stays for
 /// `prefs.set`.
-fn apply_agent_settings(app: &mut FilmcraftApp, values: &Value, changes: &mut Map<String, Value>) -> Result<(), String> {
+fn apply_agent_settings(app: &mut LitecraftApp, values: &Value, changes: &mut Map<String, Value>) -> Result<(), String> {
     let before = changes.len();
     changes.retain(|key, _| key != AGENTS && !key.starts_with("integrations."));
     if changes.len() == before {
@@ -925,7 +925,7 @@ fn apply_agent_settings(app: &mut FilmcraftApp, values: &Value, changes: &mut Ma
     app.session.set_agent_settings(agents).map_err(|e| format!("saving preferences: {e}"))
 }
 
-fn rows(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, list: &[Row]) {
+fn rows(app: &mut LitecraftApp, ui: &mut Ui, d: &mut SettingsDraft, list: &[Row]) {
     let t = app.tokens;
     for (i, r) in list.iter().enumerate() {
         // Labels: Label Colors on the left, the rest of the page (Label Defaults, Label Color
@@ -967,7 +967,7 @@ fn rows(app: &mut FilmcraftApp, ui: &mut Ui, d: &mut SettingsDraft, list: &[Row]
 }
 
 /// Draw the dialog; returns whether it stays open.
-pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
+pub fn show(app: &mut LitecraftApp, ctx: &egui::Context) -> bool {
     let Some(mut d) = app.ui.settings.take() else { return false };
     let agents_before = d.values[AGENTS].clone();
     crate::widgets::revert_drag_on_escape(ctx, egui::Id::unique("settings-dialog-before-drag"), &mut d);
@@ -1036,7 +1036,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
             }
             if button(app, ui, "settings.reset", tl!("Reset…"), false) {
                 // this category back to its defaults (OK applies it)
-                let defaults = filmcraft_engine::autosave::Preferences::default().to_value();
+                let defaults = litecraft_engine::autosave::Preferences::default().to_value();
                 let keep = get(&d.values, "general.recentProjects").clone();
                 d.values[d.page.as_str()] = defaults[d.page.as_str()].clone();
                 put(&mut d.values, "general.recentProjects", keep);
@@ -1087,7 +1087,7 @@ mod tests {
     /// dialog puts the values back and says so; the person's own change saves.
     #[test]
     fn control_input_does_not_save_the_agent_settings() {
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default());
+        let mut app = LitecraftApp::new(litecraft_engine::Session::default());
         open(&mut app, "integrations").unwrap();
         let mut d = app.ui.settings.take().unwrap();
         put(&mut d.values, "integrations.readRoot", json!("/wider"));
@@ -1129,7 +1129,7 @@ mod tests {
     #[test]
     fn reset_by_control_input_is_not_saved_by_the_persons_ok() {
         use egui_kittest::{Harness, kittest::Queryable};
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default());
+        let mut app = LitecraftApp::new(litecraft_engine::Session::default());
         let mut agents = app.session.prefs.integrations.clone();
         agents.read_root = "/mine".into();
         app.session.set_agent_settings(agents).unwrap();
@@ -1169,21 +1169,21 @@ mod tests {
         let file = dir.path().join("preferences.json");
         // The file's place is taken by a folder: the first save fails.
         std::fs::create_dir(&file).unwrap();
-        let mut session = filmcraft_engine::Session::default();
+        let mut session = litecraft_engine::Session::default();
         session.prefs_path = Some(file.clone());
-        let mut app = FilmcraftApp::new(session);
+        let mut app = LitecraftApp::new(session);
         open(&mut app, "autoSave").unwrap();
         let mut d = app.ui.settings.take().unwrap();
         put(&mut d.values, "autoSave.maxVersions", json!(7));
         assert!(save(&mut app, &mut d).is_err());
         std::fs::remove_dir(&file).unwrap();
         save(&mut app, &mut d).unwrap();
-        assert_eq!(filmcraft_engine::autosave::Preferences::load(&file).auto_save.max_versions, 7);
+        assert_eq!(litecraft_engine::autosave::Preferences::load(&file).auto_save.max_versions, 7);
     }
 
     #[test]
     fn ok_saves_the_agent_settings_past_prefs_set() {
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default());
+        let mut app = LitecraftApp::new(litecraft_engine::Session::default());
         open(&mut app, "integrations").unwrap();
         let mut d = app.ui.settings.take().unwrap();
         put(&mut d.values, "integrations.readRoot", json!("/agents/in"));
@@ -1201,7 +1201,7 @@ mod tests {
     #[test]
     fn favorite_theme_star_and_shortcut_select_explicit_family() {
         use egui_kittest::{Harness, kittest::Queryable};
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default());
+        let mut app = LitecraftApp::new(litecraft_engine::Session::default());
         open(&mut app, "appearance").unwrap();
         let mut h = Harness::builder().with_size(vec2(1400.0, 1000.0)).build_eframe(move |cc| {
             crate::framework::install_headless(&cc.egui_ctx);
@@ -1214,7 +1214,7 @@ mod tests {
         h.get_by_label("OK").click();
         h.run_steps(3);
         assert_eq!(h.state().session.prefs.appearance.favorite_themes, vec!["dark"]);
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default());
+        let mut app = LitecraftApp::new(litecraft_engine::Session::default());
         app.session.execute("prefs.set", json!({"key": "appearance.favoriteThemes", "value": ["light", "dark"]})).unwrap();
         let mut h = Harness::builder().with_size(vec2(400.0, 240.0)).build_ui_state(
             |ui, app| {
@@ -1226,7 +1226,7 @@ mod tests {
         h.get_by_label("Appearance").click_secondary();
         h.run_steps(3);
         assert!(h.query_by_label("Appearance Settings…").is_some());
-        if let Some(path) = std::env::var_os("FILMCRAFT_FAVORITES_SCREENSHOT") {
+        if let Some(path) = std::env::var_os("LITECRAFT_FAVORITES_SCREENSHOT") {
             h.render().unwrap().save(path).unwrap();
         }
         h.get_by_label("Light").click();
@@ -1240,9 +1240,9 @@ mod tests {
     #[test]
     fn ui_scale_overrides_the_system_scale_and_auto_restores_it() {
         let ctx = egui::Context::default();
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default());
+        let mut app = LitecraftApp::new(litecraft_engine::Session::default());
         // a frame applying the settings, then the next one, where a new zoom takes effect
-        let pass = |app: &mut FilmcraftApp| {
+        let pass = |app: &mut LitecraftApp| {
             let mut input = egui::RawInput::default();
             input.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(1.5);
             ctx.run_ui(input.clone(), |ui| app.apply_prefs(ui.ctx())).textures_delta.clear();
@@ -1262,7 +1262,7 @@ mod tests {
     #[test]
     fn appearance_button_cycles_modes_without_losing_theme_choices() {
         let ctx = egui::Context::default();
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default());
+        let mut app = LitecraftApp::new(litecraft_engine::Session::default());
         app.apply_prefs(&ctx);
         assert_eq!((app.session.prefs.appearance.appearance_mode.as_str(), app.tokens.kind), ("dark", ThemeKind::Dark), "new users keep Darkest");
         app.session.execute("prefs.set", json!({"values": {"appearance.darkTheme": "dark"}})).unwrap();
@@ -1288,7 +1288,7 @@ mod tests {
         use std::sync::Arc;
         use std::sync::atomic::{AtomicU8, Ordering};
         let ctx = egui::Context::default();
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default());
+        let mut app = LitecraftApp::new(litecraft_engine::Session::default());
         let system = Arc::new(AtomicU8::new(2));
         let read = system.clone();
         app.hooks.system_theme = Some(Box::new(move |_| match read.load(Ordering::Relaxed) {
@@ -1300,7 +1300,7 @@ mod tests {
         app.apply_prefs(&ctx);
         assert_eq!(app.tokens.kind, ThemeKind::Light);
         assert!(!app.ui.dark);
-        assert_eq!(ctx.theme(), egui::Theme::Light, "egui's style follows FilmCraft's choice");
+        assert_eq!(ctx.theme(), egui::Theme::Light, "egui's style follows LiteCraft's choice");
         system.store(1, Ordering::Relaxed);
         app.apply_prefs(&ctx);
         assert_eq!(app.tokens.kind, ThemeKind::Dark);

@@ -2,7 +2,7 @@
 //! and the clip menu's Multi-Camera submenu.
 
 use crate::support::{Drive, Launch, driver};
-use filmcraft_ui_egui::dock::PanelKind;
+use litecraft_ui_egui::dock::PanelKind;
 use serde_json::json;
 
 driver! {
@@ -22,7 +22,7 @@ fn the_nest_button_toggles_how_sequences_are_edited_in() {
 
 #[test]
 fn reveal_in_project_shows_the_clips_item_in_the_project_panel() {
-    use filmcraft_engine::project_panel::ViewMode;
+    use litecraft_engine::project_panel::ViewMode;
     for mode in [ViewMode::List, ViewMode::Icon] {
         let mut d = Driver::demo();
         d.app().session.prefs.project_panel.view.mode = mode;
@@ -39,7 +39,7 @@ fn reveal_in_project_shows_the_clips_item_in_the_project_panel() {
         assert!(!d.has(&format!("project.item.{}", item.0)));
         d.exec("clip.revealInProject", json!({"clip": clip}));
         d.frames(3);
-        assert!(filmcraft_ui_egui::dock::LayoutExt::is_visible(&d.app().ui.dock, PanelKind::Project), "{mode:?}");
+        assert!(litecraft_ui_egui::dock::LayoutExt::is_visible(&d.app().ui.dock, PanelKind::Project), "{mode:?}");
         assert!(d.app().ui.project_search.is_empty());
         assert_eq!(d.app().session.state.project_selection, vec![item]);
         if mode == ViewMode::List {
@@ -57,7 +57,7 @@ fn reveal_in_project_shows_the_clips_item_in_the_project_panel() {
 /// Whether the Project panel shows `item` highlighted and on screen: its highlight (the row or
 /// card, cut to what the panel shows) holds the row's label chip (List) or the card's thumbnail
 /// (Icon), so a row scrolled out of sight does not count.
-fn revealed_on_show(d: &mut Driver, item: u64, mode: filmcraft_engine::project_panel::ViewMode) -> bool {
+fn revealed_on_show(d: &mut Driver, item: u64, mode: litecraft_engine::project_panel::ViewMode) -> bool {
     let v = d.ok("ui.elements", json!({"prefix": format!("project.item.{item}")}));
     let rect = |id: String| {
         v.as_array().unwrap().iter().find(|e| e["id"] == json!(id)).map(|e| {
@@ -66,7 +66,7 @@ fn revealed_on_show(d: &mut Driver, item: u64, mode: filmcraft_engine::project_p
         })
     };
     let marker = match mode {
-        filmcraft_engine::project_panel::ViewMode::List => format!("project.item.{item}.label"),
+        litecraft_engine::project_panel::ViewMode::List => format!("project.item.{item}.label"),
         _ => format!("project.item.{item}"),
     };
     match (rect(format!("project.item.{item}.selected")), rect(marker)) {
@@ -79,7 +79,7 @@ fn revealed_on_show(d: &mut Driver, item: u64, mode: filmcraft_engine::project_p
 fn reveal_in_project_scrolls_to_and_selects_a_clip_in_an_open_folder() {
     // #4760: with the folder already open, Reveal in Project selected the source item but left the
     // panel where it was, so a row or card out of sight never showed as selected
-    use filmcraft_engine::project_panel::ViewMode;
+    use litecraft_engine::project_panel::ViewMode;
     for mode in [ViewMode::List, ViewMode::Icon] {
         let mut d = Driver::demo();
         d.app().session.prefs.project_panel.view.mode = mode;
@@ -98,7 +98,7 @@ fn reveal_in_project_scrolls_to_and_selects_a_clip_in_an_open_folder() {
                 .root
                 .children
                 .iter()
-                .filter_map(|c| if let filmcraft_project::BinEntry::Bin(b) = c { Some(b.id.0) } else { None })
+                .filter_map(|c| if let litecraft_project::BinEntry::Bin(b) = c { Some(b.id.0) } else { None })
                 .collect();
             d.app().ui.expanded_bins = bins;
         } else {

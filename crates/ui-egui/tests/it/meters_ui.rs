@@ -9,8 +9,8 @@ use std::sync::{Arc, Mutex};
 use crate::support::{Drive, build, builder, demo_session, driver, start};
 use craft_behavior::dock::Node;
 use craft_behavior::dock::SplitSize;
-use filmcraft_ui_egui::dock::PanelKind;
-use filmcraft_ui_egui::{AudioOut, FilmcraftApp};
+use litecraft_ui_egui::dock::PanelKind;
+use litecraft_ui_egui::{AudioOut, LitecraftApp};
 use serde_json::{Value, json};
 
 type Fill = Box<dyn FnMut(&mut [f32], usize) + Send>;
@@ -53,7 +53,7 @@ impl Driver {
         let (tx, rx) = channel();
         let fill = Arc::new(Mutex::new(None));
         let starts = Arc::new(AtomicUsize::new(0));
-        let mut app = FilmcraftApp::new(session).with_control(rx);
+        let mut app = LitecraftApp::new(session).with_control(rx);
         app.audio = Some(Box::new(Out { fill: fill.clone(), starts: starts.clone() }));
         let harness = build(builder(), app);
         start(Driver { harness, tx, fill, starts })

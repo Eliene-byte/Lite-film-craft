@@ -1,18 +1,18 @@
 //! Avid Log Exchange (`.ale`) clip logs (File ▸ Export ▸ Avid Log Exchange…).
 //!
 //! The format itself (the document, its reader and writer, the heading and `Tracks` helpers) comes
-//! from [`craft_timeline::ale`] in craft-libs (craft-libs #778); this module keeps FilmCraft's
+//! from [`craft_timeline::ale`] in craft-libs (craft-libs #778); this module keeps LiteCraft's
 //! mapping from project items to log rows.
 
 pub use craft_timeline::ale::{AleDoc, fps_text, parse, row_range, write};
 use craft_timeline::ale::{EXTRA_COLUMNS, STANDARD_COLUMNS, clean, standard_heading, tracks_text};
-use filmcraft_project::{ItemId, MediaRef, Project};
-use filmcraft_time::{FrameRate, Tick, format_timecode_frames};
+use litecraft_project::{ItemId, MediaRef, Project};
+use litecraft_time::{FrameRate, Tick, format_timecode_frames};
 
 /// Build the log of `items` (media clips and subclips; other items are skipped). The heading's
 /// frame rate is the first video item's (24 fps when there is none).
 pub fn export_items(p: &Project, items: &[ItemId]) -> AleDoc {
-    let media_of = |id: ItemId| -> Option<(&filmcraft_project::MediaClip, Tick, Tick)> {
+    let media_of = |id: ItemId| -> Option<(&litecraft_project::MediaClip, Tick, Tick)> {
         let (_, m, range) = p.resolve_media(id)?;
         let (start, dur) = range.map_or((Tick::ZERO, m.duration()), |r| (r.start, r.duration));
         Some((m, start, dur))
@@ -54,9 +54,9 @@ pub fn export_items(p: &Project, items: &[ItemId]) -> AleDoc {
 mod tests {
     use super::*;
     use craft_timeline::ale::video_format;
-    use filmcraft_media::{AudioStreamInfo, MediaInfo, MediaKind, VideoStreamInfo};
-    use filmcraft_project::{ItemKind, Label, MediaClip};
-    use filmcraft_time::TimeRange;
+    use litecraft_media::{AudioStreamInfo, MediaInfo, MediaKind, VideoStreamInfo};
+    use litecraft_project::{ItemKind, Label, MediaClip};
+    use litecraft_time::TimeRange;
 
     #[test]
     fn non_positive_or_non_finite_fps_is_rejected() {

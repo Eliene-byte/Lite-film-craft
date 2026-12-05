@@ -1,5 +1,5 @@
 [package]
-name = "filmcraft-codecs"
+name = "litecraft-codecs"
 description = "Container + codec hub: MP4/MOV, Matroska, MXF, Ogg and MPEG TS/PS sources, image sequences, GOP-aware seeking, decoder registry, audio decoding"
 version.workspace = true
 edition.workspace = true
@@ -13,14 +13,14 @@ workspace = true
 craft-y4m = { workspace = true }
 craft-audio = { workspace = true }
 craft-video = { workspace = true }
-filmcraft-time = { workspace = true }
-filmcraft-color = { workspace = true }
-filmcraft-frame = { workspace = true }
-filmcraft-media = { workspace = true }
-filmcraft-isobmff = { workspace = true }
-filmcraft-matroska = { workspace = true }
+litecraft-time = { workspace = true }
+litecraft-color = { workspace = true }
+litecraft-frame = { workspace = true }
+litecraft-media = { workspace = true }
+litecraft-isobmff = { workspace = true }
+litecraft-matroska = { workspace = true }
 craft-media = { workspace = true, features = ["avi", "mpegts", "mxf", "ogg"] }
-filmcraft-bitstream = { workspace = true }
+litecraft-bitstream = { workspace = true }
 craft-jpeg = { git = "https://github.com/storytold/craft-libs", rev = "a4db799563c9ccd7217e1731ec34c58f6ba57248" }
 rayon = { workspace = true }
 thiserror = { workspace = true }
@@ -31,8 +31,8 @@ web-time = "1"
 symphonia = { version = "0.5.5", default-features = false, features = ["aac", "mp1", "mp2", "mp3", "flac", "alac", "pcm", "wav", "aiff", "ogg", "vorbis", "isomp4"] }
 
 [dev-dependencies]
-filmcraft-testkit = { workspace = true }
+litecraft-testkit = { workspace = true }
 # synthetic DNG frames for the CinemaDNG-in-MXF tests
-filmcraft-dng = { workspace = true, features = ["writer"] }
+litecraft-dng = { workspace = true, features = ["writer"] }
 serde_json = { workspace = true }
 image = { version = "0.25", default-features = false, features = ["jpeg"] }

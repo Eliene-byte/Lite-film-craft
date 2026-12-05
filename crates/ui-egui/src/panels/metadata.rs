@@ -7,18 +7,18 @@
 //! `metadata.label`, `metadata.section.<Clip|File>`.
 
 use egui::{Rect, RichText, Sense, vec2};
-use filmcraft_engine::panels::{Field, metadata_fields};
-use filmcraft_project::{ItemId, Label};
+use litecraft_engine::panels::{Field, metadata_fields};
+use litecraft_project::{ItemId, Label};
 use serde_json::json;
 
-use crate::FilmcraftApp;
+use crate::LitecraftApp;
 use crate::dock::PanelKind;
 use crate::theme::Tokens;
 
 use super::panel_state::InspectorSource;
 
 /// Remember the selection source even when both item inspectors are hidden.
-pub(crate) fn follow_selection(app: &mut FilmcraftApp) {
+pub(crate) fn follow_selection(app: &mut LitecraftApp) {
     match app.ui.focused {
         PanelKind::Project => app.ui.panels.inspector_source = InspectorSource::Project,
         PanelKind::Timeline => app.ui.panels.inspector_source = InspectorSource::Timeline,
@@ -28,7 +28,7 @@ pub(crate) fn follow_selection(app: &mut FilmcraftApp) {
 
 /// The item Metadata and Info show. Keep the preferred source while entering either inspector;
 /// an empty selection falls back to the other panel, as Metadata did before source retention.
-pub fn target(app: &FilmcraftApp) -> Option<ItemId> {
+pub fn target(app: &LitecraftApp) -> Option<ItemId> {
     let s = &app.session;
     let exists = |id: &ItemId| s.project.item(*id).is_some();
     let project = s.state.project_selection.first().copied().filter(exists);
@@ -40,10 +40,10 @@ pub fn target(app: &FilmcraftApp) -> Option<ItemId> {
 }
 
 pub fn field_id(name: &str) -> String {
-    if filmcraft_project::find::metadata_key(name).is_some() { format!("metadata.field.{name}") } else { format!("metadata.field.{}", name.replace(' ', "")) }
+    if litecraft_project::find::metadata_key(name).is_some() { format!("metadata.field.{name}") } else { format!("metadata.field.{}", name.replace(' ', "")) }
 }
 
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut LitecraftApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
     let Some(item) = target(app) else {
         crate::dock::placeholder(ui, rect, &t, tl!("Select a clip to view its metadata."));
@@ -74,7 +74,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 elems.push((format!("metadata.section.{section}"), r.rect, section.to_string()));
             }
             ui.horizontal(|ui| {
-                let heading = if filmcraft_project::find::metadata_key(&f.id).is_some() { f.name.clone() } else { crate::i18n::t(&f.name).to_string() };
+                let heading = if litecraft_project::find::metadata_key(&f.id).is_some() { f.name.clone() } else { crate::i18n::t(&f.name).to_string() };
                 ui.add_sized(vec2(label_w, 20.0), egui::Label::new(RichText::new(format!("{heading}:")).color(t.text_dim)).truncate());
                 if f.id == "Label" {
                     let cur = Label::from_name(&f.value).unwrap_or(Label::Violet);

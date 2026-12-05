@@ -1,65 +1,48 @@
 {
-  "title": "FilmCraft nightly deep-background icons",
-  "author": "@skylartaylor",
+  "title": "LiteCraft nightly deep-background icons",
+  "author": "LiteCraft contributors",
   "license": "MIT OR Apache-2.0",
   "source_commit": null,
   "inputs": [
     {
-      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.filmcraft.png",
-      "sha256": "f07f1390c0467ab7e357f7bc102658caed40ec931e3614b255031c6adf555a2b",
-      "purpose": "Windows/Linux native256 master"
-    },
-    {
-      "path": "assets/app-icon/filmcraft-1024.png",
-      "sha256": "c3c301e00618c2ae391815cfaf330488d45bcfc79584b9680c434e4cfb99e13f",
+      "path": "assets/app-icon/litecraft-1024.png",
+      "sha256": "3d5e093dc642064c57f02c69134780d283aabd205fd1694a00e40a1a6b4b5a96",
       "purpose": "native 1024 px master for the .icns slots (not an upscale)"
     },
     {
-      "path": "assets/app-icon/filmcraft-macos-512.png",
-      "sha256": "7c406fc67a309ad230b748b4e418ec973070572ec054acfd13d72b4a7e09fdb6",
+      "path": "assets/app-icon/litecraft-macos-512.png",
+      "sha256": "c723f6e05521e32a197ee9872f5a21cbd0abfb55f2badbf9817cbd26f1579949",
       "purpose": "runtime macOS Dock icon master"
     }
   ],
   "method": {
-    "kind": "original code-generated derivative of the project-owned icon",
+    "kind": "original code-generated derivative of the project's own icon",
     "original_palette": {
-      "ink": "#0b0b0c",
-      "paper": "#efe9dc",
-      "background": "#8b5cf6"
+      "field_top": "#252a36",
+      "field_bottom": "#0b0d12",
+      "paper": "#f4f6fa",
+      "accent": "#22d3ee"
     },
-    "nightly_background": "#3c2a63",
-    "transform": "Fit each pixel as a mixture of the three palette colours (least squares, clamped to the simplex) and change only the background contribution. Foreground detail, alpha and Mac padding are preserved byte for byte. Frame sizes are area-averaged in premultiplied alpha from the unchanged-resolution masters and packed into ICO/ICNS. No crescent, letter or badge."
+    "nightly_field": {
+      "top": "#3c2a63",
+      "bottom": "#140f24"
+    },
+    "transform": "Rendered from the same geometry (packaging/icons-litecraft.py) with only the background gradient replaced by the Nightly field. Frame sizes are Lanczos resamples of the 1024 px master in premultiplied alpha. No crescent, letter or badge."
   },
   "outputs": {
-    "filmcraft-nightly.png": "23c9759a41e11f2b4e55dd51e6eee625fd066ddf245fa87e8f3a094a55aa71bf",
-    "filmcraft-nightly.ico": "f130e590c84d45f98346e4f5dc86ea0eaa52b97138084c296f17c9220c385621",
-    "filmcraft-nightly-1024.png": "8a5b6f246d45256587d8a80881add5dcae3e25aff41ca72ec6530e0e99434d1c",
-    "filmcraft-nightly.icns": "62bf4c076de84a1a4564647441bb4077482afa97658f66a9e2b3883936c910a8",
-    "filmcraft-nightly-macos-512.png": "779fd833b25b40a4a9118f071551ed040dce8c55f186b787426da1bda3f1cb8e"
+    "litecraft-nightly.png": "6f93137aa23a2e2c43d11ab4cf693f4e29d1ce51f873ad9020cb0240de7398d1",
+    "litecraft-nightly.ico": "b2789c63181b7b4097359727f5edd488c89a504627d126a9ac7010ee26200877",
+    "litecraft-nightly-1024.png": "f5ec43a7c5757742b80596f8b8f8f667ce5de164627df002281991968ffea58b",
+    "litecraft-nightly.icns": "c6e6443b561b1a76d7dc5bb856daa7bce385965982d659daa0a9412617d180a1",
+    "litecraft-nightly-macos-512.png": "5af5aa75faeee808e039430165936e3f90879bdbf47797061725fea33ae522e6"
   },
   "ico_frame_sizes": [
     16,
-    20,
     24,
     32,
-    40,
     48,
     64,
     128,
     256
-  ],
-  "icns_png_slots": {
-    "icp4": 16,
-    "icp5": 32,
-    "ic11": 32,
-    "icp6": 64,
-    "ic12": 64,
-    "ic07": 128,
-    "ic08": 256,
-    "ic13": 256,
-    "ic09": 512,
-    "ic14": 512,
-    "ic10": 1024
-  },
-  "validation": "PNG CRCs and dimensions, ICO directory entries and ICNS slot lengths checked; the recolour leaves every foreground pixel identical (27 995 of 65 536 pixels in the 256 px master untouched) and maps the pure background colour to the Nightly field. Explorer/Finder/iconutil qualification remains unrun."
+  ]
 }

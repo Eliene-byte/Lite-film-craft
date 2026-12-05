@@ -17,7 +17,7 @@
 use std::fmt;
 use std::path::{Component, Path, PathBuf};
 
-use filmcraft_project::{MediaRef, Project};
+use litecraft_project::{MediaRef, Project};
 
 pub use craft_docpath::Refused;
 
@@ -274,10 +274,10 @@ mod tests {
         let dir = std::env::temp_dir().join("films");
         let doc = dir.join("cut.fcproj");
         let mut p = Project::new("t");
-        let info = filmcraft_media::MediaInfo {
+        let info = litecraft_media::MediaInfo {
             name: "a.mp4".into(),
-            kind: filmcraft_media::MediaKind::Movie,
-            duration: filmcraft_time::Tick(1),
+            kind: litecraft_media::MediaKind::Movie,
+            duration: litecraft_time::Tick(1),
             video: None,
             audio_streams: vec![],
             container: String::new(),
@@ -286,8 +286,8 @@ mod tests {
         };
         let id = p.add_item(
             "a",
-            filmcraft_project::Label::Blue,
-            filmcraft_project::ItemKind::Media(Box::new(filmcraft_project::MediaClip {
+            litecraft_project::Label::Blue,
+            litecraft_project::ItemKind::Media(Box::new(litecraft_project::MediaClip {
                 media: MediaRef::File { path: dir.join("a.mp4").to_string_lossy().into_owned() },
                 info,
                 interpret: Default::default(),

@@ -4,8 +4,8 @@
 //! also makes the same drag without Escape, so it shows the drag would otherwise have done something.
 
 use crate::support::{Drive, Launch, driver, f32x4};
-use filmcraft_engine::project_panel::FREEFORM_POS;
-use filmcraft_project::{BinEntry, ItemId};
+use litecraft_engine::project_panel::FREEFORM_POS;
+use litecraft_project::{BinEntry, ItemId};
 use serde_json::json;
 
 driver! {

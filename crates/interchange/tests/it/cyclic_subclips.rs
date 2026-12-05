@@ -1,15 +1,15 @@
 //! Verify that cyclic and deeply chained subclips do not cause infinite recursion (stack overflow)
 //! during interchange export.
 //!
-//! Regression test for https://github.com/storytold/filmcraft/issues/2788.
+//! Regression test for https://github.com/Eliene-byte/Lite-film-craft/issues/2788.
 
 use super::support::*;
-use filmcraft_interchange::aaf::{self, AafOptions};
-use filmcraft_interchange::ale::export_items;
-use filmcraft_interchange::omf::{self, OmfOptions};
-use filmcraft_interchange::{ExportOptions, Format, export, export_edl_per_track};
-use filmcraft_project::{ItemId, ItemKind, Label, Project, TrackKind};
-use filmcraft_time::{FrameRate, Tick, TimeRange};
+use litecraft_interchange::aaf::{self, AafOptions};
+use litecraft_interchange::ale::export_items;
+use litecraft_interchange::omf::{self, OmfOptions};
+use litecraft_interchange::{ExportOptions, Format, export, export_edl_per_track};
+use litecraft_project::{ItemId, ItemKind, Label, Project, TrackKind};
+use litecraft_time::{FrameRate, Tick, TimeRange};
 
 #[test]
 fn cyclic_subclips_do_not_stack_overflow_on_any_interchange_export() {

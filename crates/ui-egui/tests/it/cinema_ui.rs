@@ -3,8 +3,8 @@
 //! shows the finished picture whatever the monitor's display settings are.
 
 use crate::support::{Drive, Launch, driver};
-use filmcraft_ui_egui::dock::PanelKind;
-use filmcraft_ui_egui::state::{DisplayMode, UiState};
+use litecraft_ui_egui::dock::PanelKind;
+use litecraft_ui_egui::state::{DisplayMode, UiState};
 use serde_json::{Value, json};
 
 driver!(Driver);

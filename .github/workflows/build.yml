@@ -1,0 +1,259 @@
+name: Build
+
+# Compiles the LiteCraft editor on every push to main and on demand, and uploads installable
+# artifacts. This is the fork's own build path: no secrets, no upstream organisation, no
+# signing. Releases (tagged `v*`) reuse the same jobs through release.yml.
+#
+# Artifacts:
+#   * linux-x86_64  AppImage + .tar.gz + .deb/.rpm when nfpm is available
+#   * windows-x64   portable ZIP of litecraft.exe
+#   * macos-arm64   unsigned .app bundle, built on request only (macOS minutes are metered)
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - ".github/workflows/build.yml"
+      - "packaging/**"
+  workflow_dispatch:
+    inputs:
+      macos:
+        description: "Also build the macOS bundle"
+        type: boolean
+        default: false
+      release:
+        description: "Build release-optimised binaries (LTO)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  LITECRAFT_BUILD_SHA: ${{ github.sha }}
+
+jobs:
+  version:
+    name: Resolve the version
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+      profile: ${{ steps.read.outputs.profile }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: read
+        shell: bash
+        run: |
+          # The version lives in exactly one place: [workspace.package] version in Cargo.toml.
+          version="$(awk '
+            /^\[/ { in_pkg = ($0 == "[workspace.package]"); next }
+            in_pkg && $1 == "version" { gsub(/[" ]/, "", $3); print $3; exit }
+          ' Cargo.toml)"
+          if [[ -z "$version" ]]; then echo "::error::could not read the workspace version"; exit 1; fi
+          # A tag build carries the tag; a branch build carries the short SHA.
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="${version}+${GITHUB_SHA::7}"
+          fi
+          profile="release"
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.release }}" == "false" ]]; then
+            profile="dev"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "profile=$profile" >> "$GITHUB_OUTPUT"
+          echo "Building LiteCraft $version ($profile)"
+
+  linux:
+    name: Linux x86_64
+    needs: version
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    env:
+      LITECRAFT_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install build and packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxcursor-dev \
+            libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev mesa-vulkan-drivers \
+            libasound2-dev libvulkan1 \
+            zsync desktop-file-utils appstream
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: linux-build
+      - name: Install nfpm (deb and rpm)
+        # Optional: without it the job still ships the AppImage and the tarball.
+        continue-on-error: true
+        run: |
+          curl -fsSL "https://github.com/goreleaser/nfpm/releases/download/v2.41.3/nfpm_2.41.3_amd64.deb" -o /tmp/nfpm.deb
+          sudo dpkg -i /tmp/nfpm.deb
+      # package.sh packages target/release, so the `dist` binaries are staged there: the artifacts
+      # are built with full LTO and stripped (`[profile.dist]`), the publishable profile.
+      - name: Build the editor and CLI (dist profile)
+        run: cargo build --profile dist --locked -p litecraft -p litecraft-cli
+      - name: Stage the dist binaries where package.sh expects them
+        shell: bash
+        run: |
+          mkdir -p target/release
+          cp target/dist/litecraft target/dist/litecraft-cli target/release/
+      - name: Package (AppImage, tarball, deb, rpm)
+        shell: bash
+        run: |
+          formats="appimage tar"
+          if command -v nfpm >/dev/null; then formats="appimage tar deb rpm"; fi
+          echo "packaging: $formats"
+          bash packaging/linux/package.sh --skip-build --formats "$formats"
+        env:
+          DIST: ${{ github.workspace }}/dist
+      - name: List what was built
+        run: ls -lh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: litecraft-linux-x86_64-${{ needs.version.outputs.version }}
+          path: |
+            dist/*.AppImage
+            dist/*.AppImage.zsync
+            dist/*.tar.gz
+            dist/*.deb
+            dist/*.rpm
+          if-no-files-found: warn
+          retention-days: 30
+
+  linux-webapp:
+    name: Browser build (wasm)
+    needs: version
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: wasm-package
+      - name: wasm-bindgen CLI at the crate's exact version
+        run: |
+          version="$(sed -n 's/^const WASM_BINDGEN: &str = "\(.*\)";$/\1/p' xtask/src/main.rs)"
+          echo "wasm-bindgen $version"
+          cargo install wasm-bindgen-cli --version "$version" --locked
+      - name: Build the static site
+        run: cargo xtask web
+      - name: Zip it
+        shell: bash
+        run: |
+          cd target/web/dist
+          zip -qr "$GITHUB_WORKSPACE/dist/litecraft-web-${{ needs.version.outputs.version }}.zip" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: litecraft-web-${{ needs.version.outputs.version }}
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  windows:
+    name: Windows x64
+    needs: version
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      LITECRAFT_VERSION: ${{ needs.version.outputs.version }}
+      LITECRAFT_REQUIRE_WINRES: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: windows-build
+      - name: Build the editor and CLI
+        shell: pwsh
+        run: |
+          if ("${{ needs.version.outputs.profile }}" -eq "release") {
+            cargo build --profile dist --locked -p litecraft -p litecraft-cli
+          } else {
+            cargo build --locked -p litecraft -p litecraft-cli
+          }
+      - name: Stage a portable ZIP
+        shell: pwsh
+        run: |
+          $profile = if ("${{ needs.version.outputs.profile }}" -eq "release") { "dist" } else { "debug" }
+          $stage = Join-Path $env:RUNNER_TEMP "litecraft"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item "target/$profile/litecraft.exe" $stage
+          Copy-Item "target/$profile/litecraft-cli.exe" $stage
+          foreach ($f in @("README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "ATTRIBUTION.md")) {
+            if (Test-Path $f) { Copy-Item $f $stage }
+          }
+          $zip = "dist/litecraft-$env:LITECRAFT_VERSION-windows-x86_64.zip"
+          New-Item -ItemType Directory -Force -Path "dist" | Out-Null
+          Compress-Archive -Path "$stage/*" -DestinationPath $zip
+          Get-Item $zip | Format-List Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: litecraft-windows-x86_64-${{ needs.version.outputs.version }}
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  macos:
+    name: macOS arm64 (unsigned)
+    needs: version
+    # macOS runner minutes are metered: build on request (dispatch with the box ticked, or a tag).
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.macos) || github.ref_type == 'tag' }}
+    runs-on: macos-14
+    timeout-minutes: 120
+    env:
+      LITECRAFT_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: macos-build
+      - name: Build the editor and CLI (dist profile)
+        run: cargo build --profile dist --locked -p litecraft -p litecraft-cli
+      - name: Assemble LiteCraft.app
+        run: |
+          app="dist/LiteCraft.app"
+          rm -rf "$app"
+          mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+          cp target/dist/litecraft "$app/Contents/MacOS/litecraft"
+          cp target/dist/litecraft-cli "$app/Contents/MacOS/litecraft-cli"
+          cp assets/app-icon/litecraft.icns "$app/Contents/Resources/LiteCraft.icns"
+          short="${LITECRAFT_VERSION%%+*}"
+          short="${short%%-*}"
+          sed -e "s|@VERSION@|$LITECRAFT_VERSION|g" \
+              -e "s|@SHORT_VERSION@|$short|g" \
+              -e "s|@BUILD_SHA@|$GITHUB_SHA|g" \
+              packaging/macos/Info.plist.in > "$app/Contents/Info.plist"
+          codesign --force --deep --sign - "$app" || true
+          ditto -c -k --keepParent "$app" "dist/litecraft-$LITECRAFT_VERSION-macos-aarch64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: litecraft-macos-aarch64-${{ needs.version.outputs.version }}
+          path: dist/*-macos-aarch64.zip
+          if-no-files-found: error
+          retention-days: 30

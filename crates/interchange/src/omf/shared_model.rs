@@ -2,7 +2,7 @@
 use crate::comp as local;
 use craft_aaf::model as shared;
 use craft_aaf::time as st;
-use filmcraft_time as lt;
+use litecraft_time as lt;
 
 fn s_tick(t: lt::Tick) -> st::Tick {
     st::Tick(t.0)

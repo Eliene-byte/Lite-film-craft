@@ -4,7 +4,7 @@
 use std::sync::mpsc::channel;
 
 use crate::support::{Drive, build, builder, demo_session, driver, painted_texts, start};
-use filmcraft_ui_egui::FilmcraftApp;
+use litecraft_ui_egui::LitecraftApp;
 use serde_json::json;
 
 driver!(Driver);
@@ -13,7 +13,7 @@ impl Driver {
     fn demo() -> Self {
         let session = demo_session();
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(session).with_control(rx);
+        let app = LitecraftApp::new(session).with_control(rx);
         // the font list names every installed family, and some names are in scripts the interface
         // fonts do not cover (macOS lists "इनाईमाथी" for InaiMathi): draw those as boxes
         let harness = build(builder().allow_missing_glyphs(), app);

@@ -1,7 +1,7 @@
 //! Client for the desktop app's JSON-lines control protocol. A connection per request in flight,
 //! reused once its reply is in; reconnect on failure.
 //!
-//! Two ways in: `filmcraft --control` takes the token on every request (`FILMCRAFT_CONTROL_TOKEN`,
+//! Two ways in: `litecraft --control` takes the token on every request (`LITECRAFT_CONTROL_TOKEN`,
 //! [`BridgeClient::new`]); the server the app runs for agents (the ArtCraft Launcher's switch,
 //! `craft_automation::agents::AgentLink`) takes the challenge handshake once per connection
 //! ([`BridgeClient::signed_in`]): the app first proves it holds the token, and the token itself never
@@ -26,7 +26,7 @@ type Conn = (BufReader<tokio::net::tcp::OwnedReadHalf>, tokio::net::tcp::OwnedWr
 
 /// How a connection proves it may drive the app.
 enum Auth {
-    /// The token in every request line (`filmcraft --control`), inherited from the same
+    /// The token in every request line (`litecraft --control`), inherited from the same
     /// owner-controlled environment as the desktop app.
     PerRequest(Option<String>),
     /// The challenge handshake once per connection (the agent link's server), with the token from
@@ -45,10 +45,10 @@ pub struct BridgeClient {
 }
 
 impl BridgeClient {
-    /// `addr` such as `127.0.0.1:9886` (loopback only). Reads `FILMCRAFT_CONTROL_TOKEN`
+    /// `addr` such as `127.0.0.1:9886` (loopback only). Reads `LITECRAFT_CONTROL_TOKEN`
     /// from the environment; the desktop app requires this credential on every request.
     pub fn new(addr: impl Into<String>) -> Result<Self, AutomationError> {
-        Self::with_auth(addr.into(), Auth::PerRequest(std::env::var("FILMCRAFT_CONTROL_TOKEN").ok()))
+        Self::with_auth(addr.into(), Auth::PerRequest(std::env::var("LITECRAFT_CONTROL_TOKEN").ok()))
     }
 
     /// The open app's agent server at `addr` (`127.0.0.1:<port>` from its connection file), signing in
@@ -178,7 +178,7 @@ impl BridgeClient {
     /// program owns the port. The classic case is a different tool's server, which used to
     /// surface as a bare JSON parse error (#3313).
     fn wrong_server(addr: &str) -> String {
-        format!("{addr} is not a FilmCraft control server: something else is listening on this port")
+        format!("{addr} is not a LiteCraft control server: something else is listening on this port")
     }
 
     async fn connect(&self) -> Result<Conn, AutomationError> {
@@ -199,11 +199,11 @@ impl BridgeClient {
     fn cannot_connect(&self, e: &std::io::Error) -> String {
         match self.auth {
             Auth::Handshake(_) => format!(
-                "cannot connect to FilmCraft on {} ({e}): it may have quit or stopped taking agents; open FilmCraft again and check that ArtCraft Launcher › Settings › AI agents lets agents use it",
+                "cannot connect to LiteCraft on {} ({e}): it may have quit or stopped taking agents; open LiteCraft again and check that ArtCraft Launcher › Settings › AI agents lets agents use it",
                 self.addr
             ),
             Auth::PerRequest(_) => format!(
-                "cannot connect to {} ({e}); start the app with `filmcraft --control <port>` and set FILMCRAFT_CONTROL_TOKEN to the same 64-hex-character value on both sides (see docs/control-protocol.md)",
+                "cannot connect to {} ({e}); start the app with `litecraft --control <port>` and set LITECRAFT_CONTROL_TOKEN to the same 64-hex-character value on both sides (see docs/control-protocol.md)",
                 self.addr
             ),
         }
@@ -215,7 +215,7 @@ impl BridgeClient {
     /// that quit learns nothing.
     async fn handshake(&self, conn: &mut Conn, token: &str) -> Result<(), AutomationError> {
         use craft_automation::security::{AUTH_METHOD, CHALLENGE_METHOD, ProofRole, generate_nonce, handshake_proof, proof_matches};
-        let refused = |why: &str| AutomationError::Bridge(format!("FilmCraft on {} refused the agent connection: {why}", self.addr));
+        let refused = |why: &str| AutomationError::Bridge(format!("LiteCraft on {} refused the agent connection: {why}", self.addr));
         let client_nonce = generate_nonce().map_err(|e| AutomationError::Bridge(e.to_string()))?;
         let challenge = self.auth_frame(conn, CHALLENGE_METHOD, json!({"clientNonce": client_nonce})).await?;
         if challenge.get("ok") != Some(&Value::Bool(true)) {
@@ -225,7 +225,7 @@ impl BridgeClient {
         let (server_nonce, server_proof) = (field("serverNonce"), field("serverProof"));
         if !proof_matches(token, ProofRole::Server, &client_nonce, &server_nonce, &server_proof) {
             return Err(AutomationError::Bridge(format!(
-                "the program on {} did not prove it is the FilmCraft that published the agent connection; start FilmCraft again",
+                "the program on {} did not prove it is the LiteCraft that published the agent connection; start LiteCraft again",
                 self.addr
             )));
         }
@@ -310,7 +310,7 @@ pub(crate) mod tests {
         let b = BridgeClient::new(addr.as_str()).unwrap();
         let err = b.call("ui.inspect", json!({})).await.unwrap_err().to_string();
         assert!(err.contains("--control"), "{err}");
-        assert!(err.contains("FILMCRAFT_CONTROL_TOKEN"), "{err}");
+        assert!(err.contains("LITECRAFT_CONTROL_TOKEN"), "{err}");
     }
 
     /// A blocking bridge export runs as an app job (#91, #92): the app never sees `wait: true` (it
@@ -433,7 +433,7 @@ pub(crate) mod tests {
         addr
     }
 
-    /// A non-FilmCraft reply used to surface as `bad reply: …` (a JSON parse error) or a bare
+    /// A non-LiteCraft reply used to surface as `bad reply: …` (a JSON parse error) or a bare
     /// `app: error`; the port's real owner is named instead (#3313).
     #[tokio::test]
     async fn a_reply_from_another_program_is_named() {
@@ -448,7 +448,7 @@ pub(crate) mod tests {
             let b = BridgeClient::new(addr.clone()).unwrap();
             let e = b.call("ui.inspect", json!({})).await.unwrap_err();
             let e = e.to_string();
-            assert!(e.contains("not a FilmCraft control server") && e.contains(&addr), "{reply}: {e}");
+            assert!(e.contains("not a LiteCraft control server") && e.contains(&addr), "{reply}: {e}");
         }
     }
 
@@ -554,15 +554,15 @@ pub(crate) mod tests {
     }
 
     /// An agent connection that can't be reached (the app quit after publishing it) points to
-    /// opening FilmCraft and the launcher's switch, not to `--control` and its token.
+    /// opening LiteCraft and the launcher's switch, not to `--control` and its token.
     #[tokio::test]
-    async fn a_lost_agent_connection_says_to_open_filmcraft() {
+    async fn a_lost_agent_connection_says_to_open_litecraft() {
         let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
         let addr = listener.local_addr().unwrap().to_string();
         drop(listener);
         let err = BridgeClient::signed_in(addr, TOKEN.to_string()).unwrap().call("ui.inspect", json!({})).await.unwrap_err().to_string();
         assert!(err.contains("AI agents"), "{err}");
-        assert!(!err.contains("FILMCRAFT_CONTROL_TOKEN"), "{err}");
+        assert!(!err.contains("LITECRAFT_CONTROL_TOKEN"), "{err}");
     }
 
     /// The agent link's server takes the challenge handshake once per connection: the token never

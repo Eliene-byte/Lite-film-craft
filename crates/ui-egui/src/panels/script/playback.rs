@@ -1,6 +1,6 @@
 //! Playing a selected candle and timing its rows against the visible Source monitor.
 
-use super::{FilmcraftApp, ItemId, PanelKind, Value, document, execute, json, practice, recovery, take_by_id};
+use super::{LitecraftApp, ItemId, PanelKind, Value, document, execute, json, practice, recovery, take_by_id};
 use crate::menus::invoke_command;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -21,7 +21,7 @@ impl Screening {
     }
 }
 
-pub(crate) fn active_screening(app: &FilmcraftApp) -> Option<Screening> {
+pub(crate) fn active_screening(app: &LitecraftApp) -> Option<Screening> {
     let pass = app.ui.script.screening?;
     let monitor = practice::visible_source(app);
     let playback = &monitor.source_playback;
@@ -33,7 +33,7 @@ pub(crate) fn active_screening(app: &FilmcraftApp) -> Option<Screening> {
     (take.source == Some(pass.source)).then_some(pass)
 }
 
-pub(crate) fn toggle_screening(app: &mut FilmcraftApp, ctx: &egui::Context, recording: bool) -> Result<Value, String> {
+pub(crate) fn toggle_screening(app: &mut LitecraftApp, ctx: &egui::Context, recording: bool) -> Result<Value, String> {
     let selected = app.ui.script.selected_take;
     if active_screening(app).is_some_and(|pass| selected != Some(pass.take)) {
         // Play or Record on a different candle hands the pass over to that take.
@@ -67,7 +67,7 @@ pub(crate) fn toggle_screening(app: &mut FilmcraftApp, ctx: &egui::Context, reco
 }
 
 /// Preserve the current source frame when the candle is already cued.
-pub(super) fn open_take_source(app: &mut FilmcraftApp, source: ItemId) -> Result<(), String> {
+pub(super) fn open_take_source(app: &mut LitecraftApp, source: ItemId) -> Result<(), String> {
     if practice::examples(app, source).is_some() {
         return practice::open_example(app, source, None, false);
     }

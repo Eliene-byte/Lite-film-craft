@@ -8,11 +8,11 @@ use std::sync::{
 use crate::support::demo_session;
 use egui::{Event, Key, Modifiers, vec2};
 use egui_kittest::Harness;
-use filmcraft_ui_egui::{FilmcraftApp, control::ControlRequest};
+use litecraft_ui_egui::{LitecraftApp, control::ControlRequest};
 use serde_json::{Value, json};
 
 struct Driver {
-    h: Harness<'static, FilmcraftApp>,
+    h: Harness<'static, LitecraftApp>,
     tx: Sender<ControlRequest>,
 }
 
@@ -20,11 +20,11 @@ impl Driver {
     fn new(isolated: bool) -> Self {
         let session = demo_session();
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(session);
+        let app = LitecraftApp::new(session);
         let app = if isolated { app.with_control_input_only(rx) } else { app.with_control(rx) };
         let mut driver = Self {
             h: Harness::builder().with_size(vec2(1400.0, 900.0)).build_eframe(move |cc| {
-                filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
+                litecraft_ui_egui::framework::install_headless(&cc.egui_ctx);
                 app
             }),
             tx,
@@ -63,7 +63,7 @@ impl Driver {
     }
 }
 
-fn native_key(h: &mut Harness<'_, FilmcraftApp>, key: Key) {
+fn native_key(h: &mut Harness<'_, LitecraftApp>, key: Key) {
     for pressed in [true, false] {
         // The backend supplies native events before raw_input_hook. Harness::event would
         // instead append them after that hook and bypass the input boundary under test.
@@ -153,7 +153,7 @@ fn isolation_preserves_close_and_screenshot_delivery_without_claiming_os_focus()
         "native input is dropped; screenshot results use callbacks, not raw events"
     );
     assert!(raw.hovered_files.is_empty() && raw.dropped_files.is_empty());
-    let state = filmcraft_ui_egui::control::inspect(d.h.state(), &ctx);
+    let state = litecraft_ui_egui::control::inspect(d.h.state(), &ctx);
     assert_eq!(state["input"]["nativeWindowFocused"], false);
 }
 
@@ -179,7 +179,7 @@ fn focus_reports_real_widget_ownership_and_rejects_bad_targets_without_changing_
     ] {
         let (request, _) = ControlRequest::new("ui.focus", params);
         let ctx = d.h.ctx.clone();
-        let filmcraft_ui_egui::control::Outcome::Done(result) = filmcraft_ui_egui::control::handle(d.h.state_mut(), &ctx, &request) else {
+        let litecraft_ui_egui::control::Outcome::Done(result) = litecraft_ui_egui::control::handle(d.h.state_mut(), &ctx, &request) else {
             panic!("bad focus target must fail immediately");
         };
         assert_eq!(result["ok"], false, "{result}");

@@ -7,8 +7,8 @@
 use std::sync::mpsc::channel;
 
 use crate::support::{Drive, build, builder, demo_session, driver, start};
-use filmcraft_engine::project::ItemId;
-use filmcraft_ui_egui::FilmcraftApp;
+use litecraft_engine::project::ItemId;
+use litecraft_ui_egui::LitecraftApp;
 use serde_json::{Value, json};
 
 driver! {
@@ -20,7 +20,7 @@ impl Driver {
     fn new() -> Self {
         let s = demo_session();
         let (tx, rx) = channel();
-        let mut app = FilmcraftApp::new(s).with_control(rx);
+        let mut app = LitecraftApp::new(s).with_control(rx);
         // never hand paths to the real OS opener from a test
         app.hooks.open_path = Some(Box::new(|_, _| Ok(())));
         let harness = build(builder(), app);
@@ -112,7 +112,7 @@ fn import_image_sequence_from_the_file_menu_and_media_browser() {
     assert_eq!(r["imageSequences"][0]["frames"], 5);
     let id = ItemId(r["items"][0].as_u64().unwrap());
     let kind = d.app().session.project.item(id).unwrap().as_media().unwrap().info.kind;
-    assert_eq!(kind, filmcraft_media::MediaKind::ImageSequence);
+    assert_eq!(kind, litecraft_media::MediaKind::ImageSequence);
     // Media Browser ▸ Import as Image Sequence (the selection, from frame 3)
     d.exec("mediaBrowser.select", json!({"paths": [paths[2]]}));
     let r = d.ok("ui.menu.invoke", json!({"id": "file.importFromMediaBrowser", "params": {"imageSequence": true}}));
@@ -180,7 +180,7 @@ fn project_settings_dialog() {
     }
     d.ok(
         "ui.set",
-        json!({"menuDialog": {"titleSafe": [15.0, 12.0], "renderer": filmcraft_engine::project_tools::RENDERER_SOFTWARE, "captured": "/tmp/fc-captured"}}),
+        json!({"menuDialog": {"titleSafe": [15.0, 12.0], "renderer": litecraft_engine::project_tools::RENDERER_SOFTWARE, "captured": "/tmp/fc-captured"}}),
     );
     d.click("projectSettings.tab.ingest");
     assert!(d.has("projectSettings.ingest.enabled"));
@@ -188,9 +188,9 @@ fn project_settings_dialog() {
     assert!(!d.dialog_open());
     let st = d.app().session.project.settings.clone();
     assert_eq!(st.title_safe, (15.0, 12.0));
-    assert_eq!(st.renderer, filmcraft_engine::project_tools::RENDERER_SOFTWARE);
+    assert_eq!(st.renderer, litecraft_engine::project_tools::RENDERER_SOFTWARE);
     assert_eq!(st.scratch.captured.as_deref(), Some("/tmp/fc-captured"));
-    assert!(filmcraft_ui_egui::panels::menu_dialogs::software_renderer(d.app()));
+    assert!(litecraft_ui_egui::panels::menu_dialogs::software_renderer(d.app()));
 }
 
 #[test]
@@ -247,8 +247,8 @@ fn clip_and_sequence_dialogs() {
 fn color_matte_dialog_picks_and_changes_the_color() {
     let mut d = Driver::new();
     let matte_color = |d: &mut Driver, id: u64| match &d.app().session.project.item(ItemId(id)).unwrap().kind {
-        filmcraft_engine::project::ItemKind::Media(m) => match &m.media {
-            filmcraft_engine::project::MediaRef::Generator(filmcraft_media::Generator::ColorMatte { color }) => filmcraft_color::to_hex(*color),
+        litecraft_engine::project::ItemKind::Media(m) => match &m.media {
+            litecraft_engine::project::MediaRef::Generator(litecraft_media::Generator::ColorMatte { color }) => litecraft_color::to_hex(*color),
             g => panic!("not a matte: {g:?}"),
         },
         _ => panic!("not media"),
@@ -279,8 +279,8 @@ fn color_matte_dialog_picks_and_changes_the_color() {
 
 /// A 24 × 16 RGGB DNG of a flat grey (12-bit, lossless JPEG): camera raw footage.
 fn dng() -> Vec<u8> {
-    use filmcraft_dng::tiff::tags;
-    use filmcraft_dng::writer::{Compression, Options, Value, write};
+    use litecraft_dng::tiff::tags;
+    use litecraft_dng::writer::{Compression, Options, Value, write};
     let o = Options {
         width: 24,
         height: 16,
@@ -298,7 +298,7 @@ fn dng() -> Vec<u8> {
 #[test]
 fn source_settings_dialog_for_camera_raw() {
     let mut d = Driver::new();
-    let dir = std::env::temp_dir().join(format!("filmcraft-source-settings-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("litecraft-source-settings-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("A001_C001_still.dng");
     std::fs::write(&path, dng()).unwrap();
@@ -319,8 +319,8 @@ fn source_settings_dialog_for_camera_raw() {
     d.click("sourceSettings.ok");
     assert!(!d.dialog_open());
     let raw = d.app().session.project.item(ItemId(id)).unwrap().as_media().unwrap().interpret.raw.unwrap();
-    assert_eq!(raw.white_balance, filmcraft_dng::WhiteBalance::Custom { temperature: 4000.0, tint: 5.0 });
-    assert_eq!((raw.exposure, raw.demosaic), (1.0, filmcraft_dng::DemosaicQuality::Fast));
+    assert_eq!(raw.white_balance, litecraft_dng::WhiteBalance::Custom { temperature: 4000.0, tint: 5.0 });
+    assert_eq!((raw.exposure, raw.demosaic), (1.0, litecraft_dng::DemosaicQuality::Fast));
     assert_eq!(d.app().session.history.undo.len(), undo + 1);
     // reopened, the dialog shows the item's settings; Reset to As Shot + OK develops as the file says
     d.menu("clip.sourceSettings");

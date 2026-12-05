@@ -2,7 +2,7 @@
 //! (search, favourites, save, apply), the export queue panel (send, reorder, cancel, start, retry),
 //! the Export button and the header's Quick Export popup.
 //!
-//! Set `FILMCRAFT_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write
+//! Set `LITECRAFT_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write
 //! `export-*.png` there; without it no GPU is needed.
 
 use std::path::{Path, PathBuf};
@@ -107,7 +107,7 @@ fn export_mode_settings_and_summary() {
     }
     // the default preset and the file name from the sequence
     let st = d.ok("ui.inspect", json!({}))["ui"]["export"].clone();
-    assert_eq!(st["preset"], filmcraft_engine::export::presets::DEFAULT_PRESET);
+    assert_eq!(st["preset"], litecraft_engine::export::presets::DEFAULT_PRESET);
     assert!(!st["fileName"].as_str().unwrap().is_empty());
     // a 4K preset shows in the summary
     d.ok("ui.set", json!({"export": {"preset": "YouTube 2160p 4K Ultra HD"}}));
@@ -132,7 +132,7 @@ fn export_mode_settings_and_summary() {
 
 #[test]
 fn gif_export_exposes_binary_alpha_option() {
-    use filmcraft_engine::export::Format;
+    use litecraft_engine::export::Format;
     let mut d = Driver::new("gif-alpha");
     d.ok("ui.set", json!({"mode": "export", "export": {"settings": {"format": "gif"}}}));
     d.frames(4);
@@ -153,8 +153,8 @@ fn the_status_bar_and_the_queue_show_the_time_left() {
     use std::sync::atomic::Ordering;
     use std::time::Duration;
 
-    use filmcraft_engine::Job;
-    use filmcraft_engine::export_tools::QueueStatus;
+    use litecraft_engine::Job;
+    use litecraft_engine::export_tools::QueueStatus;
     let mut d = Driver::new("eta");
     d.ok("ui.set", json!({"mode": "export"}));
     d.frames(3);
@@ -190,7 +190,7 @@ fn the_status_bar_and_the_queue_show_the_time_left() {
 
 #[test]
 fn h265_shows_the_h264_family_controls_without_the_h264_only_ones() {
-    use filmcraft_engine::export::{ExportSettings, Format};
+    use litecraft_engine::export::{ExportSettings, Format};
     let mut d = Driver::new("h265");
     d.ok("ui.set", json!({"mode": "export"}));
     d.frames(4);
@@ -219,7 +219,7 @@ fn h265_shows_the_h264_family_controls_without_the_h264_only_ones() {
     assert!(sum.contains("HEVC Main") && sum.contains("Target 20.00 Mbps"), "{sum}");
     // headless there is no hardware encoder: H.265 says so where the format is chosen (a preset
     // can still name it), and its entry in the Format list is greyed out with the same reason
-    assert!(!filmcraft_engine::export::available(Format::Hevc), "no NVENC / VideoToolbox probe is registered here");
+    assert!(!litecraft_engine::export::available(Format::Hevc), "no NVENC / VideoToolbox probe is registered here");
     let why = d.ok("ui.elements", json!({"prefix": "export.format.unavailable"}))[0]["label"].as_str().unwrap().to_string();
     assert!(why.contains("hardware encoder") && why.contains("H.265") && why.contains("H.264 or ProRes"), "{why}");
     d.click("export.format");
@@ -267,7 +267,7 @@ fn preset_manager_search_favourite_save_apply() {
     d.click("presetManager.ok");
     assert!(d.app().ui.export.manager.is_none(), "closed on OK");
     assert_eq!(d.app().ui.export.preset, "Apple ProRes 422 LT");
-    assert_eq!(d.app().ui.export.settings.format, filmcraft_engine::export::Format::ProRes);
+    assert_eq!(d.app().ui.export.settings.format, litecraft_engine::export::Format::ProRes);
     assert_eq!(d.app().ui.export.settings.prores_profile, "lt");
     // delete the user preset through the manager
     d.click("export.preset.more");
@@ -427,7 +427,7 @@ fn export_mode_file_name_can_be_emptied_and_retyped() {
 /// 32-bit integer.
 #[test]
 fn sample_size_lists_every_size_and_greys_out_what_the_format_cannot_store() {
-    use filmcraft_engine::export::{AudioCodec, ExportSettings, Format, SampleFormat};
+    use litecraft_engine::export::{AudioCodec, ExportSettings, Format, SampleFormat};
     let mut d = Driver::new("sample-size");
     d.ok("ui.set", json!({"mode": "export"}));
     d.frames(4);
@@ -492,7 +492,7 @@ fn sample_size_lists_every_size_and_greys_out_what_the_format_cannot_store() {
 
 #[test]
 fn export_preview_plays_steps_and_scrubs_without_changing_settings() {
-    use filmcraft_ui_egui::dock::PanelKind;
+    use litecraft_ui_egui::dock::PanelKind;
     let mut d = Driver::new("preview");
     // Entering Export picks the Range from the sequence marks (#2749); choose Custom afterwards.
     d.ok("ui.set", json!({"mode":"export"}));
@@ -505,9 +505,9 @@ fn export_preview_plays_steps_and_scrubs_without_changing_settings() {
     let dirty = d.app().session.is_dirty();
     d.click("export.preview.first");
     let rate = d.app().session.sequence_rate();
-    assert_eq!(d.app().session.playhead(), rate.snap(filmcraft_engine::time::Tick::from_seconds_f64(2.0)));
+    assert_eq!(d.app().session.playhead(), rate.snap(litecraft_engine::time::Tick::from_seconds_f64(2.0)));
     d.click("export.preview.stepForward");
-    assert_eq!(rate.frame_at(d.app().session.playhead()), rate.frame_at(filmcraft_engine::time::Tick::from_seconds_f64(2.0)) + 1);
+    assert_eq!(rate.frame_at(d.app().session.playhead()), rate.frame_at(litecraft_engine::time::Tick::from_seconds_f64(2.0)) + 1);
     d.click("export.preview.stepBack");
     d.click("export.preview");
     d.app().ui.focused = PanelKind::Source;
@@ -526,13 +526,13 @@ fn export_preview_plays_steps_and_scrubs_without_changing_settings() {
     assert!(d.app().session.playhead().seconds() < 4.0);
     assert!(!d.app().playback.playing);
     d.click("export.preview.last");
-    assert_eq!(rate.frame_at(d.app().session.playhead()), rate.frame_at(filmcraft_engine::time::Tick::from_seconds_f64(4.0) - filmcraft_engine::time::Tick(1)));
+    assert_eq!(rate.frame_at(d.app().session.playhead()), rate.frame_at(litecraft_engine::time::Tick::from_seconds_f64(4.0) - litecraft_engine::time::Tick(1)));
     assert_eq!(serde_json::to_value(&d.app().ui.export.settings).unwrap(), settings);
     assert_eq!(serde_json::to_value(&d.app().session.project).unwrap(), project);
     assert_eq!(d.app().session.is_dirty(), dirty);
     d.snapshot("export-preview-controls");
     // Audio-only exports keep navigation and audition available without requesting picture.
-    d.app().ui.export.settings.format = filmcraft_engine::export::Format::Wav;
+    d.app().ui.export.settings.format = litecraft_engine::export::Format::Wav;
     d.frames(3);
     d.click("export.preview.first");
     assert!(d.has("export.preview.scrub"));
@@ -555,11 +555,11 @@ fn export_preview_range_change_stops_at_the_new_start() {
     d.frames(3);
     assert!(!d.app().playback.playing);
     let rate = d.app().session.sequence_rate();
-    assert_eq!(d.app().session.playhead(), rate.snap(filmcraft_engine::time::Tick::from_seconds_f64(8.0)));
+    assert_eq!(d.app().session.playhead(), rate.snap(litecraft_engine::time::Tick::from_seconds_f64(8.0)));
     assert_eq!(serde_json::to_value(&d.app().session.project).unwrap(), project);
     assert_eq!(d.app().session.undo_mark(), undo);
     assert_eq!(d.app().session.is_dirty(), dirty);
-    let first = rate.frame_at(filmcraft_engine::time::Tick::from_seconds_f64(8.0));
+    let first = rate.frame_at(litecraft_engine::time::Tick::from_seconds_f64(8.0));
     assert!(d.app().texture_key("export-preview").is_none_or(|key| key.frame >= first));
     d.wait_until("new range preview picture", |d| d.app().texture_key("export-preview").is_some_and(|key| key.frame == first));
     d.snapshot("export-preview-range-change");
@@ -567,7 +567,7 @@ fn export_preview_range_change_stops_at_the_new_start() {
 
 #[test]
 fn frame_rate_offers_the_high_rates_a_sequence_can_have() {
-    use filmcraft_time::FrameRate;
+    use litecraft_time::FrameRate;
     let mut d = Driver::new("frame-rate");
     d.ok("ui.set", json!({"mode": "export"}));
     d.frames(4);
@@ -596,9 +596,9 @@ fn export_button_locks_and_cancels_during_active_export() {
     let loc = d.dir.to_string_lossy().to_string();
     d.ok("ui.set", json!({"export": {"preset": "Waveform Audio 48 kHz 24-bit", "location": loc, "fileName": "lock_test", "range": "custom", "customStart": 0.0, "customEnd": 20.0}}));
     d.frames(2);
-    let prog = std::sync::Arc::new(filmcraft_export::Progress::default());
+    let prog = std::sync::Arc::new(litecraft_export::Progress::default());
     let res = std::sync::Arc::new(std::sync::Mutex::new(None));
-    let job = filmcraft_engine::Job { id: 999, label: "Export lock_test.wav".into(), progress: prog.clone(), result: res.clone() };
+    let job = litecraft_engine::Job { id: 999, label: "Export lock_test.wav".into(), progress: prog.clone(), result: res.clone() };
     d.app().session.jobs.push(job);
     d.frames(2);
 

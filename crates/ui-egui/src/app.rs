@@ -16,7 +16,7 @@ mod prefs;
 mod textures;
 mod window;
 
-impl FilmcraftApp {
+impl LitecraftApp {
     /// Build the app around one shared `FrameServer`, falling back to the default language on an unparsable preference, loading workspaces from the prefs
     /// directory and seeding IME epoch/sequence identity.
     pub fn new(session: Session) -> Self {
@@ -214,7 +214,7 @@ impl FilmcraftApp {
     }
 }
 
-impl FilmcraftApp {
+impl LitecraftApp {
     /// Install the theme once, then keep fonts ready; a saved language without its system face
     /// falls back to English as before.
     fn logic_theme(&mut self, ctx: &egui::Context) {
@@ -298,7 +298,7 @@ impl FilmcraftApp {
     fn logic_session_events(&mut self) {
         for ev in self.session.drain_events() {
             match ev {
-                filmcraft_engine::Event::OpenSequence(_) => {
+                litecraft_engine::Event::OpenSequence(_) => {
                     // A sequence switch (including opening/reverting/recovering a project, which
                     // emits this event for the newly active sequence) is a new IME owner context.
                     self.restart_ime_target();
@@ -307,9 +307,9 @@ impl FilmcraftApp {
                     self.ui.dock.restore_timeline();
                     let _ = self.apply_dock(craft_behavior::dock::Action::activate(PanelKind::Timeline));
                 }
-                filmcraft_engine::Event::OpenSource(_) | filmcraft_engine::Event::CueSource(_) => {
+                litecraft_engine::Event::OpenSource(_) | litecraft_engine::Event::CueSource(_) => {
                     panels::script::close_example(self);
-                    let cue = matches!(ev, filmcraft_engine::Event::CueSource(_));
+                    let cue = matches!(ev, litecraft_engine::Event::CueSource(_));
                     let focused = self.ui.focused;
                     // a closed Source panel reopens, and another panel's maximize would hide it
                     if !cue && self.ui.keys.maximized.is_some_and(|p| p != PanelKind::Source) {
@@ -321,9 +321,9 @@ impl FilmcraftApp {
                         self.ui.focused = focused;
                     }
                 }
-                filmcraft_engine::Event::RevealInProject(item) => self.reveal_in_project(item),
-                filmcraft_engine::Event::Toast { message, .. } => self.status(message),
-                filmcraft_engine::Event::ProjectChanged { .. } => {}
+                litecraft_engine::Event::RevealInProject(item) => self.reveal_in_project(item),
+                litecraft_engine::Event::Toast { message, .. } => self.status(message),
+                litecraft_engine::Event::ProjectChanged { .. } => {}
             }
         }
     }
@@ -468,7 +468,7 @@ impl FilmcraftApp {
     }
 }
 
-impl eframe::App for FilmcraftApp {
+impl eframe::App for LitecraftApp {
     /// Snapshot this callback's fresh surface geometry, optionally drop the window system's
     /// input (`--control-input-only`), synthesize agent input, and offer at most one queued synthetic step. A step already preserved by
     /// hidden logic callbacks is not appended twice; a real UI pass clears it.
@@ -580,9 +580,9 @@ impl eframe::App for FilmcraftApp {
 #[cfg(test)]
 mod lifecycle_synthetic_tests {
     use egui::{Event, Modifiers, PointerButton, pos2};
-    use filmcraft_engine::Session;
+    use litecraft_engine::Session;
 
-    use super::FilmcraftApp;
+    use super::LitecraftApp;
 
     /// Extract the pointer-moved positions from a raw event batch, for synthetic-input tests.
     fn pointer_events(events: &[Event]) -> Vec<egui::Pos2> {
@@ -602,7 +602,7 @@ mod lifecycle_synthetic_tests {
     fn one_synthetic_step_survives_hidden_logic_callbacks() {
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
-        let mut app = FilmcraftApp::new(Session::default());
+        let mut app = LitecraftApp::new(Session::default());
         app.synthetic = vec![
             Event::PointerMoved(pos2(10.0, 10.0)),
             Event::PointerMoved(pos2(20.0, 20.0)),
@@ -639,7 +639,7 @@ mod lifecycle_synthetic_tests {
     fn hidden_callbacks_do_not_duplicate_a_step_preserved_in_raw_input() {
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
-        let mut app = FilmcraftApp::new(Session::default());
+        let mut app = LitecraftApp::new(Session::default());
         app.synthetic =
             vec![Event::Text("once".into()), Event::Key { key: egui::Key::F35, physical_key: None, pressed: false, repeat: false, modifiers: Modifiers::NONE }];
         let mut first = egui::RawInput::default();

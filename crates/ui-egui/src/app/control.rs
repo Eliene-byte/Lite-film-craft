@@ -1,7 +1,7 @@
-use super::{ControlRequest, FilmcraftApp, capture, json};
+use super::{ControlRequest, LitecraftApp, capture, json};
 use crate::control;
 
-impl FilmcraftApp {
+impl LitecraftApp {
     // ---------------------------------------------------------------- control channel
 
     /// Make the UI pass run for a control request without stealing the user's keyboard focus.

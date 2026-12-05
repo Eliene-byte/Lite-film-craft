@@ -1,10 +1,14 @@
-FilmCraft
-Copyright (c) 2026 ArtCraft Team and the FilmCraft contributors.
+LiteCraft
+Copyright (c) 2026 the LiteCraft contributors.
 Licensed under the MIT License or the Apache License, Version 2.0, at your option
 (LICENSE-MIT, LICENSE-APACHE).
 
-The ArtCraft name, wordmark and logos in docs/brand/ are trademarks of the ArtCraft Team. They are
-not open source and are not covered by the license above; their terms are in
+LiteCraft is a fork of FilmCraft (https://github.com/storytold/filmcraft), Copyright (c) 2026
+ArtCraft Team and the FilmCraft contributors, also MIT OR Apache-2.0. The ArtCraft brand assets
+are not part of this fork: its icons, wordmarks and application identity are LiteCraft's own.
+
+The LiteCraft name, wordmark and mark in docs/brand/ are trademarks of the LiteCraft project. They
+are not open source and are not covered by the license above; their terms are in
 docs/brand/LICENSE-brand.txt.
 
 Third-party material

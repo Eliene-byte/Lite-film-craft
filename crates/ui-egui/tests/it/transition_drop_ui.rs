@@ -2,16 +2,16 @@
 //! edit until release, one undo step.
 use egui::{Event, Modifiers, PointerButton, Pos2, pos2, vec2};
 use egui_kittest::Harness;
-use filmcraft_engine::commands::preview_transition;
-use filmcraft_project::TrackKind;
-use filmcraft_time::Tick;
-use filmcraft_ui_egui::FilmcraftApp;
+use litecraft_engine::commands::preview_transition;
+use litecraft_project::TrackKind;
+use litecraft_time::Tick;
+use litecraft_ui_egui::LitecraftApp;
 use serde_json::json;
 
 use super::timeline_transition_move_ui::{rect, step, zoomed};
 use crate::support::demo_session;
 
-fn pointer(h: &mut Harness<'static, FilmcraftApp>, pos: Pos2, pressed: Option<bool>) {
+fn pointer(h: &mut Harness<'static, LitecraftApp>, pos: Pos2, pressed: Option<bool>) {
     h.input_mut().events.push(Event::PointerMoved(pos));
     if pressed == Some(true) {
         step(h);
@@ -22,7 +22,7 @@ fn pointer(h: &mut Harness<'static, FilmcraftApp>, pos: Pos2, pressed: Option<bo
     step(h);
 }
 
-fn harness(effect: &str) -> Harness<'static, FilmcraftApp> {
+fn harness(effect: &str) -> Harness<'static, LitecraftApp> {
     let mut s = demo_session();
     s.execute("file.newSequence", json!({"name":"Transition drops","fps":24})).unwrap();
     let rate = s.sequence_rate();
@@ -30,7 +30,7 @@ fn harness(effect: &str) -> Harness<'static, FilmcraftApp> {
     for (at, frames) in [(0, 48), (48, 48)] {
         s.execute("timeline.place", json!({"item":5,"time":rate.tick_of(at).0,"duration":rate.tick_of(frames).0})).unwrap();
     }
-    let mut app = FilmcraftApp::new(s);
+    let mut app = LitecraftApp::new(s);
     app.set_workspace("Effects");
     app.ui.effects_search = effect.to_string();
     zoomed(app)
@@ -89,7 +89,7 @@ fn transition_drag_snaps_to_start_center_and_end_at_cut_and_commits_that_span() 
             };
             assert_eq!(planned.start, expected_start, "{align}");
             expected.push((align, planned, to));
-            if let Some(dir) = std::env::var_os("FILMCRAFT_UI_SNAPSHOT_DIR") {
+            if let Some(dir) = std::env::var_os("LITECRAFT_UI_SNAPSHOT_DIR") {
                 let dir = std::path::PathBuf::from(dir);
                 std::fs::create_dir_all(&dir).unwrap();
                 h.render().unwrap().save(dir.join(format!("transition-{effect}-{align}.png"))).unwrap();

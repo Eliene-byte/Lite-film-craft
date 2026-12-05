@@ -14,9 +14,9 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use craft_media::ogg::{Codec, OggFile, OpusTiming};
-use filmcraft_frame::{AudioBuffer, VideoFrame};
-use filmcraft_media::{AudioStreamInfo, FrameRequest, MediaError, MediaInfo, MediaKind, MediaSource, SharedSource};
-use filmcraft_time::Tick;
+use litecraft_frame::{AudioBuffer, VideoFrame};
+use litecraft_media::{AudioStreamInfo, FrameRequest, MediaError, MediaInfo, MediaKind, MediaSource, SharedSource};
+use litecraft_time::Tick;
 
 use crate::CodecError;
 use crate::audio::{OPUS_PRE_ROLL, OPUS_RATE, PacketDecoder, check_decoded_budget, read_resampled};
@@ -55,10 +55,10 @@ pub struct OggSource {
 
 impl OggSource {
     pub fn open(name: &str, bytes: Arc<[u8]>) -> crate::Result<Self> {
-        Self::open_reader(name, Arc::new(filmcraft_media::reader::MemReader(bytes)))
+        Self::open_reader(name, Arc::new(litecraft_media::reader::MemReader(bytes)))
     }
 
-    pub fn open_reader(name: &str, reader: filmcraft_media::SharedReader) -> crate::Result<Self> {
+    pub fn open_reader(name: &str, reader: litecraft_media::SharedReader) -> crate::Result<Self> {
         let bytes = crate::Src(reader);
         let file = craft_media::ogg::open(&bytes).map_err(|e| CodecError::Container(e.to_string()))?;
         for w in &file.warnings {
@@ -213,13 +213,13 @@ impl MediaSource for OggSource {
         }
         let ch = head.channels.max(1);
         // Bound the request before the Opus frame count is derived from it (a rate of 1 Hz at most scales it by 48000).
-        filmcraft_media::validate_audio_buffer_shape(ch, frames)?;
+        litecraft_media::validate_audio_buffer_shape(ch, frames)?;
         let ratio = OPUS_RATE as f64 / sample_rate as f64;
         let exact = sample_rate == OPUS_RATE;
         let s0 = if exact { start } else { (start as f64 * ratio).floor() as i64 };
         let need = if exact { frames as i64 } else { (frames as f64 * ratio).ceil() as i64 + 2 };
         // OpusHead may declare up to 255 channels; the shared limit also bounds both buffers
-        filmcraft_media::validate_audio_buffer_shape(ch, need.max(0) as usize)?;
+        litecraft_media::validate_audio_buffer_shape(ch, need.max(0) as usize)?;
         let mut src: Vec<Vec<f32>> = vec![vec![0.0; need.max(0) as usize]; ch];
         let mut st = state.lock().unwrap_or_else(|e| e.into_inner());
         let n = timing.starts.len();
@@ -252,7 +252,7 @@ impl MediaSource for OggSource {
             out.channels = src;
             return Ok(out);
         }
-        filmcraft_media::resample_window_into(&src, s0, OPUS_RATE, start, sample_rate, &mut out.channels);
+        litecraft_media::resample_window_into(&src, s0, OPUS_RATE, start, sample_rate, &mut out.channels);
         Ok(out)
     }
 }
@@ -269,8 +269,8 @@ pub fn opener(name: &str, bytes: Arc<[u8]>) -> Option<Result<SharedSource, Media
     Some(OggSource::open(name, bytes).map(|s| Arc::new(s) as SharedSource).map_err(Into::into))
 }
 
-/// [`filmcraft_media::ReaderOpener`] for Ogg Opus / Vorbis.
-pub fn reader_opener(name: &str, head: &[u8], reader: &filmcraft_media::SharedReader) -> Option<Result<SharedSource, MediaError>> {
+/// [`litecraft_media::ReaderOpener`] for Ogg Opus / Vorbis.
+pub fn reader_opener(name: &str, head: &[u8], reader: &litecraft_media::SharedReader) -> Option<Result<SharedSource, MediaError>> {
     if !handles(&head[..head.len().min(4096)]) {
         return None;
     }
@@ -321,7 +321,7 @@ mod cut_tests {
         let mut f = Vec::new();
         page(&mut f, 0x02, 0, 0, &[&head]);
         page(&mut f, 0, 0, 1, &[b"OpusTags\0\0\0\0\0\0\0\0"]);
-        let noise = filmcraft_testkit::cuts::noise(packets * 120, 6);
+        let noise = litecraft_testkit::cuts::noise(packets * 120, 6);
         let pkts: Vec<Vec<u8>> = noise
             .chunks(120)
             .map(|c| {
@@ -343,6 +343,6 @@ mod cut_tests {
     #[test]
     fn resampled_opus_does_not_depend_on_the_read_cuts() {
         let src = OggSource::open("cuts.opus", opus_file(30).into()).unwrap();
-        filmcraft_testkit::cuts::assert_cut_independent("Opus 48 kHz at 47 kHz", 1_000, 20_000, |s, n| src.audio(s, n, 47_000).unwrap().channels);
+        litecraft_testkit::cuts::assert_cut_independent("Opus 48 kHz at 47 kHz", 1_000, 20_000, |s, n| src.audio(s, n, 47_000).unwrap().channels);
     }
 }

@@ -2,10 +2,10 @@
 //! of the audio linked to it as well, as in Premiere, and the Volume line on audio clips in the
 //! timeline can be dragged and keyframed.
 //!
-//! With `FILMCRAFT_UI_SHOTS=<dir>` the tests also render the UI with wgpu and write PNGs there.
+//! With `LITECRAFT_UI_SHOTS=<dir>` the tests also render the UI with wgpu and write PNGs there.
 
 use crate::support::{Drive, Launch, builder, demo_session, driver, save_shot, with_shots};
-use filmcraft_project::{ClipId, TrackItem};
+use litecraft_project::{ClipId, TrackItem};
 use serde_json::json;
 
 driver!(Driver);

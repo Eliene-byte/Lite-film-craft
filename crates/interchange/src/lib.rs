@@ -1,4 +1,4 @@
-//! Timeline interchange for FilmCraft: import and export of
+//! Timeline interchange for LiteCraft: import and export of
 //!
 //! - **CMX 3600 EDL** (`.edl`) with the common comment extensions (`* FROM CLIP NAME:`,
 //!   `* SOURCE FILE:`, `* LOC:`), `M2` speed lines, dissolves, wipes, key events, audio channels and
@@ -17,7 +17,7 @@
 //! (unmapped effects, speed ramps, …). Exporters take a sequence of a project and never fail on
 //! unsupported features either; they record them in the report instead.
 //!
-//! All time math is exact on [`filmcraft_time::Tick`]s: document frame counts, SMPTE timecode and
+//! All time math is exact on [`litecraft_time::Tick`]s: document frame counts, SMPTE timecode and
 //! rational seconds (`1001/24000s`) map onto ticks without rounding for every broadcast rate.
 //!
 //! This crate is L2: it does no file I/O. Media references are strings (absolute paths, or paths
@@ -49,8 +49,8 @@ mod xml;
 
 use std::collections::{BTreeMap, HashMap};
 
-use filmcraft_project::{Bin, BinEntry, BinId, ClipId, EffectInstance, ItemId, ItemKind, MarkerId, ParamValue, Project, Sequence, TrackId, TransitionId};
-use filmcraft_time::{FrameRate, Tick};
+use litecraft_project::{Bin, BinEntry, BinId, ClipId, EffectInstance, ItemId, ItemKind, MarkerId, ParamValue, Project, Sequence, TrackId, TransitionId};
+use litecraft_time::{FrameRate, Tick};
 use serde::{Deserialize, Serialize};
 
 pub use common::{file_url_to_path, path_to_file_url, resolve_path};
@@ -59,11 +59,11 @@ pub use comp::ExtractedMedia;
 /// Warn once when an export cannot carry exact marker metadata, including nested/source markers.
 fn warn_marker_metadata_loss(project: &Project, sequence: ItemId, report: &mut Report) {
     if !project.custom_colors.is_empty() {
-        report.warn("This format does not preserve the saved custom-color palette or its swatch names. Use a FilmCraft project or OTIO to retain the palette.");
+        report.warn("This format does not preserve the saved custom-color palette or its swatch names. Use a LiteCraft project or OTIO to retain the palette.");
     }
     let mut pending = std::collections::BTreeSet::from([sequence]);
     let mut seen = std::collections::BTreeSet::new();
-    let extra = |m: &filmcraft_project::Marker| m.custom_color.is_some() || !m.author.is_empty() || !m.url.is_empty();
+    let extra = |m: &litecraft_project::Marker| m.custom_color.is_some() || !m.author.is_empty() || !m.url.is_empty();
     while let Some(id) = pending.pop_first() {
         if !seen.insert(id) {
             continue;
@@ -91,7 +91,7 @@ fn warn_marker_metadata_loss(project: &Project, sequence: ItemId, report: &mut R
                 _ => false,
             };
         if has_extra {
-            report.warn("This format does not preserve marker authors or exact custom colors (including clip labels), or marker URLs. Use a FilmCraft project or OTIO for those properties.");
+            report.warn("This format does not preserve marker authors or exact custom colors (including clip labels), or marker URLs. Use a LiteCraft project or OTIO for those properties.");
             return;
         }
     }
@@ -550,7 +550,7 @@ pub fn merge_into(target: &mut Project, fragment: Imported, bin: Option<BinId>) 
     for (old, mut it) in frag.items {
         it.id = ids.item(target, old);
         it.created = it.id.0;
-        if let Some(stack) = it.metadata.get_mut(filmcraft_project::FREEFORM_STACK)
+        if let Some(stack) = it.metadata.get_mut(litecraft_project::FREEFORM_STACK)
             && let Ok(old) = stack.parse()
         {
             *stack = ids.item(target, ItemId(old)).0.to_string();

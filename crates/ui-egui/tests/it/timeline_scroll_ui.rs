@@ -5,7 +5,7 @@
 
 use crate::support::{Drive, builder, demo_session, driver, f32x4, launch, start};
 use egui::CursorIcon;
-use filmcraft_ui_egui::panels::timeline::{max_scroll, timeline_extent};
+use litecraft_ui_egui::panels::timeline::{max_scroll, timeline_extent};
 use serde_json::{Value, json};
 
 driver! {

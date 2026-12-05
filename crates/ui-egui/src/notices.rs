@@ -7,7 +7,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use crate::{FilmcraftApp, i18n};
+use crate::{LitecraftApp, i18n};
 
 /// What to show. The lines are messages the host composed (Nightly-only, so not translated).
 #[derive(Clone, Debug)]
@@ -26,7 +26,7 @@ impl Notice {
     }
 }
 
-pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn show(app: &mut LitecraftApp, ctx: &egui::Context) {
     let Some(mut notice) = app.notice.take() else { return };
     if notice.closed {
         app.notice = Some(notice);

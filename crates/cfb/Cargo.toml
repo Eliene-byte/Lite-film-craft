@@ -1,5 +1,5 @@
 [package]
-name = "filmcraft-cfb"
+name = "litecraft-cfb"
 description = "Compatibility facade for the shared craft-cfb reader and writer used by AAF"
 version.workspace = true
 edition.workspace = true

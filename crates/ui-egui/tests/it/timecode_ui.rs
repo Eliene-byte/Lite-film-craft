@@ -4,7 +4,7 @@
 
 use super::hot_number_ui::Driver;
 use crate::support::{Drive, builder, demo_session, launch, start};
-use filmcraft_time::{FrameRate, parse_timecode};
+use litecraft_time::{FrameRate, parse_timecode};
 use serde_json::json;
 
 impl Driver {
@@ -40,7 +40,7 @@ impl Driver {
         s.sequence_rate().frame_at(s.playhead())
     }
     fn source_rate(&self) -> FrameRate {
-        filmcraft_engine::clip_ops::source_view(&self.harness.state().session, filmcraft_project::ItemId(5)).unwrap().rate
+        litecraft_engine::clip_ops::source_view(&self.harness.state().session, litecraft_project::ItemId(5)).unwrap().rate
     }
     fn source_frame(&self) -> i64 {
         self.source_rate().frame_at(self.harness.state().session.state.source_playhead)

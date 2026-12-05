@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validate the staged Arch launcher without building or opening FilmCraft.
+# Validate the staged Arch launcher without building or opening LiteCraft.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -7,16 +7,16 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 stage="$work/source"
 dst="$work/dist"
-base=filmcraft-0.0.1-nightly.1-linux-x86_64
+base=litecraft-0.0.1-nightly.1-linux-x86_64
 mkdir -p "$stage/bin" "$dst" "$work/extract"
 
 # A local argv recorder stands in for the compiled binaries. It never opens a UI.
-cat >"$stage/bin/filmcraft" <<'RECORDER'
+cat >"$stage/bin/litecraft" <<'RECORDER'
 #!/bin/sh
 printf '<%s>\n' "$@"
 RECORDER
-chmod 755 "$stage/bin/filmcraft"
-cp "$stage/bin/filmcraft" "$stage/bin/filmcraft-cli"
+chmod 755 "$stage/bin/litecraft"
+cp "$stage/bin/litecraft" "$stage/bin/litecraft-cli"
 
 bash "$HERE/nightly-arch-tar.sh" "$stage" "$work/stage" "$dst" "$base"
 tar -xzf "$dst/$base.tar.gz" -C "$work/extract"
@@ -25,16 +25,16 @@ bin="$work/extract/$base/bin"
 mkdir -p "$work/installed"
 cp -R "$bin" "$work/installed/bin"
 bin="$work/installed/bin"
-mv "$bin/filmcraft" "$bin/filmcraft-nightly"
-mv "$bin/filmcraft-cli" "$bin/filmcraft-nightly-cli"
+mv "$bin/litecraft" "$bin/litecraft-nightly"
+mv "$bin/litecraft-cli" "$bin/litecraft-nightly-cli"
 
-[[ ! -e "$stage/bin/.filmcraft-nightly" ]]
-cmp "$stage/bin/filmcraft" "$bin/.filmcraft-nightly/filmcraft"
-cmp "$stage/bin/filmcraft-cli" "$bin/filmcraft-nightly-cli"
+[[ ! -e "$stage/bin/.litecraft-nightly" ]]
+cmp "$stage/bin/litecraft" "$bin/.litecraft-nightly/litecraft"
+cmp "$stage/bin/litecraft-cli" "$bin/litecraft-nightly-cli"
 expect() {
   expected="$1"
   shift
-  actual=$(PATH="$bin:$PATH" filmcraft-nightly "$@")
+  actual=$(PATH="$bin:$PATH" litecraft-nightly "$@")
   if [[ "$actual" != "$expected" ]]; then
     printf 'expected:\n%s\nactual:\n%s\n' "$expected" "$actual" >&2
     exit 1
@@ -42,7 +42,7 @@ expect() {
 }
 # A launch starts the GUI with the Launcher's private profile, as the deb, rpm, AppImage, Flatpak
 # and tarball launchers do; a version query and an existing protocol pass through untouched.
-profile="${XDG_DATA_HOME:-${HOME:-}/.local/share}/filmcraft-nightly/profile"
+profile="${XDG_DATA_HOME:-${HOME:-}/.local/share}/litecraft-nightly/profile"
 expect "$(printf '<%s>\n' --launch-profile nightly-v1 --profile-root "$profile" -- 'clip with spaces.fcproj' '--other-name.fcproj')" \
   'clip with spaces.fcproj' '--other-name.fcproj'
 expect "$(printf '<%s>\n' --launch-profile nightly-v1 --profile-root "$profile" -- 'clip with spaces.fcproj')" \

@@ -6,9 +6,9 @@ use crate::support::demo_session;
 use egui::{Event, Id, Key, Modifiers, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use filmcraft_ui_egui::{FilmcraftApp, dock::PanelKind, state::Tool};
+use litecraft_ui_egui::{LitecraftApp, dock::PanelKind, state::Tool};
 
-fn key(h: &mut Harness<'_, FilmcraftApp>, key: Key, modifiers: Modifiers) {
+fn key(h: &mut Harness<'_, LitecraftApp>, key: Key, modifiers: Modifiers) {
     for pressed in [true, false] {
         h.event(Event::Key { key, physical_key: None, pressed, repeat: false, modifiers });
         h.step();
@@ -22,9 +22,9 @@ fn tab_traversal_and_space_select_only_the_focused_tool_with_visible_focus() {
     let session = demo_session();
     let project = session.project.clone();
     let playheads = session.state.playheads.clone();
-    let app = FilmcraftApp::new(session);
+    let app = LitecraftApp::new(session);
     let mut h = Harness::builder().with_size(vec2(1200.0, 800.0)).build_eframe(move |cc| {
-        filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
+        litecraft_ui_egui::framework::install_headless(&cc.egui_ctx);
         app
     });
     h.run_steps(4);

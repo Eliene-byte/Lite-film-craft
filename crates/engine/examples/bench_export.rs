@@ -2,12 +2,12 @@
 //! `file.exportMedia` command the app runs, on the CPU (no GPU renderer, no hardware encoder).
 //!
 //! ```text
-//! cargo run --release -p filmcraft-engine --example bench_export -- [--runs N] [--secs S] [--format h264] [--keep out.mp4] [--source file.mp4]
+//! cargo run --release -p litecraft-engine --example bench_export -- [--runs N] [--secs S] [--format h264] [--keep out.mp4] [--source file.mp4]
 //! ```
 //!
 //! The source is made once in `target/fixtures/export-bench/` unless `--source` names a file:
 //! with ffmpeg when it is installed (the clip the documented numbers use), otherwise a procedural
-//! demo scene with audio written by FilmCraft's own H.264 and AAC encoders. Prints each run, the median and minimum, and the stage times of the
+//! demo scene with audio written by LiteCraft's own H.264 and AAC encoders. Prints each run, the median and minimum, and the stage times of the
 //! last run.
 
 use std::path::{Path, PathBuf};
@@ -15,12 +15,12 @@ use std::process::Command;
 use std::sync::Arc;
 use std::time::Instant;
 
-use filmcraft_engine::Session;
-use filmcraft_export::{ExportSettings, Format};
-use filmcraft_media::generators::GeneratorSource;
-use filmcraft_media::{DemoScene, Generator, MediaSource, SharedSource};
-use filmcraft_project::{ItemId, ItemKind, Label, MediaClip, MediaRef, Project, SequenceSettings, TrackKind};
-use filmcraft_time::{FrameRate, Tick, TimeRange};
+use litecraft_engine::Session;
+use litecraft_export::{ExportSettings, Format};
+use litecraft_media::generators::GeneratorSource;
+use litecraft_media::{DemoScene, Generator, MediaSource, SharedSource};
+use litecraft_project::{ItemId, ItemKind, Label, MediaClip, MediaRef, Project, SequenceSettings, TrackKind};
+use litecraft_time::{FrameRate, Tick, TimeRange};
 use serde_json::{Value, json};
 
 fn arg(args: &[String], name: &str) -> Option<String> {
@@ -28,7 +28,7 @@ fn arg(args: &[String], name: &str) -> Option<String> {
 }
 
 /// The source clip: `secs` seconds of a procedural demo scene with its audio at 1080p23.976,
-/// written once as H.264 + AAC by FilmCraft's own encoders (no ffmpeg needed).
+/// written once as H.264 + AAC by LiteCraft's own encoders (no ffmpeg needed).
 fn generated_fixture(secs: u32) -> Option<PathBuf> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/fixtures/export-bench");
     let path = dir.join(format!("citynight1080_{secs}s.mp4"));
@@ -58,7 +58,7 @@ fn generated_fixture(secs: u32) -> Option<PathBuf> {
     let range = TimeRange::new(Tick::ZERO, dur);
     let mut v = p.make_track_item(item, TrackKind::Video, Tick::ZERO, range, rate)?;
     for e in &mut v.effects {
-        filmcraft_project::resolve_auto_points(e, (w, h), (w, h));
+        litecraft_project::resolve_auto_points(e, (w, h), (w, h));
     }
     let a = p.make_track_item(item, TrackKind::Audio, Tick::ZERO, range, rate)?;
     let q = p.sequence_mut(seq)?;
@@ -68,7 +68,7 @@ fn generated_fixture(secs: u32) -> Option<PathBuf> {
     let shared: SharedSource = Arc::new(src);
     let provider = move |id: ItemId| (id == item).then(|| shared.clone());
     eprintln!("generating {}", path.display());
-    filmcraft_export::export(&Arc::new(p), seq, &settings, &provider, &Default::default()).ok()?;
+    litecraft_export::export(&Arc::new(p), seq, &settings, &provider, &Default::default()).ok()?;
     std::fs::rename(&tmp, &path).ok()?;
     Some(path)
 }
@@ -84,7 +84,7 @@ fn ffmpeg_fixture(secs: u32) -> Option<PathBuf> {
     std::fs::create_dir_all(&dir).ok()?;
     let tmp = dir.join(format!(".tmp{}.mp4", std::process::id()));
     let src = format!("testsrc2=s=1920x1080:r=24000/1001:d={secs},noise=alls=6:allf=t");
-    let ok = Command::new(std::env::var_os("FILMCRAFT_FFMPEG").unwrap_or_else(|| "ffmpeg".into()))
+    let ok = Command::new(std::env::var_os("LITECRAFT_FFMPEG").unwrap_or_else(|| "ffmpeg".into()))
         .args(["-v", "error", "-y", "-f", "lavfi", "-i", &src, "-f", "lavfi", "-i", &format!("sine=f=440:d={secs}")])
         .args(["-c:a", "aac", "-shortest", "-c:v", "libx264", "-preset", "fast", "-crf", "20", "-pix_fmt", "yuv420p"])
         .arg(&tmp)
@@ -113,7 +113,7 @@ fn session(src: &Path) -> Session {
         let range = TimeRange::new(Tick::ZERO, d);
         let mut vi = p.make_track_item(item, TrackKind::Video, Tick::ZERO, range, rate).expect("video item");
         for e in &mut vi.effects {
-            filmcraft_project::resolve_auto_points(e, (v.width, v.height), (v.width, v.height));
+            litecraft_project::resolve_auto_points(e, (v.width, v.height), (v.width, v.height));
         }
         let ai = p.make_track_item(item, TrackKind::Audio, Tick::ZERO, range, rate).expect("audio item");
         let q = p.sequence_mut(seq).expect("sequence");
@@ -139,7 +139,7 @@ fn main() {
     let keep = arg(&args, "--keep").map(PathBuf::from);
     // A fresh private folder, never a predictable name another user could have prepared.
     let mut b = tempfile::Builder::new();
-    b.prefix("filmcraft-bench-export-");
+    b.prefix("litecraft-bench-export-");
     // owner-only (tempfile creates with 0777 before the umask), so another local user cannot plant a symlink for the output
     #[cfg(unix)]
     b.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o700));
@@ -149,7 +149,7 @@ fn main() {
     let mut times = Vec::new();
     let mut stages = Vec::new();
     for i in 0..runs {
-        let s0 = filmcraft_export::stage_times();
+        let s0 = litecraft_export::stage_times();
         let t0 = Instant::now();
         let r = s.execute(
             "file.exportMedia",
@@ -165,7 +165,7 @@ fn main() {
         let bytes = std::fs::metadata(&out).map(|m| m.len()).unwrap_or(0);
         eprintln!("run {i}: {dt:.3} s, {bytes} bytes");
         times.push(dt);
-        stages = filmcraft_export::stage_times().iter().zip(&s0).map(|((st, b), (_, a))| (st.name(), (b - a) as f64 / 1e9)).collect();
+        stages = litecraft_export::stage_times().iter().zip(&s0).map(|((st, b), (_, a))| (st.name(), (b - a) as f64 / 1e9)).collect();
     }
     let mut sorted = times.clone();
     sorted.sort_by(f64::total_cmp);

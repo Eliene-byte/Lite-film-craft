@@ -1,12 +1,12 @@
 //! OS media integration (layer L5): hardware video decoding and encoding through the operating
 //! system's codecs.
 //!
-//! [`register`] puts the platform's hardware decoder factory in front of FilmCraft's own decoders
-//! (`filmcraft_codecs::register_video_decoder`). Today that is VideoToolbox on macOS for H.264
+//! [`register`] puts the platform's hardware decoder factory in front of LiteCraft's own decoders
+//! (`litecraft_codecs::register_video_decoder`). Today that is VideoToolbox on macOS for H.264
 //! (`avcC`) and HEVC (`hvcC`) streams, 8- and 10-bit, 4:2:0 and 4:2:2; Media Foundation / DXVA on
 //! Windows; NVDEC ([`nvdec`], NVIDIA's driver) and VA-API ([`vaapi`]) on Linux for H.264 and HEVC; on other systems (and on
 //! Linux with neither) registration does nothing and reports [`Availability::Unavailable`]. It also registers a
-//! hardware H.264 encoder factory (`filmcraft_export::register_encoder`) that only acts when an
+//! hardware H.264 encoder factory (`litecraft_export::register_encoder`) that only acts when an
 //! export asks for it (`ExportSettings::hardware_encoding` = `Auto`), see [`hardware_encode`]; on
 //! macOS and on Windows (NVENC, [`nvenc`]) it also makes the H.265 export format available, and on Windows
 //! (Main 10) lets HDR sequences export as HDR H.265.
@@ -14,7 +14,7 @@
 //! Hardware decoding never makes a file undecodable:
 //!
 //! - the factory declines (falls through to the software decoder) when Settings ▸ Playback ▸
-//!   Hardware decoding is Off (`filmcraft_codecs::hw::set_hardware_decoding`), when the stream's
+//!   Hardware decoding is Off (`litecraft_codecs::hw::set_hardware_decoding`), when the stream's
 //!   format is one the hardware path does not take, or when the OS cannot create a hardware
 //!   session for it (profile, size, no hardware decoder);
 //! - a decoder that fails mid-stream switches to the software decoder transparently
@@ -74,7 +74,7 @@ pub enum Availability {
 
 /// Register the platform's hardware video decoders and scale the default GOP frame budget
 /// with physical RAM (call once at startup; repeated calls are harmless). Streams they do not
-/// take, and every stream while hardware decoding is Off, keep using FilmCraft's own decoders.
+/// take, and every stream while hardware decoding is Off, keep using LiteCraft's own decoders.
 pub fn register() -> Availability {
     static MEM_BUDGET_INIT: std::sync::Once = std::sync::Once::new();
     MEM_BUDGET_INIT.call_once(|| {
@@ -82,44 +82,44 @@ pub fn register() -> Availability {
             let budget = memory::default_frame_budget_for_ram(total_bytes);
             let gib = total_bytes as f64 / (1024.0 * 1024.0 * 1024.0);
             log::info!("System RAM: {:.1} GiB, configured GOP frame budget: {} MB", gib, budget >> 20);
-            filmcraft_codecs::set_frame_budget(budget);
+            litecraft_codecs::set_frame_budget(budget);
         }
     });
 
     #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
     {
-        filmcraft_export::register_encoder(nvenc::export::factory);
+        litecraft_export::register_encoder(nvenc::export::factory);
     }
     #[cfg(target_os = "macos")]
     {
-        filmcraft_codecs::register_video_decoder(videotoolbox_factory);
-        filmcraft_export::register_encoder(hardware_encode::videotoolbox_encoder_factory);
-        filmcraft_export::register_background_thread_start(|| {
+        litecraft_codecs::register_video_decoder(videotoolbox_factory);
+        litecraft_export::register_encoder(hardware_encode::videotoolbox_encoder_factory);
+        litecraft_export::register_background_thread_start(|| {
             // a thread the system refuses to lower runs at the default priority, as before ADR 0002
             if let Err(e) = thread_priority::lower_current_thread() {
                 log::debug!("could not lower a background thread's priority: {e}");
             }
         });
-        filmcraft_export::register_format_probe(filmcraft_export::Format::Hevc, hardware_encode::hevc_available);
+        litecraft_export::register_format_probe(litecraft_export::Format::Hevc, hardware_encode::hevc_available);
         // the probe creates a hardware session (about 0.1 s): answer it now, off the UI thread,
         // before the first draw of the format list asks
         hardware_encode::warm_hevc_probe();
-        filmcraft_codecs::hw::set_hw_backend("VideoToolbox");
+        litecraft_codecs::hw::set_hw_backend("VideoToolbox");
         Availability::Available("VideoToolbox")
     }
-    // Export ▸ H.265: NVENC and AMD AMF are FilmCraft's hardware encoders on Windows
+    // Export ▸ H.265: NVENC and AMD AMF are LiteCraft's hardware encoders on Windows
     // (AMD AMF AV1 export is deferred to a follow-up pending RDNA 3/4 hardware verification).
     #[cfg(target_os = "windows")]
     {
-        filmcraft_export::register_format_probe(filmcraft_export::Format::Hevc, nvenc::hevc_available);
-        filmcraft_export::register_format_probe(filmcraft_export::Format::Hevc, amf::hevc_available);
+        litecraft_export::register_format_probe(litecraft_export::Format::Hevc, nvenc::hevc_available);
+        litecraft_export::register_format_probe(litecraft_export::Format::Hevc, amf::hevc_available);
         // HDR sequences export as HEVC Main 10 (PQ / HLG) only where an encoder has a 10-bit encoder
-        filmcraft_export::register_hdr_probe(filmcraft_export::Format::Hevc, nvenc::hevc_hdr_available);
-        filmcraft_export::register_hdr_probe(filmcraft_export::Format::Hevc, amf::hevc_hdr_available);
-        filmcraft_export::register_format_probe(filmcraft_export::Format::Av1, nvenc::av1_available);
-        filmcraft_export::register_hdr_probe(filmcraft_export::Format::Av1, nvenc::av1_hdr_available);
-        filmcraft_export::register_cqp_probe(filmcraft_export::Format::H264, nvenc::available);
-        filmcraft_export::register_cqp_probe(filmcraft_export::Format::Hevc, nvenc::hevc_available);
+        litecraft_export::register_hdr_probe(litecraft_export::Format::Hevc, nvenc::hevc_hdr_available);
+        litecraft_export::register_hdr_probe(litecraft_export::Format::Hevc, amf::hevc_hdr_available);
+        litecraft_export::register_format_probe(litecraft_export::Format::Av1, nvenc::av1_available);
+        litecraft_export::register_hdr_probe(litecraft_export::Format::Av1, nvenc::av1_hdr_available);
+        litecraft_export::register_cqp_probe(litecraft_export::Format::H264, nvenc::available);
+        litecraft_export::register_cqp_probe(litecraft_export::Format::Hevc, nvenc::hevc_available);
         nvenc::warm_hevc_probe();
         amf::warm_hevc_probe();
         nvenc::warm_av1_probe();
@@ -133,11 +133,11 @@ pub fn register() -> Availability {
         // and an NVIDIA card encodes on the card. Asking NVENC first instead would count its
         // "no NVIDIA GPU" answer as a declined hardware export on every AMD machine.
         ENCODERS.call_once(|| {
-            filmcraft_export::register_encoder(nvenc::export::factory);
-            filmcraft_export::register_encoder(amf::export::factory);
+            litecraft_export::register_encoder(nvenc::export::factory);
+            litecraft_export::register_encoder(amf::export::factory);
         });
-        filmcraft_codecs::register_video_decoder(media_foundation_factory);
-        filmcraft_codecs::hw::set_hw_backend("Media Foundation");
+        litecraft_codecs::register_video_decoder(media_foundation_factory);
+        litecraft_codecs::hw::set_hw_backend("Media Foundation");
         Availability::Available("Media Foundation")
     }
     #[cfg(target_os = "linux")]
@@ -146,8 +146,8 @@ pub fn register() -> Availability {
         let mut available = match vaapi::va::probe() {
             Ok(driver) => {
                 ONCE.call_once(|| log::info!("hardware decoding through VA-API: {driver}"));
-                filmcraft_codecs::register_video_decoder(vaapi_factory);
-                filmcraft_codecs::hw::set_hw_backend("VA-API");
+                litecraft_codecs::register_video_decoder(vaapi_factory);
+                litecraft_codecs::hw::set_hw_backend("VA-API");
                 Availability::Available("VA-API")
             }
             Err(why) => {
@@ -162,8 +162,8 @@ pub fn register() -> Availability {
             Ok(driver) => {
                 static NVDEC: std::sync::Once = std::sync::Once::new();
                 NVDEC.call_once(|| log::info!("hardware decoding through NVDEC: {driver}"));
-                filmcraft_codecs::register_video_decoder(nvdec_factory);
-                filmcraft_codecs::hw::set_hw_backend("NVDEC");
+                litecraft_codecs::register_video_decoder(nvdec_factory);
+                litecraft_codecs::hw::set_hw_backend("NVDEC");
                 available = Availability::Available("NVDEC");
             }
             Err(why) => log::info!("no NVDEC hardware decoding: {why}"),
@@ -180,19 +180,19 @@ pub fn register() -> Availability {
 pub fn registered() -> bool {
     #[cfg(target_os = "macos")]
     {
-        filmcraft_codecs::video_decoder_registered(videotoolbox_factory)
+        litecraft_codecs::video_decoder_registered(videotoolbox_factory)
     }
     #[cfg(target_os = "windows")]
     {
-        filmcraft_codecs::video_decoder_registered(media_foundation_factory)
+        litecraft_codecs::video_decoder_registered(media_foundation_factory)
     }
     #[cfg(target_os = "linux")]
     {
         #[cfg(target_pointer_width = "64")]
-        if filmcraft_codecs::video_decoder_registered(nvdec_factory) {
+        if litecraft_codecs::video_decoder_registered(nvdec_factory) {
             return true;
         }
-        filmcraft_codecs::video_decoder_registered(vaapi_factory)
+        litecraft_codecs::video_decoder_registered(vaapi_factory)
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
     {
@@ -202,10 +202,10 @@ pub fn registered() -> bool {
 
 /// Whether this system's hardware decoder takes the stream of `entry` (whatever the Hardware
 /// decoding setting says): diagnostics and tests.
-pub fn hardware_decoder_for(entry: &filmcraft_isobmff::SampleEntry) -> bool {
+pub fn hardware_decoder_for(entry: &litecraft_isobmff::SampleEntry) -> bool {
     #[cfg(target_os = "macos")]
     {
-        filmcraft_codecs::hw::NalStreamInfo::from_entry(entry).and_then(|r| r.ok()).is_some_and(|info| videotoolbox::VtDecoder::new(info).is_ok())
+        litecraft_codecs::hw::NalStreamInfo::from_entry(entry).and_then(|r| r.ok()).is_some_and(|info| videotoolbox::VtDecoder::new(info).is_ok())
     }
     #[cfg(target_os = "windows")]
     {
@@ -213,7 +213,7 @@ pub fn hardware_decoder_for(entry: &filmcraft_isobmff::SampleEntry) -> bool {
     }
     #[cfg(target_os = "linux")]
     {
-        filmcraft_codecs::hw::NalStreamInfo::from_entry(entry).and_then(|r| r.ok()).is_some_and(|info| {
+        litecraft_codecs::hw::NalStreamInfo::from_entry(entry).and_then(|r| r.ok()).is_some_and(|info| {
             #[cfg(target_pointer_width = "64")]
             if nvdec::NvDecoder::new(info.clone()).is_ok() {
                 return true;
@@ -231,16 +231,16 @@ pub fn hardware_decoder_for(entry: &filmcraft_isobmff::SampleEntry) -> bool {
 /// The VideoToolbox factory: a [`HybridDecoder`] around [`videotoolbox::VtDecoder`] for `avcC` /
 /// `hvcC` streams VideoToolbox can decode in hardware, `None` otherwise.
 #[cfg(target_os = "macos")]
-pub fn videotoolbox_factory(entry: &filmcraft_isobmff::SampleEntry) -> Option<filmcraft_codecs::Result<Box<dyn filmcraft_codecs::VideoDecoder>>> {
-    if !filmcraft_codecs::hw::hardware_decoding() {
+pub fn videotoolbox_factory(entry: &litecraft_isobmff::SampleEntry) -> Option<litecraft_codecs::Result<Box<dyn litecraft_codecs::VideoDecoder>>> {
+    if !litecraft_codecs::hw::hardware_decoding() {
         return None;
     }
-    let info = filmcraft_codecs::hw::NalStreamInfo::from_entry(entry)?.ok()?;
+    let info = litecraft_codecs::hw::NalStreamInfo::from_entry(entry)?.ok()?;
     match videotoolbox::VtDecoder::new(info.clone()) {
         Ok(vt) => Some(Ok(Box::new(HybridDecoder::new(Box::new(vt), entry.clone(), info)))),
         Err(why) => {
             log::info!("hardware decoding declined for {} video: {why}", entry.codec.name());
-            filmcraft_codecs::hw::note_hw_declined();
+            litecraft_codecs::hw::note_hw_declined();
             None
         }
     }
@@ -250,8 +250,8 @@ pub fn videotoolbox_factory(entry: &filmcraft_isobmff::SampleEntry) -> Option<fi
 /// H.264 / HEVC / VP9 / AV1 streams a Direct3D-aware decoder MFT can decode with DXVA on this
 /// system's GPU, `None` otherwise.
 #[cfg(target_os = "windows")]
-pub fn media_foundation_factory(entry: &filmcraft_isobmff::SampleEntry) -> Option<filmcraft_codecs::Result<Box<dyn filmcraft_codecs::VideoDecoder>>> {
-    if !filmcraft_codecs::hw::hardware_decoding() {
+pub fn media_foundation_factory(entry: &litecraft_isobmff::SampleEntry) -> Option<litecraft_codecs::Result<Box<dyn litecraft_codecs::VideoDecoder>>> {
+    if !litecraft_codecs::hw::hardware_decoding() {
         return None;
     }
     let info = media_foundation::stream_info(entry)?;
@@ -259,7 +259,7 @@ pub fn media_foundation_factory(entry: &filmcraft_isobmff::SampleEntry) -> Optio
         Ok(mf) => Some(Ok(Box::new(HybridDecoder::new(Box::new(mf), entry.clone(), info)))),
         Err(why) => {
             log::info!("hardware decoding declined for {} video: {why}", entry.codec.name());
-            filmcraft_codecs::hw::note_hw_declined();
+            litecraft_codecs::hw::note_hw_declined();
             None
         }
     }
@@ -269,16 +269,16 @@ pub fn media_foundation_factory(entry: &filmcraft_isobmff::SampleEntry) -> Optio
 /// streams this system's VA-API driver decodes, `None` otherwise (other codecs keep the software
 /// decoders).
 #[cfg(target_os = "linux")]
-pub fn vaapi_factory(entry: &filmcraft_isobmff::SampleEntry) -> Option<filmcraft_codecs::Result<Box<dyn filmcraft_codecs::VideoDecoder>>> {
-    if !filmcraft_codecs::hw::hardware_decoding() {
+pub fn vaapi_factory(entry: &litecraft_isobmff::SampleEntry) -> Option<litecraft_codecs::Result<Box<dyn litecraft_codecs::VideoDecoder>>> {
+    if !litecraft_codecs::hw::hardware_decoding() {
         return None;
     }
-    let info = filmcraft_codecs::hw::NalStreamInfo::from_entry(entry)?.ok()?;
+    let info = litecraft_codecs::hw::NalStreamInfo::from_entry(entry)?.ok()?;
     match vaapi::VaDecoder::new(info.clone()) {
         Ok(va) => Some(Ok(Box::new(HybridDecoder::new(Box::new(va), entry.clone(), info)))),
         Err(why) => {
             log::info!("hardware decoding declined for {} video: {why}", entry.codec.name());
-            filmcraft_codecs::hw::note_hw_declined();
+            litecraft_codecs::hw::note_hw_declined();
             None
         }
     }
@@ -287,18 +287,18 @@ pub fn vaapi_factory(entry: &filmcraft_isobmff::SampleEntry) -> Option<filmcraft
 /// The NVDEC factory: a [`HybridDecoder`] around [`nvdec::NvDecoder`] for H.264 and HEVC streams
 /// this system's NVIDIA GPU decodes, `None` otherwise (VA-API and the software decoders keep those).
 #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
-pub fn nvdec_factory(entry: &filmcraft_isobmff::SampleEntry) -> Option<filmcraft_codecs::Result<Box<dyn filmcraft_codecs::VideoDecoder>>> {
-    if !filmcraft_codecs::hw::hardware_decoding() {
+pub fn nvdec_factory(entry: &litecraft_isobmff::SampleEntry) -> Option<litecraft_codecs::Result<Box<dyn litecraft_codecs::VideoDecoder>>> {
+    if !litecraft_codecs::hw::hardware_decoding() {
         return None;
     }
-    let info = filmcraft_codecs::hw::NalStreamInfo::from_entry(entry)?.ok()?;
+    let info = litecraft_codecs::hw::NalStreamInfo::from_entry(entry)?.ok()?;
     match nvdec::NvDecoder::new(info.clone()) {
         Ok(nv) => Some(Ok(Box::new(HybridDecoder::new(Box::new(nv), entry.clone(), info)))),
         Err(why) => {
             log::info!("NVDEC declined {} video: {why}", entry.codec.name());
             // with VA-API behind this factory, that one counts the decline (or takes the stream)
-            if !filmcraft_codecs::video_decoder_registered(vaapi_factory) {
-                filmcraft_codecs::hw::note_hw_declined();
+            if !litecraft_codecs::video_decoder_registered(vaapi_factory) {
+                litecraft_codecs::hw::note_hw_declined();
             }
             None
         }

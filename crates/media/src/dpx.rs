@@ -1,4 +1,4 @@
-//! DPX (`.dpx`) stills: craft-dpx (SMPTE ST 268) reads the header and the code values; FilmCraft
+//! DPX (`.dpx`) stills: craft-dpx (SMPTE ST 268) reads the header and the code values; LiteCraft
 //! turns them into RGBA8 for the still pipeline.
 //!
 //! The first image element is decoded: luma, RGB, RGBA, ABGR, or Y'CbCr (CbYCrY 4:2:2, CbYACrYA
@@ -15,7 +15,7 @@
 //! floating-point components, transposed orientations. Cineon files are not routed here.
 
 use craft_dpx::{Error, Layout, Limits};
-use filmcraft_color::{Matrix, Range, normalize_c, normalize_y, ycbcr_to_rgb};
+use litecraft_color::{Matrix, Range, normalize_c, normalize_y, ycbcr_to_rgb};
 use image::metadata::Orientation;
 
 use crate::{MediaError, Result, still::Raster};
@@ -114,7 +114,7 @@ pub fn decode(name: &str, bytes: &[u8]) -> Result<Raster> {
     let matrix = match info.colorimetric {
         Some(5 | 6) => Matrix::Bt709,
         Some(7..=10) => Matrix::Bt601,
-        _ => filmcraft_frame::default_matrix(info.width, info.height),
+        _ => litecraft_frame::default_matrix(info.width, info.height),
     };
     let ycbcr = |n, sub, alpha| Components::YCbCr { n, sub, alpha, matrix, range };
     let components = match info.layout {

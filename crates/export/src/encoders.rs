@@ -141,7 +141,7 @@ struct ProResEncoder {
 
 impl VideoEncoder for ProResEncoder {
     fn sample_entry(&self) -> SampleEntry {
-        let mut e = SampleEntry::prores(filmcraft_isobmff::FourCc(self.profile.fourcc()), self.w as u16, self.h as u16);
+        let mut e = SampleEntry::prores(litecraft_isobmff::FourCc(self.profile.fourcc()), self.w as u16, self.h as u16);
         self.signal.apply_to(&mut e, true);
         e
     }
@@ -221,7 +221,7 @@ struct DnxEncoder {
 
 impl VideoEncoder for DnxEncoder {
     fn sample_entry(&self) -> SampleEntry {
-        let mut e = SampleEntry::dnx(filmcraft_isobmff::FourCc(*b"AVdh"), self.w as u16, self.h as u16);
+        let mut e = SampleEntry::dnx(litecraft_isobmff::FourCc(*b"AVdh"), self.w as u16, self.h as u16);
         self.signal.apply_to(&mut e, true);
         e
     }
@@ -286,7 +286,7 @@ struct ApvEncoder {
 
 impl VideoEncoder for ApvEncoder {
     fn sample_entry(&self) -> SampleEntry {
-        let apvc = filmcraft_isobmff::ApvConfig::parse(&self.enc.decoder_config_record()).unwrap_or_default();
+        let apvc = litecraft_isobmff::ApvConfig::parse(&self.enc.decoder_config_record()).unwrap_or_default();
         let mut e = SampleEntry::apv(apvc, self.w as u16, self.h as u16);
         self.signal.apply_to(&mut e, true);
         e
@@ -424,9 +424,9 @@ impl H264Encoder {
 
 impl VideoEncoder for H264Encoder {
     fn sample_entry(&self) -> SampleEntry {
-        let cfg = filmcraft_isobmff::AvcConfig::parse(&self.enc.avcc()).unwrap_or_else(|_| {
+        let cfg = litecraft_isobmff::AvcConfig::parse(&self.enc.avcc()).unwrap_or_else(|_| {
             let (sps, pps) = self.enc.sps_pps();
-            filmcraft_isobmff::AvcConfig::new(vec![sps], vec![pps], 4)
+            litecraft_isobmff::AvcConfig::new(vec![sps], vec![pps], 4)
         });
         let mut e = SampleEntry::avc(cfg, self.w as u16, self.h as u16);
         self.signal.apply_to(&mut e, false);
@@ -499,8 +499,8 @@ pub(crate) fn h264_factory(format: Format, w: u32, h: u32, rate: FrameRate, s: &
         return None;
     }
     let mut cfg = craft_video::h264::EncoderConfig::new(w, h, rate.num as u32, rate.den as u32);
-    // Keep the existing FilmCraft identification SEI string instead of the shared crate default.
-    cfg.writer = format!("filmcraft-h264enc {}", env!("CARGO_PKG_VERSION"));
+    // Keep the existing LiteCraft identification SEI string instead of the shared crate default.
+    cfg.writer = format!("litecraft-h264enc {}", env!("CARGO_PKG_VERSION"));
     // MXF carries the Annex B byte stream (ST 381-3) with in-band parameter sets
     cfg.format = if s.format.is_mxf() { craft_video::h264::PacketFormat::AnnexB } else { craft_video::h264::PacketFormat::LengthPrefixed };
     cfg.aud = s.format.is_mxf();

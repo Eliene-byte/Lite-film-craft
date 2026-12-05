@@ -2,12 +2,12 @@
 //! dialog, `panels::clip_mismatch`): the first clip dragged onto an empty sequence it doesn't match,
 //! or put in with Overwrite, asks whether the sequence takes the clip's settings.
 //!
-//! Set `FILMCRAFT_UI_SNAPSHOT_DIR=<dir>` to also render offscreen with wgpu and write
+//! Set `LITECRAFT_UI_SNAPSHOT_DIR=<dir>` to also render offscreen with wgpu and write
 //! `clip-mismatch.png`.
 
 use crate::support::{Drive, builder, demo_session, driver, launch, save_snapshot, start, with_snapshots};
-use filmcraft_project::BinEntry;
-use filmcraft_time::FrameRate;
+use litecraft_project::BinEntry;
+use litecraft_time::FrameRate;
 use serde_json::{Value, json};
 
 /// The empty sequence the tests open, and the demo's movies, which don't match it.

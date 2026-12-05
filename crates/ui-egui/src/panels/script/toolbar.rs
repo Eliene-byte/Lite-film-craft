@@ -1,7 +1,7 @@
 //! Lined Script toolbar, settings, and keyboard coverage controls.
 
 use super::{
-    Action, Arc, FilmcraftApp, ItemId, MAX_THUMB_W, MIN_THUMB_W, PanelKind, Rect, ScriptColor, ScriptDocument, Stroke, current_line, guide_contents, json,
+    Action, Arc, LitecraftApp, ItemId, MAX_THUMB_W, MIN_THUMB_W, PanelKind, Rect, ScriptColor, ScriptDocument, Stroke, current_line, guide_contents, json,
     pos2, script_color, select_line, select_source_match, selected_take_lines, source_matches, take_by_id, thumbnail_width, vec2,
 };
 
@@ -19,7 +19,7 @@ enum CenterControl {
     FindSource(u64),
 }
 
-pub(super) fn header(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, actions: &mut Vec<Action>) -> f32 {
+pub(super) fn header(app: &mut LitecraftApp, ui: &mut egui::Ui, rect: Rect, actions: &mut Vec<Action>) -> f32 {
     let active = super::document(app).cloned();
     let doc = active.as_deref();
     let t = app.tokens;
@@ -147,7 +147,7 @@ fn toolbar_cell(ui: &mut egui::Ui, id: &str, bounds: Rect) -> egui::Ui {
     ui.new_child(egui::UiBuilder::new().id_salt(("script.toolbar", id)).max_rect(bounds).layout(egui::Layout::left_to_right(egui::Align::Center)))
 }
 
-fn edit_button(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+fn edit_button(app: &mut LitecraftApp, ui: &mut egui::Ui) {
     use craft_ui::primitives::{IconSpec, paint_icon};
     let label = tl!("Edit");
     let enabled = app.ui.script.edit_mode;
@@ -162,7 +162,7 @@ fn edit_button(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     }
 }
 
-fn find_source(app: &mut FilmcraftApp, ui: &mut egui::Ui, source: u64) {
+fn find_source(app: &mut LitecraftApp, ui: &mut egui::Ui, source: u64) {
     let matches = source_matches(app, ItemId(source));
     let chooser = crate::legacy_dropdown::Dropdown::from_id_salt("script.findSource")
         .selected_text(tlf!("Choose linked take ({count})", count = matches.len()))
@@ -188,7 +188,7 @@ fn pair_widths(ui: &egui::Ui, labels: [&str; 2], t: &crate::theme::Tokens) -> [f
     })
 }
 
-fn assign_label_button(app: &mut FilmcraftApp, ui: &mut egui::Ui, doc: &ScriptDocument, scene: bool) {
+fn assign_label_button(app: &mut LitecraftApp, ui: &mut egui::Ui, doc: &ScriptDocument, scene: bool) {
     let row = current_line(doc, &app.ui.script);
     let has_label = row.and_then(|line| jump_label(line, scene)).is_some();
     let (id, tooltip) = match (scene, has_label) {
@@ -227,7 +227,7 @@ fn assign_label_button(app: &mut FilmcraftApp, ui: &mut egui::Ui, doc: &ScriptDo
     }
 }
 
-fn jump_field(app: &mut FilmcraftApp, ui: &mut egui::Ui, doc: &ScriptDocument, scene: bool, caption_width: f32, field_width: f32) {
+fn jump_field(app: &mut LitecraftApp, ui: &mut egui::Ui, doc: &ScriptDocument, scene: bool, caption_width: f32, field_width: f32) {
     let (key, caption) = if scene { ("scene", tl!("Sc:")) } else { ("page", tl!("Pg:")) };
     let t = app.tokens;
     let field_padding = ui.spacing().button_padding.x.min(4.0);
@@ -265,12 +265,12 @@ fn jump_field(app: &mut FilmcraftApp, ui: &mut egui::Ui, doc: &ScriptDocument, s
     });
 }
 
-fn search_count(app: &FilmcraftApp) -> String {
+fn search_count(app: &LitecraftApp) -> String {
     let count = app.ui.script.search_results.len();
     if count == 0 { tl!("No matches").to_owned() } else { tlf!("{current} of {count}", current = app.ui.script.search_result_index + 1, count = count) }
 }
 
-fn search_controls(app: &mut FilmcraftApp, ui: &mut egui::Ui, doc: Option<&Arc<ScriptDocument>>) {
+fn search_controls(app: &mut LitecraftApp, ui: &mut egui::Ui, doc: Option<&Arc<ScriptDocument>>) {
     let t = app.tokens;
     let field_width = (ui.max_rect().width() - 2.0 * BUTTON).max(48.0);
     group(ui, field_width + 2.0 * BUTTON, |ui| {
@@ -335,7 +335,7 @@ fn search_controls(app: &mut FilmcraftApp, ui: &mut egui::Ui, doc: Option<&Arc<S
     });
 }
 
-fn jump_label(line: &filmcraft_project::ScriptLine, scene: bool) -> Option<&str> {
+fn jump_label(line: &litecraft_project::ScriptLine, scene: bool) -> Option<&str> {
     (if scene { line.scene.as_deref() } else { line.page.as_deref() }).map(str::trim).filter(|label| !label.is_empty())
 }
 
@@ -378,7 +378,7 @@ fn jump_label_widths(ui: &egui::Ui, doc: &Arc<ScriptDocument>) -> [f32; 2] {
 }
 
 /// Pin the joined settings and help buttons to the top-right of the toolbar.
-fn settings_and_help(app: &mut FilmcraftApp, ui: &mut egui::Ui, bounds: Rect, panel_width: f32) {
+fn settings_and_help(app: &mut LitecraftApp, ui: &mut egui::Ui, bounds: Rect, panel_width: f32) {
     let t = app.tokens;
     let width = BUTTON;
     let mut tools = toolbar_cell(ui, "settingsAndHelp", bounds);
@@ -519,7 +519,7 @@ fn group(ui: &mut egui::Ui, total_width: f32, contents: impl FnOnce(&mut egui::U
     });
 }
 
-fn transport_buttons(app: &mut FilmcraftApp, ui: &mut egui::Ui, doc: Option<&ScriptDocument>) {
+fn transport_buttons(app: &mut LitecraftApp, ui: &mut egui::Ui, doc: Option<&ScriptDocument>) {
     let take = doc.and_then(|doc| take_by_id(doc, app.ui.script.selected_take));
     let enabled = take.is_some_and(|take| !super::recovery::needs_rebind(app, take));
     let hint = if take.is_some() { tl!("Reconnect the candle’s source first.") } else { tl!("Select a candle first.") };
@@ -555,7 +555,7 @@ fn transport_buttons(app: &mut FilmcraftApp, ui: &mut egui::Ui, doc: Option<&Scr
     });
 }
 
-fn annotation_buttons(app: &mut FilmcraftApp, ui: &mut egui::Ui, doc: Option<&ScriptDocument>, actions: &mut Vec<Action>) {
+fn annotation_buttons(app: &mut LitecraftApp, ui: &mut egui::Ui, doc: Option<&ScriptDocument>, actions: &mut Vec<Action>) {
     let t = app.tokens;
     let width = BUTTON;
     group(ui, 3.0 * width, |ui| {
@@ -639,7 +639,7 @@ fn annotation_buttons(app: &mut FilmcraftApp, ui: &mut egui::Ui, doc: Option<&Sc
 }
 
 /// The selected take's keyboard coverage commands stay active without a second toolbar row.
-pub(super) fn coverage_hotkeys(app: &mut FilmcraftApp, ui: &egui::Ui, doc: &ScriptDocument, actions: &mut Vec<Action>) {
+pub(super) fn coverage_hotkeys(app: &mut LitecraftApp, ui: &egui::Ui, doc: &ScriptDocument, actions: &mut Vec<Action>) {
     if app.ui.focused == PanelKind::Script
         && !ui.ctx().text_edit_focused()
         && let Some(take) = take_by_id(doc, app.ui.script.selected_take)

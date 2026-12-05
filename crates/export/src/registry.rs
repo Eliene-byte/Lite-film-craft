@@ -51,7 +51,7 @@ pub trait VideoEncoder: Send {
     fn prepare_ahead(&self) -> Option<PrepareAhead> {
         None
     }
-    /// The hardware encoder doing the work ("NVENC", "VideoToolbox"), `None` for FilmCraft's own
+    /// The hardware encoder doing the work ("NVENC", "VideoToolbox"), `None` for LiteCraft's own
     /// software encoders: what the export's [`crate::Report::encoder`] names.
     fn hardware(&self) -> Option<&'static str> {
         None
@@ -109,8 +109,8 @@ pub fn encoder_registered(f: EncoderFactory) -> bool {
 }
 
 /// Renders one export frame on something other than the CPU reference renderer — today the GPU
-/// compositor (`filmcraft-gpu`), registered by the app or CLI at startup. `render` returns the
-/// frame exactly as [`filmcraft_render::render_sequence`] would (same size, premultiplied
+/// compositor (`litecraft-gpu`), registered by the app or CLI at startup. `render` returns the
+/// frame exactly as [`litecraft_render::render_sequence`] would (same size, premultiplied
 /// linear-light RGBA), or `None` to let the CPU render this frame (no adapter, a plan the GPU
 /// cannot draw, any internal error): the CPU renderer is the reference and the fallback.
 pub trait FrameRenderer: Send {
@@ -119,17 +119,17 @@ pub trait FrameRenderer: Send {
         project: &Project,
         seq: ItemId,
         t: Tick,
-        opts: filmcraft_render::RenderOptions,
+        opts: litecraft_render::RenderOptions,
         sources: &dyn SourceProvider,
-    ) -> Option<filmcraft_render::Image>;
+    ) -> Option<litecraft_render::Image>;
 
     /// What the renderer's device runs. The export plans with it before taking a renderer
-    /// ([`filmcraft_render::plan::is_cpu_frame`]), so a frame the device can't composite renders
+    /// ([`litecraft_render::plan::is_cpu_frame`]), so a frame the device can't composite renders
     /// on the export's own thread instead of on the CPU inside the renderer.
-    fn caps(&self) -> filmcraft_render::plan::DeviceCaps;
+    fn caps(&self) -> litecraft_render::plan::DeviceCaps;
 
     /// The frame as [`render`](Self::render) followed by
-    /// [`over_black_rgba8`](filmcraft_render::Image::over_black_rgba8) would give it: opaque 8-bit
+    /// [`over_black_rgba8`](litecraft_render::Image::over_black_rgba8) would give it: opaque 8-bit
     /// sRGB RGBA at the render size, `(width, height, pixels)`. The export asks for this instead
     /// when it needs nothing else done to the picture (SDR, no alpha, no resampling or placement,
     /// no overlay), so a renderer can hand over the final bytes without making the float frame.
@@ -139,13 +139,13 @@ pub trait FrameRenderer: Send {
         project: &Project,
         seq: ItemId,
         t: Tick,
-        opts: filmcraft_render::RenderOptions,
+        opts: litecraft_render::RenderOptions,
         sources: &dyn SourceProvider,
     ) -> Option<(usize, usize, Vec<u8>)> {
         self.render(project, seq, t, opts, sources).map(|img| {
             let rgba = img.over_black_rgba8();
             let (w, h) = (img.w, img.h);
-            filmcraft_frame::pool::recycle_f32(img.px);
+            litecraft_frame::pool::recycle_f32(img.px);
             (w, h, rgba)
         })
     }

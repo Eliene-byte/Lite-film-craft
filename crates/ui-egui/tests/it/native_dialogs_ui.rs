@@ -10,8 +10,8 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 
 use crate::support::{Drive, build, builder, demo_session, driver, start};
-use filmcraft_ui_egui::FilmcraftApp;
-use filmcraft_ui_egui::native_dialogs::FileDialog;
+use litecraft_ui_egui::LitecraftApp;
+use litecraft_ui_egui::native_dialogs::FileDialog;
 use serde_json::json;
 
 /// Dialogs the app asked for, with the sender that answers each.
@@ -29,7 +29,7 @@ impl Driver {
     fn new(runner: bool) -> Self {
         let session = demo_session();
         let (tx, rx) = channel();
-        let mut app = FilmcraftApp::new(session).with_control(rx);
+        let mut app = LitecraftApp::new(session).with_control(rx);
         let asked: Asked = Arc::default();
         if runner {
             let a = asked.clone();
@@ -141,10 +141,10 @@ fn a_panel_folder_arrives_in_its_open_dialog_and_nowhere_once_it_is_closed() {
     let (dialog, answer) = d.asked();
     assert!(matches!(dialog, FileDialog::Folder { .. }), "{dialog:?}");
     d.frames(10);
-    answer.send(vec!["/tmp/filmcraft-cache-test".into()]).unwrap();
+    answer.send(vec!["/tmp/litecraft-cache-test".into()]).unwrap();
     d.frames(3);
     let loc = d.app().ui.settings.as_ref().map(|s| s.values.pointer("/mediaCache/location").cloned());
-    assert_eq!(loc, Some(Some(json!("/tmp/filmcraft-cache-test"))));
+    assert_eq!(loc, Some(Some(json!("/tmp/litecraft-cache-test"))));
     // Browse… again, then Cancel the Settings dialog before the folder comes back: nothing to write into
     d.click("settings.mediaCache.location.browse");
     let (_, answer) = d.asked();
@@ -211,8 +211,8 @@ fn save_as_adds_the_project_extension_and_asks_before_replacing_what_that_names(
     assert!(!dir.join("cut").exists());
     assert_eq!(d.app().session.path.as_deref(), Some(s(&dir.join("cut.fcproj")).as_str()));
     // another extension keeps it and adds ours; an upper-case `.FCPROJ` is kept as typed
-    save_as(&mut d, s(&dir.join("a.filmcraft")));
-    assert!(dir.join("a.filmcraft.fcproj").is_file());
+    save_as(&mut d, s(&dir.join("a.litecraft")));
+    assert!(dir.join("a.litecraft.fcproj").is_file());
     save_as(&mut d, s(&dir.join("UPPER.FCPROJ")));
     assert!(dir.join("UPPER.FCPROJ").is_file());
     assert!(d.app().overwrite_prompt_path().is_none());

@@ -15,8 +15,8 @@ use std::sync::Arc;
 use craft_video::hevc::decode::dpb::{Dpb, Marking, Output, OutputMeta, PocState, Ref, RefPicSet, build_ref_lists};
 use craft_video::hevc::decode::params::{Layout, Pps, ScalingList, Sps};
 use craft_video::hevc::decode::slice::{NalHeader, SliceHeader, SliceType, nal_type};
-use filmcraft_bitstream::{length_prefixed_nals, unescape_rbsp};
-use filmcraft_codecs::{CodecError, DecodedFrame, Result};
+use litecraft_bitstream::{length_prefixed_nals, unescape_rbsp};
+use litecraft_codecs::{CodecError, DecodedFrame, Result};
 
 use super::Accel;
 use super::ffi::{

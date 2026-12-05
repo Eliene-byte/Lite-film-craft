@@ -1,17 +1,17 @@
-//! `filmcraft-cli mcp` with the suite's `AI-MCP` flag: tools go to the open FilmCraft window while
+//! `litecraft-cli mcp` with the suite's `AI-MCP` flag: tools go to the open LiteCraft window while
 //! the ArtCraft Launcher's switch lets agents use it, found through the connection file the app
 //! publishes in its data folder, and otherwise to a session without a window, as `mcp` always did
 //! (`--headless` forces that). The file is read again on every tool call, so the app may start,
 //! quit or move to another port while the MCP client stays connected; the client's configuration
 //! holds no port and no token.
 //!
-//! While agents may use the app but it is closed, Settings ▸ AI Integrations ▸ When FilmCraft Is
+//! While agents may use the app but it is closed, Settings ▸ AI Integrations ▸ When LiteCraft Is
 //! Closed (or `--when-closed`) decides: start the app and wait for it, work without a window, or an
 //! error that says what to do. A session that went headless stays headless for the rest of the MCP
 //! session, so the project doesn't move under the agent.
 //!
 //! The lookup is the framework's, shared by every Craft app (`craft_control::agents::Live`); this
-//! module supplies FilmCraft's parts: where its settings are, its window client
+//! module supplies LiteCraft's parts: where its settings are, its window client
 //! ([`BridgeClient::signed_in`]) and its headless session.
 
 use std::path::{Path, PathBuf};
@@ -21,27 +21,27 @@ use std::time::Duration;
 use craft_control::agents::{self, AgentFolders, AgentSettings, Consent, HeadlessFolders, Route, Window};
 
 pub use craft_control::agents::WhenAppClosed;
-use filmcraft_engine::Session;
+use litecraft_engine::Session;
 
 use crate::BridgeClient;
 
 pub use craft_control::agents::{LAUNCH_TIMEOUT, LaunchFn, mcp_flag};
 
-/// The id the ArtCraft Launcher's app list names FilmCraft by (its catalog id).
-pub const LAUNCHER_APP_ID: &str = "filmcraft";
+/// The id a suite launcher's app list would name LiteCraft by (this fork is not in one).
+pub const LAUNCHER_APP_ID: &str = "litecraft";
 /// The app's name in the lookup's messages and in its default agent folder,
-/// `Documents/ArtCraft/Agents/FilmCraft`.
-pub const APP_NAME: &str = "FilmCraft";
+/// `Documents/LiteCraft/Agents/LiteCraft`.
+pub const APP_NAME: &str = "LiteCraft";
 /// The desktop app's file name beside the CLI (without `.exe`).
-const APP_EXE: &str = "filmcraft";
+const APP_EXE: &str = "litecraft";
 /// The preferences file in the data folder, where Settings ▸ AI Integrations is saved.
 const PREFS_FILE: &str = "preferences.json";
 
 /// Makes the session a headless call works in (the CLI's `--data-dir` presets and so on).
 pub type OpenSessionFn = Box<dyn Fn() -> Result<Session, String> + Send + Sync>;
 
-/// Whether agents may use the open window now: with the suite's `AI-MCP` flag, the ArtCraft
-/// Launcher's switch. FilmCraft had no consent of its own before the switch, so without the flag
+/// Whether agents may use the open window now: with the suite's `AI-MCP` flag, the LiteCraft
+/// Launcher's switch. LiteCraft had no consent of its own before the switch, so without the flag
 /// agents get no window.
 pub fn agents_allowed_now() -> bool {
     agents::agents_allowed(agents::mcp_flag(), agents::launcher_allows(LAUNCHER_APP_ID), false)
@@ -50,7 +50,7 @@ pub fn agents_allowed_now() -> bool {
 /// Settings ▸ AI Integrations as saved in the data folder `dir`; defaults when nothing is saved or
 /// the file can't be read, so the CLI never fails over the app's settings.
 pub fn read_agent_settings(dir: &Path) -> AgentSettings {
-    filmcraft_engine::autosave::Preferences::load(&dir.join(PREFS_FILE)).integrations
+    litecraft_engine::autosave::Preferences::load(&dir.join(PREFS_FILE)).integrations
 }
 
 pub struct LiveConfig {
@@ -65,7 +65,7 @@ pub struct LiveConfig {
     pub allowed: fn() -> bool,
     /// The session a headless call works in.
     pub open_session: OpenSessionFn,
-    /// The default agent folder for an empty folder setting (`Documents/ArtCraft/Agents/FilmCraft`);
+    /// The default agent folder for an empty folder setting (`Documents/LiteCraft/Agents/LiteCraft`);
     /// tests replace it.
     pub default_folder: Option<PathBuf>,
 }

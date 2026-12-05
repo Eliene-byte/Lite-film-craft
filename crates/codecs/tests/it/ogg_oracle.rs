@@ -9,8 +9,8 @@ use crate::common;
 use std::path::{Path, PathBuf};
 
 use common::*;
-use filmcraft_codecs::OggSource;
-use filmcraft_media::{MediaKind, MediaSource};
+use litecraft_codecs::OggSource;
+use litecraft_media::{MediaKind, MediaSource};
 
 const MUSIC: &[&str] = &[
     "-f",
@@ -128,7 +128,7 @@ fn check_seeks(file: &Path, ours: &[f32], ch: usize, rate: u32, tol: f32) {
 
 #[test]
 fn opus_celt_music_matches_libopus() {
-    let ff = filmcraft_testkit::require_ffmpeg!();
+    let ff = litecraft_testkit::require_ffmpeg!();
     let f = make(&ff, "ogg_opus_music.opus");
     let (src, ours, want, ch, rate) = decode_both(&ff, &f, &["-c:a", "libopus"]);
     assert_eq!(src.info().container, "Ogg");
@@ -143,7 +143,7 @@ fn opus_celt_music_matches_libopus() {
 
 #[test]
 fn opus_end_trimming_and_10ms_frames() {
-    let ff = filmcraft_testkit::require_ffmpeg!();
+    let ff = litecraft_testkit::require_ffmpeg!();
     let f = make(&ff, "ogg_opus_trim.ogg");
     let (src, ours, want, ch, rate) = decode_both(&ff, &f, &["-c:a", "libopus"]);
     // 1.2345 s is not a whole number of 10 ms packets: the last page's granule trims the end
@@ -161,7 +161,7 @@ fn opus_end_trimming_and_10ms_frames() {
 
 #[test]
 fn opus_silk_speech_matches_libopus() {
-    let ff = filmcraft_testkit::require_ffmpeg!();
+    let ff = litecraft_testkit::require_ffmpeg!();
     let f = make(&ff, "ogg_opus_speech.opus");
     let (_src, ours, want, ch, rate) = decode_both(&ff, &f, &["-c:a", "libopus"]);
     assert_eq!(ch, 1);
@@ -173,7 +173,7 @@ fn opus_silk_speech_matches_libopus() {
 
 #[test]
 fn vorbis_matches_ffmpeg() {
-    let ff = filmcraft_testkit::require_ffmpeg!();
+    let ff = litecraft_testkit::require_ffmpeg!();
     let f = make(&ff, "ogg_vorbis.ogg");
     let (src, ours, want, ch, rate) = decode_both(&ff, &f, &[]);
     assert_eq!(src.info().audio().unwrap().codec, "Vorbis");
@@ -186,9 +186,9 @@ fn vorbis_matches_ffmpeg() {
 
 #[test]
 fn opened_through_open_bytes_and_robust_to_damage() {
-    let ff = filmcraft_testkit::require_ffmpeg!();
+    let ff = litecraft_testkit::require_ffmpeg!();
     let f = make(&ff, "ogg_opus_music.opus");
-    let s = filmcraft_codecs::open_bytes("x.opus", bytes(&f)).unwrap();
+    let s = litecraft_codecs::open_bytes("x.opus", bytes(&f)).unwrap();
     assert_eq!(s.info().container, "Ogg");
     let full = std::fs::read(&f).unwrap();
     let mut rng = Rng(42);
@@ -216,14 +216,14 @@ fn opened_through_open_bytes_and_robust_to_damage() {
 #[test]
 #[ignore]
 fn generate_fixtures() {
-    let Some(ff) = filmcraft_testkit::ffmpeg() else {
+    let Some(ff) = litecraft_testkit::ffmpeg() else {
         for n in ALL {
-            filmcraft_testkit::fixtures::report(n, filmcraft_testkit::fixtures::Status::Skipped);
+            litecraft_testkit::fixtures::report(n, litecraft_testkit::fixtures::Status::Skipped);
         }
         return;
     };
     for n in ALL {
         let out = dir().join(n);
-        filmcraft_testkit::fixtures::generate_and_report(n, std::slice::from_ref(&out), || fixture(&ff, n, &spec(n)));
+        litecraft_testkit::fixtures::generate_and_report(n, std::slice::from_ref(&out), || fixture(&ff, n, &spec(n)));
     }
 }

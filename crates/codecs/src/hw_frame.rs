@@ -4,8 +4,8 @@
 //! size and colour as the software decoder reports them (read from the bitstream the same way),
 //! random-access samples, and in-band changes of the stream's parameters.
 
-use filmcraft_color::{ColorInfo, Primaries, Transfer};
-use filmcraft_isobmff::{CodecConfig, SampleEntry};
+use litecraft_color::{ColorInfo, Primaries, Transfer};
+use litecraft_isobmff::{CodecConfig, SampleEntry};
 
 use crate::video::primaries_from_code;
 use crate::{CodecError, Result};
@@ -92,8 +92,8 @@ fn av1_format(seq: &[u8]) -> Option<(u8, u32, u32, craft_video::av1::decode::Col
 /// VP9 colour as our decoder reports it: `color_space` and range from the bitstream, transfer and
 /// primaries from the container when it says. (Shared with `Vp9Decoder`.)
 pub(crate) fn vp9_color(width: u32, height: u32, color_space: u8, full_range: bool, transfer: Option<Transfer>, primaries: Option<Primaries>) -> ColorInfo {
-    use filmcraft_color::{Matrix, Range};
-    let mut color = ColorInfo { matrix: filmcraft_frame::default_matrix(width, height), ..ColorInfo::REC709 };
+    use litecraft_color::{Matrix, Range};
+    let mut color = ColorInfo { matrix: litecraft_frame::default_matrix(width, height), ..ColorInfo::REC709 };
     // color_space (7.2.2): 1 BT.601, 2 BT.709, 3 SMPTE-170, 4 SMPTE-240, 5 BT.2020, 7 sRGB.
     match color_space {
         1 | 3 => color.matrix = Matrix::Bt601,
@@ -119,7 +119,7 @@ pub(crate) fn vp9_color(width: u32, height: u32, color_space: u8, full_range: bo
 /// AV1 colour as our decoder reports it. (Shared with `Av1Decoder`.)
 pub(crate) fn av1_color(width: u32, height: u32, matrix_coefficients: u8, transfer: u8, primaries: u8, full_range: bool) -> ColorInfo {
     let mut color = ColorInfo::REC709;
-    color.matrix = filmcraft_color::Matrix::from_code(matrix_coefficients).unwrap_or_else(|| filmcraft_frame::default_matrix(width, height));
+    color.matrix = litecraft_color::Matrix::from_code(matrix_coefficients).unwrap_or_else(|| litecraft_frame::default_matrix(width, height));
     if let Some(t) = Transfer::from_code(transfer) {
         color.transfer = t;
     }
@@ -131,7 +131,7 @@ pub(crate) fn av1_color(width: u32, height: u32, matrix_coefficients: u8, transf
         _ => Primaries::Bt709,
     };
     if full_range {
-        color.range = filmcraft_color::Range::Full;
+        color.range = litecraft_color::Range::Full;
     }
     color
 }
@@ -167,7 +167,7 @@ impl FrameStreamInfo {
         }
     }
 
-    fn from_av1(c: &filmcraft_isobmff::Av1Config, entry_size: (u32, u32)) -> Result<Self> {
+    fn from_av1(c: &litecraft_isobmff::Av1Config, entry_size: (u32, u32)) -> Result<Self> {
         let seq =
             obus(&c.config_obus).into_iter().find(|(t, _)| *t == 1).map(|(_, p)| p).ok_or_else(|| CodecError::Decode("av1C has no sequence header".into()))?;
         let h = craft_video::av1::decode::SequenceHeader::parse(seq).map_err(|e| CodecError::Decode(e.to_string()))?;
@@ -276,7 +276,7 @@ mod tests {
     const IN_BAND: [u8; 14] = [0x0a, 0x0c, 0x02, 0x00, 0x00, 0x2d, 0x6a, 0x67, 0xfd, 0x9e, 0x35, 0x7c, 0xe0, 0x20];
 
     fn info() -> FrameStreamInfo {
-        let c = filmcraft_isobmff::Av1Config {
+        let c = litecraft_isobmff::Av1Config {
             seq_profile: 0,
             seq_level_idx_0: 0,
             seq_tier_0: false,

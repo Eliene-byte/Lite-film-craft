@@ -3,7 +3,7 @@
 //! right-clicking the body of a clip still opens the clip menu.
 
 use crate::support::{Drive, Launch, builder, demo_session, driver};
-use filmcraft_engine::project::{ClipId, Sequence};
+use litecraft_engine::project::{ClipId, Sequence};
 use serde_json::json;
 
 driver! {
@@ -99,7 +99,7 @@ fn join_through_edits_joins_only_the_right_clicked_cut() {
     let mut d = Driver::new();
     let first = d.seq().video_tracks[0].items[0].clone();
     // two through edits inside the first clip on V1
-    let secs = |t: i64| t as f64 / filmcraft_time::TICKS_PER_SECOND as f64;
+    let secs = |t: i64| t as f64 / litecraft_time::TICKS_PER_SECOND as f64;
     let (start, len) = (secs(first.start.0), secs(first.duration.0));
     for f in [0.3, 0.6] {
         d.exec("playhead.set", json!({"seconds": start + len * f}));

@@ -2,11 +2,11 @@
 
 use std::sync::Arc;
 
-use filmcraft_project::{
+use litecraft_project::{
     BinId, ItemId, ItemKind, Label, MediaIdentity, MediaRef, Project, ScriptColor, ScriptDocument, ScriptElement, ScriptLine, ScriptLineColor, ScriptLineId,
     ScriptMark, ScriptMarkId, ScriptSlate, ScriptSlateId, ScriptTake, ScriptTakeId,
 };
-use filmcraft_time::Tick;
+use litecraft_time::Tick;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -28,11 +28,11 @@ fn text<'a>(p: &'a Value, key: &str, cmd: &str, max_bytes: usize) -> Result<&'a 
 }
 
 fn script_mut<'a>(project: &'a mut Project, item: ItemId, cmd: &str) -> Result<&'a mut ScriptDocument> {
-    project.item_mut(item).and_then(filmcraft_project::ProjectItem::as_script_mut).ok_or_else(|| bad(cmd, "item is not a Script"))
+    project.item_mut(item).and_then(litecraft_project::ProjectItem::as_script_mut).ok_or_else(|| bad(cmd, "item is not a Script"))
 }
 
 fn script<'a>(project: &'a Project, item: ItemId, cmd: &str) -> Result<&'a ScriptDocument> {
-    project.item(item).and_then(filmcraft_project::ProjectItem::as_script).ok_or_else(|| bad(cmd, "item is not a Script"))
+    project.item(item).and_then(litecraft_project::ProjectItem::as_script).ok_or_else(|| bad(cmd, "item is not a Script"))
 }
 
 fn source_identity(project: &Project, source: ItemId) -> Option<MediaIdentity> {
@@ -1134,10 +1134,10 @@ pub fn commands() -> Vec<CommandSpec> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use filmcraft_media::generators::GeneratorSource;
-    use filmcraft_media::{Generator, MediaSource};
-    use filmcraft_project::{MediaClip, MediaRef};
-    use filmcraft_time::{FrameRate, TICKS_PER_SECOND, TimeRange};
+    use litecraft_media::generators::GeneratorSource;
+    use litecraft_media::{Generator, MediaSource};
+    use litecraft_project::{MediaClip, MediaRef};
+    use litecraft_time::{FrameRate, TICKS_PER_SECOND, TimeRange};
 
     fn source(s: &mut Session, name: &str, fingerprint: u64) -> ItemId {
         let generator = Generator::CountingLeader;
@@ -1173,7 +1173,7 @@ mod tests {
         doc.lines[4].page = Some("9B".into());
         let cue = doc.lines[2].id.0;
         let item = Arc::make_mut(&mut s.project).add_item("Scene", Label::Blue, ItemKind::Script(Arc::new(doc.clone())), None).0;
-        let reopened = filmcraft_format::decode(&filmcraft_format::encode(&s.project, false)).unwrap();
+        let reopened = litecraft_format::decode(&litecraft_format::encode(&s.project, false)).unwrap();
         assert_eq!(reopened.project.item(ItemId(item)).unwrap().as_script().unwrap(), &doc);
         let section = s.execute("script.copySection", json!({"item":item,"startLine":doc.lines[0].id,"endLine":doc.lines[5].id,"slates":[]})).unwrap();
         s.execute("script.pasteSection", json!({"item":item,"section":section})).unwrap();
@@ -1210,7 +1210,7 @@ mod tests {
         assert_eq!(doc.lines[4..], before_doc.lines[1..]);
         assert_eq!(doc.slates, before.item(ItemId(item)).unwrap().as_script().unwrap().slates);
         let after = s.project.clone();
-        let reopened = filmcraft_format::decode(&filmcraft_format::encode(&s.project, false)).unwrap();
+        let reopened = litecraft_format::decode(&litecraft_format::encode(&s.project, false)).unwrap();
         assert_eq!(&reopened.project, s.project.as_ref());
         s.execute("edit.undo", json!({})).unwrap();
         assert_eq!(s.project.as_ref(), before.as_ref());
@@ -1260,7 +1260,7 @@ mod tests {
         let positioned = s.project.item(ItemId(script)).unwrap().as_script().unwrap().clone();
         assert_eq!(positioned.slates[0].thumbnail_x, Some(1.75));
         assert!(positioned.validate().is_ok());
-        let reopened = filmcraft_format::decode(&filmcraft_format::encode(&s.project, false)).unwrap();
+        let reopened = litecraft_format::decode(&litecraft_format::encode(&s.project, false)).unwrap();
         assert_eq!(reopened.project.item(ItemId(script)).unwrap().as_script().unwrap(), &positioned);
         assert!(
             s.execute("script.addTake", json!({"item":script,"slate":added["slate"],"source":media.0,"startLine":rows[0],"endLine":rows[1],"x":0.5})).is_err()
@@ -1339,8 +1339,8 @@ mod tests {
             .unwrap();
         s.execute("script.setCoverage", json!({"item":script,"take":take,"startLine":first,"endLine":first})).unwrap();
         assert!(s.execute("script.cueMark", json!({"item":script,"take":take,"mark":mark})).is_err(), "a hidden mark cannot cue Source");
-        let bytes = filmcraft_format::encode(&s.project, false);
-        let loaded = filmcraft_format::decode(&bytes).unwrap();
+        let bytes = litecraft_format::encode(&s.project, false);
+        let loaded = litecraft_format::decode(&bytes).unwrap();
         let saved_take = loaded.project.item(ItemId(script)).unwrap().as_script().unwrap().take(ScriptTakeId(take)).unwrap();
         assert_eq!(saved_take.marks[0].id.0, mark);
         assert_eq!(saved_take.marks[0].line.0, middle);
@@ -1395,8 +1395,8 @@ mod tests {
         }
         // No visible anchors means Source In; hidden marks must not interpolate.
         assert_eq!(s.execute("script.cueLine", json!({"item":script,"take":take,"line":rows[2]})).unwrap()["time"], 0);
-        let bytes = filmcraft_format::encode(&s.project, false);
-        let loaded = filmcraft_format::decode(&bytes).unwrap();
+        let bytes = litecraft_format::encode(&s.project, false);
+        let loaded = litecraft_format::decode(&bytes).unwrap();
         assert_eq!(loaded.project.item(ItemId(script)).unwrap().as_script().unwrap().take(ScriptTakeId(take)).unwrap(), &hidden);
         s.execute("edit.undo", json!({})).unwrap();
         assert_eq!(stored(&s).marks, original.marks);
@@ -1435,7 +1435,7 @@ mod tests {
         s.execute("script.deleteLine", json!({"item":script,"line":rows[4]})).unwrap();
         let after_delete = stored(&s);
         assert_eq!(after_delete.marks.iter().map(|mark| mark.id.0).collect::<Vec<_>>(), marks[..3]);
-        assert_eq!(after_delete.offscreen_lines, vec![filmcraft_project::ScriptLineId(rows[0])]);
+        assert_eq!(after_delete.offscreen_lines, vec![litecraft_project::ScriptLineId(rows[0])]);
         assert_eq!(after_delete.line_colors.len(), 1);
         s.project.item(ItemId(script)).unwrap().as_script().unwrap().validate().unwrap();
     }
@@ -1507,7 +1507,7 @@ mod tests {
                 .is_err()
         );
         assert!(s.execute("script.setMarkTime", json!({"item":script,"take":take,"mark":mark,"sourceTime":i64::MAX})).is_err());
-        let opened = filmcraft_format::decode(&filmcraft_format::encode(&s.project, false)).unwrap();
+        let opened = litecraft_format::decode(&litecraft_format::encode(&s.project, false)).unwrap();
         let saved = opened.project.item(ItemId(script)).unwrap().as_script().unwrap().take(ScriptTakeId(take)).unwrap();
         assert_eq!(saved.line_colors[0].color, ScriptColor::Rose);
         assert_eq!(saved.offscreen_lines.len(), 2);
@@ -1594,7 +1594,7 @@ mod tests {
         assert_eq!(first.offscreen_lines[0].0, ids[2]);
         assert_eq!(doc.slates[0].thumbnail_line, Some(ScriptLineId(ids[3])));
         assert_eq!(doc.slates[0].thumbnail_x, Some(0.3));
-        let reopened = filmcraft_format::decode(&filmcraft_format::encode(&s.project, false)).unwrap();
+        let reopened = litecraft_format::decode(&litecraft_format::encode(&s.project, false)).unwrap();
         assert_eq!(reopened.project.item(ItemId(script)).unwrap().as_script().unwrap().slates[0].thumbnail_line, Some(ScriptLineId(ids[3])));
         assert_eq!(reopened.project.item(ItemId(script)).unwrap().as_script().unwrap().slates[0].thumbnail_x, Some(0.3));
         assert!(s.execute("script.shiftSlate", json!({"item":script,"slate":slate,"delta":2})).is_err());
@@ -1620,7 +1620,7 @@ mod tests {
         s.execute("script.setThumbnailTime", json!({"item":script,"take":b,"time":TICKS_PER_SECOND})).unwrap();
         assert!(s.execute("script.moveTake", json!({"item":script,"take":a,"direction":-1})).is_err());
         s.execute("script.moveTake", json!({"item":script,"take":b,"direction":-1})).unwrap();
-        let restored = filmcraft_format::decode(&filmcraft_format::encode(&s.project, false)).unwrap();
+        let restored = litecraft_format::decode(&litecraft_format::encode(&s.project, false)).unwrap();
         let takes = &restored.project.item(ItemId(script)).unwrap().as_script().unwrap().slates[0].takes;
         assert_eq!((takes[0].id.0, takes[1].id.0), (b, a));
         assert_eq!(takes[0].thumbnail_time, Some(Tick(TICKS_PER_SECOND)));
@@ -1724,7 +1724,7 @@ mod tests {
             assert_eq!(s.project.item(ItemId(*item)).unwrap().as_script().unwrap(), &expected);
         }
         let after = s.project.clone();
-        let reopened = filmcraft_format::decode(&filmcraft_format::encode(&s.project, false)).unwrap();
+        let reopened = litecraft_format::decode(&litecraft_format::encode(&s.project, false)).unwrap();
         assert_eq!(&reopened.project, s.project.as_ref());
         s.execute("edit.undo", json!({})).unwrap();
         assert_eq!(s.project.as_ref(), before.as_ref());

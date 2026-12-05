@@ -6,10 +6,10 @@
 
 use std::sync::Arc;
 
-use filmcraft_color::{ColorInfo, Matrix, Range, Transfer};
-use filmcraft_frame::{AudioBuffer, VideoFrame};
-use filmcraft_media::{FrameRequest, MediaError, MediaInfo, MediaKind, MediaSource, SharedSource, VideoStreamInfo};
-use filmcraft_time::{FrameRate, Tick};
+use litecraft_color::{ColorInfo, Matrix, Range, Transfer};
+use litecraft_frame::{AudioBuffer, VideoFrame};
+use litecraft_media::{FrameRequest, MediaError, MediaInfo, MediaKind, MediaSource, SharedSource, VideoStreamInfo};
+use litecraft_time::{FrameRate, Tick};
 
 use crate::CodecError;
 use crate::gop::{GopCache, VideoSamples};
@@ -41,10 +41,10 @@ pub(crate) fn apv_pixfmt_label(chroma: craft_video::apv::ChromaFormat, bit_depth
 
 impl ApvSource {
     pub fn open(name: &str, bytes: Arc<[u8]>) -> crate::Result<Self> {
-        Self::open_reader(name, Arc::new(filmcraft_media::reader::MemReader(bytes)))
+        Self::open_reader(name, Arc::new(litecraft_media::reader::MemReader(bytes)))
     }
 
-    pub fn open_reader(name: &str, reader: filmcraft_media::SharedReader) -> crate::Result<Self> {
+    pub fn open_reader(name: &str, reader: litecraft_media::SharedReader) -> crate::Result<Self> {
         let len = reader.len();
         let mut samples = Vec::new();
         let mut pos = 0u64;
@@ -70,9 +70,9 @@ impl ApvSource {
         let Some(&(off0, sz0)) = samples.first() else {
             return Err(CodecError::Container("APV: no valid access units".into()));
         };
-        let first = filmcraft_media::reader::read_range(&*reader, off0, sz0 as usize).map_err(|e| CodecError::Container(e.to_string()))?;
+        let first = litecraft_media::reader::read_range(&*reader, off0, sz0 as usize).map_err(|e| CodecError::Container(e.to_string()))?;
         let fh = craft_video::apv::probe(&first).map_err(|e| CodecError::Decode(e.to_string()))?;
-        let mut color = ColorInfo { matrix: filmcraft_frame::default_matrix(fh.width, fh.height), ..ColorInfo::REC709 };
+        let mut color = ColorInfo { matrix: litecraft_frame::default_matrix(fh.width, fh.height), ..ColorInfo::REC709 };
         let mut explicit_color = None;
         let codes = fh.color_description_present.then_some(crate::stream_color::ColorCodes {
             primaries: fh.color.primaries,
@@ -148,7 +148,7 @@ impl VideoSamples for ApvVideo<'_> {
     }
     fn read(&self, i: usize) -> crate::Result<Vec<u8>> {
         let (off, sz) = self.0.samples.get(i).copied().ok_or_else(|| CodecError::Container("sample index out of range".into()))?;
-        filmcraft_media::reader::read_range(&*self.0.bytes.0, off, sz as usize).map_err(|e| CodecError::Container(e.to_string()))
+        litecraft_media::reader::read_range(&*self.0.bytes.0, off, sz as usize).map_err(|e| CodecError::Container(e.to_string()))
     }
     fn make_decoder(&self) -> crate::Result<Box<dyn VideoDecoder>> {
         Ok(Box::new(ApvDecoder))
@@ -177,7 +177,7 @@ pub fn opener(name: &str, bytes: Arc<[u8]>) -> Option<Result<SharedSource, Media
     Some(ApvSource::open(name, bytes).map(|s| Arc::new(s) as SharedSource).map_err(Into::into))
 }
 
-pub fn reader_opener(name: &str, head: &[u8], reader: &filmcraft_media::SharedReader) -> Option<Result<SharedSource, MediaError>> {
+pub fn reader_opener(name: &str, head: &[u8], reader: &litecraft_media::SharedReader) -> Option<Result<SharedSource, MediaError>> {
     if !sniff(head) {
         return None;
     }

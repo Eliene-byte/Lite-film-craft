@@ -12,8 +12,8 @@
 //! (the `hvc1` sample entry).
 
 use craft_video::hevc::decode::params::Sps;
-use filmcraft_bitstream::unescape_rbsp;
-use filmcraft_isobmff::{HevcConfig, HevcNalArray};
+use litecraft_bitstream::unescape_rbsp;
+use litecraft_isobmff::{HevcConfig, HevcNalArray};
 
 use super::{Codec, nal_type};
 

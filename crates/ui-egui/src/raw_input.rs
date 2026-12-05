@@ -12,11 +12,11 @@ pub(crate) fn drop_native_input(raw_input: &mut egui::RawInput) {
 mod native_window_input_tests {
     use serde_json::json;
 
-    use crate::FilmcraftApp;
+    use crate::LitecraftApp;
     use egui_kittest::Harness;
-    use filmcraft_engine::Session;
+    use litecraft_engine::Session;
 
-    fn step(h: &mut Harness<'static, FilmcraftApp>) {
+    fn step(h: &mut Harness<'static, LitecraftApp>) {
         let ctx = h.ctx.clone();
         let mut raw = std::mem::take(h.input_mut());
         eframe::App::raw_input_hook(h.state_mut(), &ctx, &mut raw);
@@ -25,7 +25,7 @@ mod native_window_input_tests {
         h.step();
     }
 
-    fn clips(h: &Harness<'static, FilmcraftApp>) -> usize {
+    fn clips(h: &Harness<'static, LitecraftApp>) -> usize {
         h.state().session.active_sequence().map_or(0, |q| q.video_tracks.iter().map(|t| t.items.len()).sum())
     }
 
@@ -41,7 +41,7 @@ mod native_window_input_tests {
         s.execute("file.newSequence", json!({"name": "Drop test", "width": 1280, "height": 720, "fps": 24})).unwrap();
         let mut h = Harness::builder().with_size(egui::vec2(1600.0, 980.0)).build_eframe(move |cc| {
             crate::framework::install_headless(&cc.egui_ctx);
-            FilmcraftApp::new(s)
+            LitecraftApp::new(s)
         });
         for _ in 0..4 {
             step(&mut h);

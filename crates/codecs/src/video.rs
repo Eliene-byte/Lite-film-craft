@@ -1,7 +1,7 @@
 //! The video decoder trait and the built-in Motion-JPEG decoder.
 
-use filmcraft_frame::VideoFrame;
-use filmcraft_isobmff::{CodecConfig, SampleEntry};
+use litecraft_frame::VideoFrame;
+use litecraft_isobmff::{CodecConfig, SampleEntry};
 
 use crate::{CodecError, Result};
 
@@ -36,17 +36,17 @@ pub trait VideoDecoder: Send {
     }
     /// Whether `sample` can be left out without changing any other picture: a non-reference
     /// picture. Decoding forward to a frame while catching up skips such samples when their
-    /// frames are late ([`filmcraft_media::cancel::catch_up`]). False when unknown.
+    /// frames are late ([`litecraft_media::cancel::catch_up`]). False when unknown.
     fn is_disposable(&self, _sample: &[u8]) -> bool {
         false
     }
     /// Draft decoding for reduced-resolution playback (off by default; see
-    /// [`filmcraft_media::cancel::with_draft`]): samples fed from now on may be decoded with
+    /// [`litecraft_media::cancel::with_draft`]): samples fed from now on may be decoded with
     /// shortcuts that only change pictures nothing references, which come out flagged
     /// [`DecodedFrame::draft`]. Decoders without such a mode ignore it.
     fn set_draft(&mut self, _on: bool) {}
     /// Made with fewer worker threads than a decoder for playback gets, because it was made for
-    /// background work ([`filmcraft_media::cancel::with_background`]). A request for a monitor
+    /// background work ([`litecraft_media::cancel::with_background`]). A request for a monitor
     /// replaces such a decoder.
     fn thread_limited(&self) -> bool {
         false
@@ -93,7 +93,7 @@ pub fn h264_disposable(sample: &[u8], length_size: usize) -> bool {
 /// [`h264_disposable`] for an Annex B (start-code) sample.
 pub fn h264_disposable_annexb(sample: &[u8]) -> bool {
     let mut slices = 0;
-    for n in filmcraft_bitstream::annexb_nals(sample) {
+    for n in litecraft_bitstream::annexb_nals(sample) {
         let Some(&h) = n.first() else { continue };
         if (1..=5).contains(&(h & 0x1f)) {
             if h & 0x60 != 0 {
@@ -143,19 +143,19 @@ pub(crate) fn tight_plane<T: Copy>(src: Vec<T>, stride: usize, w: usize, h: usiz
 /// report it: BT.709 by default with the matrix guessed from the size, the signalled primaries,
 /// matrix and transfer when known, and full range when flagged. Shared by the software and
 /// hardware decoders so the two are interchangeable.
-pub fn vui_color(width: u32, height: u32, primaries: u8, matrix: u8, transfer: u8, full_range: bool) -> filmcraft_color::ColorInfo {
-    let mut color = filmcraft_color::ColorInfo { matrix: filmcraft_frame::default_matrix(width, height), ..filmcraft_color::ColorInfo::REC709 };
+pub fn vui_color(width: u32, height: u32, primaries: u8, matrix: u8, transfer: u8, full_range: bool) -> litecraft_color::ColorInfo {
+    let mut color = litecraft_color::ColorInfo { matrix: litecraft_frame::default_matrix(width, height), ..litecraft_color::ColorInfo::REC709 };
     if let Some(p) = primaries_from_code(primaries) {
         color.primaries = p;
     }
-    if let Some(m) = filmcraft_color::Matrix::from_code(matrix) {
+    if let Some(m) = litecraft_color::Matrix::from_code(matrix) {
         color.matrix = m;
     }
-    if let Some(t) = filmcraft_color::Transfer::from_code(transfer) {
+    if let Some(t) = litecraft_color::Transfer::from_code(transfer) {
         color.transfer = t;
     }
     if full_range {
-        color.range = filmcraft_color::Range::Full;
+        color.range = litecraft_color::Range::Full;
     }
     color
 }
@@ -167,12 +167,12 @@ pub fn sar_par(sar: (u16, u16)) -> (u32, u32) {
 
 /// NAL length-prefix size of an `avcC` record (byte 4: lengthSizeMinusOne).
 pub fn avcc_length_size(avcc: &[u8]) -> usize {
-    filmcraft_isobmff::avcc_length_size(avcc)
+    litecraft_isobmff::avcc_length_size(avcc)
 }
 
 /// NAL length-prefix size and highest TemporalId of an `hvcC` record.
 pub fn hvcc_length_size_and_tid(hvcc: &[u8]) -> (usize, Option<u8>) {
-    filmcraft_isobmff::hvcc_length_size_and_tid(hvcc)
+    litecraft_isobmff::hvcc_length_size_and_tid(hvcc)
 }
 
 /// A factory returns `None` when it does not handle the entry.
@@ -181,7 +181,7 @@ pub type VideoDecoderFactory = fn(&SampleEntry) -> Option<Result<Box<dyn VideoDe
 /// Motion-JPEG / Photo-JPEG (each sample is a complete JPEG).
 pub struct MjpegDecoder;
 
-/// Convert decoded 8-bit Motion JPEG samples to RGBA, reporting a component count FilmCraft cannot show.
+/// Convert decoded 8-bit Motion JPEG samples to RGBA, reporting a component count LiteCraft cannot show.
 fn mjpeg_rgba(samples: &[u8], components: u8) -> Result<Vec<u8>> {
     craft_jpeg::to_rgba8(samples, components)
         .map_err(|craft_jpeg::UnsupportedComponents(n)| CodecError::Decode(format!("unsupported JPEG component count {n}")))
@@ -211,7 +211,7 @@ impl VideoDecoder for MjpegDecoder {
         limits.max_alloc = 512 << 20;
         let decoded = craft_jpeg::decode(&sample, &limits, adobe).map_err(|e| CodecError::Decode(e.to_string()))?;
         let craft_jpeg::Samples::U8(samples) = decoded.samples else {
-            return Err(CodecError::Decode("12-bit Motion JPEG is not supported by FilmCraft frames".into()));
+            return Err(CodecError::Decode("12-bit Motion JPEG is not supported by LiteCraft frames".into()));
         };
         let rgba = mjpeg_rgba(&samples, decoded.components)?;
         Ok(vec![DecodedFrame { pts, frame: VideoFrame::rgba8(decoded.width, decoded.height, rgba), draft: false }])
@@ -245,7 +245,7 @@ pub struct H264Decoder {
 impl H264Decoder {
     /// The worker threads for a decoder made now.
     fn threads_now() -> usize {
-        if filmcraft_media::cancel::background() { BACKGROUND_H264_THREADS.min(h264_threads()) } else { h264_threads() }
+        if litecraft_media::cancel::background() { BACKGROUND_H264_THREADS.min(h264_threads()) } else { h264_threads() }
     }
 
     fn make_inner(avcc: &[u8], threads: usize) -> Result<craft_video::h264::decode::Decoder> {
@@ -282,10 +282,10 @@ impl H264Decoder {
         let frame = VideoFrame {
             width: p.width,
             height: p.height,
-            data: filmcraft_frame::PixelData::Yuv8 { planes: [Arc::new(y), Arc::new(u), Arc::new(v)], chroma: filmcraft_frame::Chroma::C420, alpha: None },
+            data: litecraft_frame::PixelData::Yuv8 { planes: [Arc::new(y), Arc::new(u), Arc::new(v)], chroma: litecraft_frame::Chroma::C420, alpha: None },
             color,
             par,
-            pts: filmcraft_time::Tick::ZERO,
+            pts: litecraft_time::Tick::ZERO,
         };
         DecodedFrame { pts: p.pts, frame, draft }
     }
@@ -316,7 +316,7 @@ impl VideoDecoder for H264Decoder {
         }
     }
     fn name(&self) -> &str {
-        "FilmCraft H.264"
+        "LiteCraft H.264"
     }
     fn thread_limited(&self) -> bool {
         self.threads < h264_threads()
@@ -336,7 +336,7 @@ impl VideoDecoder for H264Decoder {
         // so is a non-IDR one with a recovery point SEI of recovery_frame_cnt 0 (open GOP), the
         // same rule as the transport stream splitter's `key`.
         (self.length_size == 0).then(|| {
-            filmcraft_bitstream::annexb_nals(sample).iter().any(|n| match n.first().map(|h| h & 0x1f) {
+            litecraft_bitstream::annexb_nals(sample).iter().any(|n| match n.first().map(|h| h & 0x1f) {
                 Some(5) => true,
                 Some(6) => craft_media::mpegts::sei_has_recovery_point(n),
                 _ => false,
@@ -346,9 +346,9 @@ impl VideoDecoder for H264Decoder {
 }
 
 /// The H.264 decoder's output planes come from the frames the caches evicted
-/// (`filmcraft_frame::pool`) instead of the allocator.
+/// (`litecraft_frame::pool`) instead of the allocator.
 fn recycle_h264_planes() {
-    craft_video::h264::decode::set_plane_allocator(filmcraft_frame::pool::take_u8);
+    craft_video::h264::decode::set_plane_allocator(litecraft_frame::pool::take_u8);
 }
 
 /// Worker threads each H.264 decoder uses (frame threading; 1 on wasm).
@@ -388,8 +388,8 @@ impl HevcDecoder {
         let (cw, ch) = (p.chroma_width as usize, p.chroma_height as usize);
         let (ys, uvs) = (p.y_stride, p.uv_stride);
         let chroma = match p.chroma {
-            ChromaFormat::C420 => filmcraft_frame::Chroma::C420,
-            ChromaFormat::C422 => filmcraft_frame::Chroma::C422,
+            ChromaFormat::C420 => litecraft_frame::Chroma::C420,
+            ChromaFormat::C422 => litecraft_frame::Chroma::C422,
         };
         let wide = |pl: Plane| -> Vec<u16> {
             match pl {
@@ -398,12 +398,12 @@ impl HevcDecoder {
             }
         };
         let data = match (p.y, p.u, p.v) {
-            (Plane::U8(y), Plane::U8(u), Plane::U8(v)) => filmcraft_frame::PixelData::Yuv8 {
+            (Plane::U8(y), Plane::U8(u), Plane::U8(v)) => litecraft_frame::PixelData::Yuv8 {
                 planes: [Arc::new(tight_plane(y, ys, w, h)), Arc::new(tight_plane(u, uvs, cw, ch)), Arc::new(tight_plane(v, uvs, cw, ch))],
                 chroma,
                 alpha: None,
             },
-            (y, u, v) => filmcraft_frame::PixelData::Yuv16 {
+            (y, u, v) => litecraft_frame::PixelData::Yuv16 {
                 planes: [Arc::new(tight_plane(wide(y), ys, w, h)), Arc::new(tight_plane(wide(u), uvs, cw, ch)), Arc::new(tight_plane(wide(v), uvs, cw, ch))],
                 chroma,
                 bits: p.bit_depth,
@@ -412,7 +412,7 @@ impl HevcDecoder {
         };
         let color = vui_color(p.width, p.height, p.color.primaries, p.color.matrix, p.color.transfer, p.color.full_range);
         let par = sar_par(p.sar);
-        let frame = VideoFrame { width: p.width, height: p.height, data, color, par, pts: filmcraft_time::Tick::ZERO };
+        let frame = VideoFrame { width: p.width, height: p.height, data, color, par, pts: litecraft_time::Tick::ZERO };
         DecodedFrame { pts: p.pts, frame, draft: p.draft }
     }
 }
@@ -441,7 +441,7 @@ impl VideoDecoder for HevcDecoder {
         }
     }
     fn name(&self) -> &str {
-        "FilmCraft HEVC"
+        "LiteCraft HEVC"
     }
     fn is_disposable(&self, sample: &[u8]) -> bool {
         hevc_disposable(sample, self.length_size, self.highest_tid)
@@ -453,7 +453,7 @@ impl VideoDecoder for HevcDecoder {
         // Annex B samples carry their parameter sets: an IDR / CRA / BLA access unit is a
         // starting point.
         (self.length_size == 0)
-            .then(|| filmcraft_bitstream::annexb_nals(sample).iter().any(|n| n.first().is_some_and(|h| (16..=21).contains(&((h >> 1) & 0x3F)))))
+            .then(|| litecraft_bitstream::annexb_nals(sample).iter().any(|n| n.first().is_some_and(|h| (16..=21).contains(&((h >> 1) & 0x3F)))))
     }
 }
 
@@ -470,13 +470,13 @@ pub struct Vp9Decoder {
     dec: craft_video::vp9::decode::Decoder,
     /// Container colour (vpcC / Matroska `Colour`): transfer and primaries are not in the VP9
     /// bitstream.
-    transfer: Option<filmcraft_color::Transfer>,
-    primaries: Option<filmcraft_color::Primaries>,
+    transfer: Option<litecraft_color::Transfer>,
+    primaries: Option<litecraft_color::Primaries>,
 }
 
 /// Colour primaries from an ISO/IEC 23091-2 code.
-pub(crate) fn primaries_from_code(c: u8) -> Option<filmcraft_color::Primaries> {
-    use filmcraft_color::Primaries;
+pub(crate) fn primaries_from_code(c: u8) -> Option<litecraft_color::Primaries> {
+    use litecraft_color::Primaries;
     match c {
         1 => Some(Primaries::Bt709),
         5 => Some(Primaries::Bt601_625),
@@ -488,10 +488,10 @@ pub(crate) fn primaries_from_code(c: u8) -> Option<filmcraft_color::Primaries> {
 }
 
 impl Vp9Decoder {
-    pub fn new(cfg: Option<&filmcraft_isobmff::VpcConfig>) -> Self {
+    pub fn new(cfg: Option<&litecraft_isobmff::VpcConfig>) -> Self {
         Self {
             dec: craft_video::vp9::decode::Decoder::new(),
-            transfer: cfg.and_then(|c| filmcraft_color::Transfer::from_code(c.transfer_characteristics)),
+            transfer: cfg.and_then(|c| litecraft_color::Transfer::from_code(c.transfer_characteristics)),
             primaries: cfg.and_then(|c| primaries_from_code(c.colour_primaries)),
         }
     }
@@ -499,8 +499,8 @@ impl Vp9Decoder {
     /// `None` for a picture whose planes mix sample types (never produced by the decoder).
     fn convert(&self, p: craft_video::vp9::decode::Picture) -> Option<DecodedFrame> {
         use craft_video::vp9::decode::Plane;
-        use filmcraft_color::Range;
-        use filmcraft_frame::{Chroma, PixelData};
+        use litecraft_color::Range;
+        use litecraft_frame::{Chroma, PixelData};
         use std::sync::Arc;
         let (w, h) = (p.width as usize, p.height as usize);
         let (cw, ch) = (p.chroma_width as usize, p.chroma_height as usize);
@@ -515,7 +515,7 @@ impl Vp9Decoder {
                 rgba.extend_from_slice(&[(p.v.get(i) >> shift) as u8, (p.y.get(i) >> shift) as u8, (p.u.get(i) >> shift) as u8, 255]);
             }
             let mut frame = VideoFrame::rgba8(p.width, p.height, rgba);
-            frame.color = filmcraft_color::ColorInfo { range: Range::Full, transfer: filmcraft_color::Transfer::Srgb, ..color };
+            frame.color = litecraft_color::ColorInfo { range: Range::Full, transfer: litecraft_color::Transfer::Srgb, ..color };
             return Some(DecodedFrame { pts, frame, draft });
         }
         // 4:4:0 has no frame format of its own: chroma rows are repeated to 4:4:4.
@@ -553,7 +553,7 @@ impl Vp9Decoder {
         // render_size (the intended display size) is not applied: the container's display
         // dimensions / pixel aspect describe the presentation.
         let par = (1, 1);
-        Some(DecodedFrame { pts, frame: VideoFrame { width: p.width, height: p.height, data, color, par, pts: filmcraft_time::Tick::ZERO }, draft })
+        Some(DecodedFrame { pts, frame: VideoFrame { width: p.width, height: p.height, data, color, par, pts: litecraft_time::Tick::ZERO }, draft })
     }
 }
 
@@ -569,7 +569,7 @@ impl VideoDecoder for Vp9Decoder {
         self.dec.reset();
     }
     fn name(&self) -> &str {
-        "FilmCraft VP9"
+        "LiteCraft VP9"
     }
     fn set_draft(&mut self, on: bool) {
         self.dec.set_draft(on);
@@ -587,7 +587,7 @@ pub fn vp9_factory(e: &SampleEntry) -> Option<Result<Box<dyn VideoDecoder>>> {
 }
 
 /// VP8 container adapter (RFC 6386): WebM / Matroska `V_VP8` and MP4 `vp08`.
-/// The bitstream decoder is provided by craft-video; this adapter maps its pictures into FilmCraft frames.
+/// The bitstream decoder is provided by craft-video; this adapter maps its pictures into LiteCraft frames.
 pub struct Vp8Decoder {
     dec: craft_video::vp8::Decoder,
 }
@@ -605,12 +605,12 @@ impl Vp8Decoder {
     }
 
     fn convert(p: craft_video::vp8::Picture) -> DecodedFrame {
-        use filmcraft_frame::{Chroma, PixelData};
+        use litecraft_frame::{Chroma, PixelData};
         use std::sync::Arc;
         // color_space 0 is BT.601 YUV (RFC 6386 9.2), studio swing; a container's Colour wins
-        let color = filmcraft_color::ColorInfo { matrix: filmcraft_color::Matrix::Bt601, ..filmcraft_color::ColorInfo::REC709 };
+        let color = litecraft_color::ColorInfo { matrix: litecraft_color::Matrix::Bt601, ..litecraft_color::ColorInfo::REC709 };
         let data = PixelData::Yuv8 { planes: [Arc::new(p.y), Arc::new(p.u), Arc::new(p.v)], chroma: Chroma::C420, alpha: None };
-        let frame = VideoFrame { width: p.width, height: p.height, data, color, par: (1, 1), pts: filmcraft_time::Tick::ZERO };
+        let frame = VideoFrame { width: p.width, height: p.height, data, color, par: (1, 1), pts: litecraft_time::Tick::ZERO };
         DecodedFrame { pts: p.pts, frame, draft: false }
     }
 }
@@ -628,7 +628,7 @@ impl VideoDecoder for Vp8Decoder {
         self.dec.reset();
     }
     fn name(&self) -> &str {
-        "FilmCraft VP8"
+        "LiteCraft VP8"
     }
     fn is_random_access(&self, sample: &[u8]) -> Option<bool> {
         Some(craft_video::vp8::is_keyframe(sample))
@@ -663,9 +663,9 @@ impl Av1Decoder {
         // (shared with the hardware decoders: `hw_frame::av1_color`)
         let color = crate::hw_frame::av1_color(p.width, p.height, p.matrix_coefficients, p.transfer_characteristics, p.color_primaries, p.full_range);
         let chroma = match (p.subsampling_x, p.subsampling_y) {
-            (1, 1) => filmcraft_frame::Chroma::C420,
-            (1, 0) => filmcraft_frame::Chroma::C422,
-            _ => filmcraft_frame::Chroma::C444,
+            (1, 1) => litecraft_frame::Chroma::C420,
+            (1, 0) => litecraft_frame::Chroma::C422,
+            _ => litecraft_frame::Chroma::C444,
         };
         let cw = (w + p.subsampling_x as usize) >> p.subsampling_x;
         let ch = (h + p.subsampling_y as usize) >> p.subsampling_y;
@@ -676,11 +676,11 @@ impl Av1Decoder {
         }
         let data = if p.bit_depth == 8 {
             let to8 = |p: Vec<u16>| Arc::new(p.into_iter().map(|v| v as u8).collect::<Vec<u8>>());
-            filmcraft_frame::PixelData::Yuv8 { planes: [to8(y), to8(u), to8(v)], chroma, alpha: None }
+            litecraft_frame::PixelData::Yuv8 { planes: [to8(y), to8(u), to8(v)], chroma, alpha: None }
         } else {
-            filmcraft_frame::PixelData::Yuv16 { planes: [Arc::new(y), Arc::new(u), Arc::new(v)], chroma, bits: p.bit_depth as u32, alpha: None }
+            litecraft_frame::PixelData::Yuv16 { planes: [Arc::new(y), Arc::new(u), Arc::new(v)], chroma, bits: p.bit_depth as u32, alpha: None }
         };
-        DecodedFrame { pts, frame: VideoFrame { width: p.width, height: p.height, data, color, par: (1, 1), pts: filmcraft_time::Tick::ZERO }, draft }
+        DecodedFrame { pts, frame: VideoFrame { width: p.width, height: p.height, data, color, par: (1, 1), pts: litecraft_time::Tick::ZERO }, draft }
     }
 }
 
@@ -717,7 +717,7 @@ impl VideoDecoder for Av1Decoder {
         self.primed = false;
     }
     fn name(&self) -> &str {
-        "FilmCraft AV1"
+        "LiteCraft AV1"
     }
     fn set_draft(&mut self, on: bool) {
         self.dec.set_draft(on);
@@ -742,20 +742,20 @@ impl VideoDecoder for ProResDecoder {
         use std::sync::Arc;
         let f = decode_prores_frame(sample).map_err(|e| CodecError::Decode(e.to_string()))?;
         let chroma = match f.chroma {
-            craft_video::prores::ChromaFormat::Yuv422 => filmcraft_frame::Chroma::C422,
-            craft_video::prores::ChromaFormat::Yuv444 => filmcraft_frame::Chroma::C444,
+            craft_video::prores::ChromaFormat::Yuv422 => litecraft_frame::Chroma::C422,
+            craft_video::prores::ChromaFormat::Yuv444 => litecraft_frame::Chroma::C444,
         };
-        let mut color = filmcraft_color::ColorInfo::REC709;
-        if let Some(m) = filmcraft_color::Matrix::from_code(f.color.matrix) {
+        let mut color = litecraft_color::ColorInfo::REC709;
+        if let Some(m) = litecraft_color::Matrix::from_code(f.color.matrix) {
             color.matrix = m;
         }
-        if let Some(t) = filmcraft_color::Transfer::from_code(f.color.transfer) {
+        if let Some(t) = litecraft_color::Transfer::from_code(f.color.transfer) {
             color.transfer = t;
         }
         let frame = VideoFrame {
             width: f.width,
             height: f.height,
-            data: filmcraft_frame::PixelData::Yuv16 {
+            data: litecraft_frame::PixelData::Yuv16 {
                 planes: [Arc::new(f.y), Arc::new(f.cb), Arc::new(f.cr)],
                 chroma,
                 bits: f.bit_depth as u32,
@@ -763,7 +763,7 @@ impl VideoDecoder for ProResDecoder {
             },
             color,
             par: (1, 1),
-            pts: filmcraft_time::Tick::ZERO,
+            pts: litecraft_time::Tick::ZERO,
         };
         Ok(vec![DecodedFrame { pts, frame, draft: false }])
     }
@@ -772,7 +772,7 @@ impl VideoDecoder for ProResDecoder {
     }
     fn reset(&mut self) {}
     fn name(&self) -> &str {
-        "FilmCraft ProRes"
+        "LiteCraft ProRes"
     }
     fn intra_only(&self) -> bool {
         true
@@ -791,23 +791,23 @@ pub struct ApvDecoder;
 pub fn apv_to_video_frame(f: craft_video::apv::Frame) -> VideoFrame {
     use std::sync::Arc;
     let chroma = match f.chroma {
-        craft_video::apv::ChromaFormat::Yuv422 => filmcraft_frame::Chroma::C422,
+        craft_video::apv::ChromaFormat::Yuv422 => litecraft_frame::Chroma::C422,
         craft_video::apv::ChromaFormat::Monochrome | craft_video::apv::ChromaFormat::Yuv444 | craft_video::apv::ChromaFormat::Yuv4444 => {
-            filmcraft_frame::Chroma::C444
+            litecraft_frame::Chroma::C444
         }
     };
-    let mut color = filmcraft_color::ColorInfo { matrix: filmcraft_frame::default_matrix(f.width, f.height), ..filmcraft_color::ColorInfo::REC709 };
-    if let Some(m) = filmcraft_color::Matrix::from_code(f.color.matrix) {
+    let mut color = litecraft_color::ColorInfo { matrix: litecraft_frame::default_matrix(f.width, f.height), ..litecraft_color::ColorInfo::REC709 };
+    if let Some(m) = litecraft_color::Matrix::from_code(f.color.matrix) {
         color.matrix = m;
     }
-    if let Some(t) = filmcraft_color::Transfer::from_code(f.color.transfer) {
+    if let Some(t) = litecraft_color::Transfer::from_code(f.color.transfer) {
         color.transfer = t;
     }
     if let Some(p) = primaries_from_code(f.color.primaries) {
         color.primaries = p;
     }
     if f.color.full_range {
-        color.range = filmcraft_color::Range::Full;
+        color.range = litecraft_color::Range::Full;
     }
     let neutral = 1u16 << f.bit_depth.saturating_sub(1);
     let (cb, cr) = if f.chroma == craft_video::apv::ChromaFormat::Monochrome {
@@ -818,16 +818,16 @@ pub fn apv_to_video_frame(f: craft_video::apv::Frame) -> VideoFrame {
     };
     let data = if f.bit_depth == 8 {
         let to8 = |p: Vec<u16>| Arc::new(p.into_iter().map(|v| v as u8).collect::<Vec<u8>>());
-        filmcraft_frame::PixelData::Yuv8 { planes: [to8(f.y), to8(cb), to8(cr)], chroma, alpha: f.alpha.map(to8) }
+        litecraft_frame::PixelData::Yuv8 { planes: [to8(f.y), to8(cb), to8(cr)], chroma, alpha: f.alpha.map(to8) }
     } else {
-        filmcraft_frame::PixelData::Yuv16 {
+        litecraft_frame::PixelData::Yuv16 {
             planes: [Arc::new(f.y), Arc::new(cb), Arc::new(cr)],
             chroma,
             bits: f.bit_depth as u32,
             alpha: f.alpha.map(Arc::new),
         }
     };
-    VideoFrame { width: f.width, height: f.height, data, color, par: (1, 1), pts: filmcraft_time::Tick::ZERO }
+    VideoFrame { width: f.width, height: f.height, data, color, par: (1, 1), pts: litecraft_time::Tick::ZERO }
 }
 
 impl VideoDecoder for ApvDecoder {
@@ -840,7 +840,7 @@ impl VideoDecoder for ApvDecoder {
     }
     fn reset(&mut self) {}
     fn name(&self) -> &str {
-        "FilmCraft APV"
+        "LiteCraft APV"
     }
     fn intra_only(&self) -> bool {
         true
@@ -859,14 +859,14 @@ pub struct DnxDecoder;
 pub fn dnx_to_video_frame(f: craft_video::dnx::Frame) -> VideoFrame {
     use std::sync::Arc;
     let chroma = match f.chroma {
-        craft_video::dnx::ChromaFormat::Yuv420 => filmcraft_frame::Chroma::C420,
-        craft_video::dnx::ChromaFormat::Yuv422 => filmcraft_frame::Chroma::C422,
-        craft_video::dnx::ChromaFormat::Yuv444 => filmcraft_frame::Chroma::C444,
+        craft_video::dnx::ChromaFormat::Yuv420 => litecraft_frame::Chroma::C420,
+        craft_video::dnx::ChromaFormat::Yuv422 => litecraft_frame::Chroma::C422,
+        craft_video::dnx::ChromaFormat::Yuv444 => litecraft_frame::Chroma::C444,
     };
-    let mut color = filmcraft_color::ColorInfo::REC709;
+    let mut color = litecraft_color::ColorInfo::REC709;
     if matches!(f.color_volume, craft_video::dnx::ColorVolume::Bt2020Ncl | craft_video::dnx::ColorVolume::Bt2020Cl) {
-        color.matrix = filmcraft_color::Matrix::Bt2020Ncl;
-        color.primaries = filmcraft_color::Primaries::Bt2020;
+        color.matrix = litecraft_color::Matrix::Bt2020Ncl;
+        color.primaries = litecraft_color::Primaries::Bt2020;
     }
     let (mut y, mut cb, mut cr) = (f.y, f.cb, f.cr);
     if f.rgb {
@@ -895,11 +895,11 @@ pub fn dnx_to_video_frame(f: craft_video::dnx::Frame) -> VideoFrame {
     };
     let data = if f.bit_depth == 8 {
         let to8 = |p: Vec<u16>| Arc::new(p.into_iter().map(|v| v as u8).collect::<Vec<u8>>());
-        filmcraft_frame::PixelData::Yuv8 { planes: [to8(y), to8(cb), to8(cr)], chroma, alpha: f.alpha.map(to8) }
+        litecraft_frame::PixelData::Yuv8 { planes: [to8(y), to8(cb), to8(cr)], chroma, alpha: f.alpha.map(to8) }
     } else {
-        filmcraft_frame::PixelData::Yuv16 { planes: [Arc::new(y), Arc::new(cb), Arc::new(cr)], chroma, bits: f.bit_depth as u32, alpha: f.alpha.map(Arc::new) }
+        litecraft_frame::PixelData::Yuv16 { planes: [Arc::new(y), Arc::new(cb), Arc::new(cr)], chroma, bits: f.bit_depth as u32, alpha: f.alpha.map(Arc::new) }
     };
-    VideoFrame { width: f.width, height: f.height, data, color, par, pts: filmcraft_time::Tick::ZERO }
+    VideoFrame { width: f.width, height: f.height, data, color, par, pts: litecraft_time::Tick::ZERO }
 }
 
 impl VideoDecoder for DnxDecoder {
@@ -912,7 +912,7 @@ impl VideoDecoder for DnxDecoder {
     }
     fn reset(&mut self) {}
     fn name(&self) -> &str {
-        "FilmCraft DNxHD/DNxHR"
+        "LiteCraft DNxHD/DNxHR"
     }
     fn intra_only(&self) -> bool {
         true
@@ -958,15 +958,15 @@ pub fn mpeg2_sequence_header(sample: &[u8]) -> Option<Vec<u8>> {
 pub fn mpeg2_to_video_frame(p: craft_video::mpeg2::Picture) -> VideoFrame {
     use std::sync::Arc;
     let info = &p.info;
-    let mut color = filmcraft_color::ColorInfo { matrix: filmcraft_frame::default_matrix(p.width, p.height), ..filmcraft_color::ColorInfo::REC709 };
+    let mut color = litecraft_color::ColorInfo { matrix: litecraft_frame::default_matrix(p.width, p.height), ..litecraft_color::ColorInfo::REC709 };
     if info.width <= 1024 && info.height <= 576 {
-        color.primaries = if info.height == 576 || info.height == 608 { filmcraft_color::Primaries::Bt601_625 } else { filmcraft_color::Primaries::Bt601_525 };
+        color.primaries = if info.height == 576 || info.height == 608 { litecraft_color::Primaries::Bt601_625 } else { litecraft_color::Primaries::Bt601_525 };
     }
     if let Some((prim, transfer, matrix)) = info.colour {
-        if let Some(m) = filmcraft_color::Matrix::from_code(matrix) {
+        if let Some(m) = litecraft_color::Matrix::from_code(matrix) {
             color.matrix = m;
         }
-        if let Some(t) = filmcraft_color::Transfer::from_code(transfer) {
+        if let Some(t) = litecraft_color::Transfer::from_code(transfer) {
             color.transfer = t;
         }
         if let Some(pr) = primaries_from_code(prim) {
@@ -974,18 +974,18 @@ pub fn mpeg2_to_video_frame(p: craft_video::mpeg2::Picture) -> VideoFrame {
         }
     }
     let chroma = match p.chroma {
-        craft_video::mpeg2::ChromaFormat::Yuv420 => filmcraft_frame::Chroma::C420,
-        craft_video::mpeg2::ChromaFormat::Yuv422 => filmcraft_frame::Chroma::C422,
-        craft_video::mpeg2::ChromaFormat::Yuv444 => filmcraft_frame::Chroma::C444,
+        craft_video::mpeg2::ChromaFormat::Yuv420 => litecraft_frame::Chroma::C420,
+        craft_video::mpeg2::ChromaFormat::Yuv422 => litecraft_frame::Chroma::C422,
+        craft_video::mpeg2::ChromaFormat::Yuv444 => litecraft_frame::Chroma::C444,
     };
     let par = info.sar;
     VideoFrame {
         width: p.width,
         height: p.height,
-        data: filmcraft_frame::PixelData::Yuv8 { planes: [Arc::new(p.y), Arc::new(p.cb), Arc::new(p.cr)], chroma, alpha: None },
+        data: litecraft_frame::PixelData::Yuv8 { planes: [Arc::new(p.y), Arc::new(p.cb), Arc::new(p.cr)], chroma, alpha: None },
         color,
         par: if par.0 > 0 && par.1 > 0 { par } else { (1, 1) },
-        pts: filmcraft_time::Tick::ZERO,
+        pts: litecraft_time::Tick::ZERO,
     }
 }
 
@@ -1017,7 +1017,7 @@ impl VideoDecoder for Mpeg2Decoder {
         self.prime();
     }
     fn name(&self) -> &str {
-        "FilmCraft MPEG-2"
+        "LiteCraft MPEG-2"
     }
     fn is_random_access(&self, sample: &[u8]) -> Option<bool> {
         Some(craft_video::mpeg2::scan_access_unit(sample).is_intra())
@@ -1033,7 +1033,7 @@ fn is_mpeg2_entry(fourcc: &[u8; 4], raw: &[u8]) -> bool {
     match fourcc {
         b"mp2v" | b"mpg2" | b"m2v1" | b"mpg1" | b"m1v " | b"m1v1" | b"mx3n" | b"mx4n" | b"mx5n" | b"mx3p" | b"mx4p" | b"mx5p" | b"xdhd" | b"xdh2" => true,
         [b'x', b'd', b'v' | b'5', _] | [b'h', b'd', b'v', _] => true,
-        b"mp4v" => filmcraft_isobmff::esds_object_type(raw).is_some_and(|t| (0x60..=0x65).contains(&t) || t == 0x6A),
+        b"mp4v" => litecraft_isobmff::esds_object_type(raw).is_some_and(|t| (0x60..=0x65).contains(&t) || t == 0x6A),
         _ => false,
     }
 }
@@ -1104,7 +1104,7 @@ mod disposable_tests {
 mod hevc_convert_tests {
     use super::HevcDecoder;
     use craft_video::hevc::decode::{ChromaFormat, ColorInfo, Picture, Plane};
-    use filmcraft_frame::{Chroma, PixelData};
+    use litecraft_frame::{Chroma, PixelData};
 
     /// A 4x2 picture whose chroma planes are 2 samples wide and `chroma_height` rows high.
     fn picture(chroma: ChromaFormat, chroma_height: u32, wide: bool) -> Picture {
@@ -1154,7 +1154,7 @@ mod hevc_convert_tests {
 /// Uncompressed AVI and QuickTime pixel layouts from the shared video library.
 pub use craft_video::raw_video::RawFormat;
 
-/// Uncompressed frame decoder retaining FilmCraft timing and color presentation.
+/// Uncompressed frame decoder retaining LiteCraft timing and color presentation.
 pub struct RawVideoDecoder {
     format: RawFormat,
     width: u32,
@@ -1177,20 +1177,20 @@ impl RawVideoDecoder {
         })?;
         match pixels {
             craft_video::raw_video::RawPixels::Rgba(rgba) => Ok(VideoFrame::rgba8(self.width, self.height, rgba)),
-            craft_video::raw_video::RawPixels::Yuv420(planes) => Ok(self.yuv(planes, filmcraft_frame::Chroma::C420)),
-            craft_video::raw_video::RawPixels::Yuv422(planes) => Ok(self.yuv(planes, filmcraft_frame::Chroma::C422)),
+            craft_video::raw_video::RawPixels::Yuv420(planes) => Ok(self.yuv(planes, litecraft_frame::Chroma::C420)),
+            craft_video::raw_video::RawPixels::Yuv422(planes) => Ok(self.yuv(planes, litecraft_frame::Chroma::C422)),
         }
     }
-    fn yuv(&self, planes: [Vec<u8>; 3], chroma: filmcraft_frame::Chroma) -> VideoFrame {
+    fn yuv(&self, planes: [Vec<u8>; 3], chroma: litecraft_frame::Chroma) -> VideoFrame {
         use std::sync::Arc;
         let [y, u, v] = planes;
         VideoFrame {
             width: self.width,
             height: self.height,
-            data: filmcraft_frame::PixelData::Yuv8 { planes: [Arc::new(y), Arc::new(u), Arc::new(v)], chroma, alpha: None },
+            data: litecraft_frame::PixelData::Yuv8 { planes: [Arc::new(y), Arc::new(u), Arc::new(v)], chroma, alpha: None },
             color: vui_color(self.width, self.height, 2, 2, 2, false),
             par: (1, 1),
-            pts: filmcraft_time::Tick::ZERO,
+            pts: litecraft_time::Tick::ZERO,
         }
     }
 }
@@ -1214,7 +1214,7 @@ impl VideoDecoder for RawVideoDecoder {
 #[cfg(test)]
 mod raw_video_tests {
     use super::*;
-    use filmcraft_frame::{Chroma, PixelData};
+    use litecraft_frame::{Chroma, PixelData};
 
     #[test]
     fn uncompressed_frames_keep_their_layout_and_timing() {
@@ -1243,7 +1243,7 @@ mod raw_video_tests {
     }
 }
 
-/// Decode with FilmCraft's historical 1 GiB ProRes output-plane ceiling.
+/// Decode with LiteCraft's historical 1 GiB ProRes output-plane ceiling.
 fn decode_prores_frame(sample: &[u8]) -> std::result::Result<craft_video::prores::Frame, craft_video::prores::Error> {
     let limits = craft_video::prores::DecodeLimits { max_pixels: u64::MAX, max_frame_bytes: 1 << 30 };
     craft_video::prores::decode_frame_with_limits(sample, &craft_video::prores::DecodeOptions::default(), &limits)
@@ -1284,7 +1284,7 @@ mod prores_resource_tests {
     #[test]
     fn prores_decoder_preserves_the_one_gibibyte_plane_limit() {
         // 4:4:4 + 16-bit alpha: four u16 planes. This is 960,000,000 output bytes,
-        // above craft-video's default 300 MiB but below FilmCraft's prior 1 GiB ceiling.
+        // above craft-video's default 300 MiB but below LiteCraft's prior 1 GiB ceiling.
         let data = header(12_000, 10_000);
         assert!(matches!(decode_prores_frame(&data), Err(craft_video::prores::Error::Truncated)));
         assert!(matches!(
@@ -1298,27 +1298,27 @@ mod prores_resource_tests {
     }
 }
 
-/// FilmCraft's historical DNx ceiling: the decoded storage of a whole frame (the coded planes of
+/// LiteCraft's historical DNx ceiling: the decoded storage of a whole frame (the coded planes of
 /// every coding unit plus the output picture) stays within 1 GiB. That covers 8K DNxHR 444 with
 /// alpha (about 570 MB of 16-bit samples), which craft-video's default 256 MiB per-unit plane
 /// budget would refuse.
 const DNX_MAX_FRAME_BYTES: usize = 1 << 30;
 
-/// Decode one DNx frame with craft-video, keeping FilmCraft's 1 GiB whole-frame limit.
+/// Decode one DNx frame with craft-video, keeping LiteCraft's 1 GiB whole-frame limit.
 fn decode_dnx_frame(sample: &[u8]) -> craft_video::dnx::Result<craft_video::dnx::Frame> {
     let h = craft_video::dnx::probe(sample)?;
     check_dnx_frame_budget(&h)?;
     craft_video::dnx::decode_frame_with(sample, &dnx_decode_options())
 }
 
-/// craft-video decode options with the per-unit plane budget raised to FilmCraft's frame ceiling
+/// craft-video decode options with the per-unit plane budget raised to LiteCraft's frame ceiling
 /// (the whole-frame check above is the binding limit).
 fn dnx_decode_options() -> craft_video::dnx::DecodeOptions {
     craft_video::dnx::DecodeOptions { max_decoded_plane_bytes: DNX_MAX_FRAME_BYTES, ..Default::default() }
 }
 
 /// Reject a frame whose decoded storage would exceed [`DNX_MAX_FRAME_BYTES`] before anything is
-/// allocated (the check the FilmCraft-local decoder ran on the first coding-unit header).
+/// allocated (the check the LiteCraft-local decoder ran on the first coding-unit header).
 fn check_dnx_frame_budget(h: &craft_video::dnx::FrameHeader) -> craft_video::dnx::Result<()> {
     use craft_video::dnx::{ChromaFormat, Error};
     const TOO_BIG: Error = Error::Invalid("frame dimensions exceed the decoder memory limit");
@@ -1377,7 +1377,7 @@ mod dnx_resource_tests {
 
     #[test]
     fn dnx_decoder_keeps_the_one_gibibyte_frame_limit() {
-        // Port of the FilmCraft-local `rejects_frames_over_the_memory_limit`: a 16384x16384 4:4:4
+        // Port of the LiteCraft-local `rejects_frames_over_the_memory_limit`: a 16384x16384 4:4:4
         // header with alpha is refused before any plane is allocated.
         let (_, big) = header_only(16384, 16384, true);
         assert!(craft_video::dnx::probe(&big).is_ok());
@@ -1388,7 +1388,7 @@ mod dnx_resource_tests {
     #[test]
     fn dnx_budget_admits_8k_444_with_alpha() {
         // 8K DNxHR 444 with alpha is about 566 MB of decoded storage (one coding unit of four
-        // 16-bit planes is about 283 MB): inside FilmCraft's 1 GiB ceiling, but above
+        // 16-bit planes is about 283 MB): inside LiteCraft's 1 GiB ceiling, but above
         // craft-video's default per-unit budget, so the app must keep raising the shared limit.
         let (h, _) = header_only(8192, 4320, true);
         assert!(check_dnx_frame_budget(&h).is_ok());

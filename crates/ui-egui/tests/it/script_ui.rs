@@ -4,15 +4,15 @@ use std::sync::mpsc::{Sender, channel};
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use filmcraft_engine::Session;
-use filmcraft_project::ItemKind;
-use filmcraft_time::{FrameRate, TICKS_PER_SECOND};
-use filmcraft_ui_egui::FilmcraftApp;
-use filmcraft_ui_egui::control::ControlRequest;
+use litecraft_engine::Session;
+use litecraft_project::ItemKind;
+use litecraft_time::{FrameRate, TICKS_PER_SECOND};
+use litecraft_ui_egui::LitecraftApp;
+use litecraft_ui_egui::control::ControlRequest;
 use serde_json::{Value, json};
 
 struct Driver {
-    harness: Harness<'static, FilmcraftApp>,
+    harness: Harness<'static, LitecraftApp>,
     tx: Sender<ControlRequest>,
     snapshots: Option<std::path::PathBuf>,
 }
@@ -26,14 +26,14 @@ impl Driver {
         let mut session = Session::default();
         session.execute("file.openDemoProject", json!({})).expect("demo project");
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(session).with_control(rx);
-        let snapshots = std::env::var_os("FILMCRAFT_UI_SNAPSHOT_DIR").map(std::path::PathBuf::from);
+        let app = LitecraftApp::new(session).with_control(rx);
+        let snapshots = std::env::var_os("LITECRAFT_UI_SNAPSHOT_DIR").map(std::path::PathBuf::from);
         let mut builder = Harness::builder().with_size(size).with_step_dt(1.0 / 60.0).with_max_steps(10_000);
         if snapshots.is_some() {
             builder = builder.wgpu();
         }
         let harness = builder.build_eframe(move |cc| {
-            filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
+            litecraft_ui_egui::framework::install_headless(&cc.egui_ctx);
             app
         });
         let mut driver = Self { harness, tx, snapshots };
@@ -45,7 +45,7 @@ impl Driver {
     fn arrange_script_panels(&mut self) {
         use craft_behavior::dock::{Node, SplitSize::Ratio};
         use craft_behavior::flow::Axis;
-        use filmcraft_ui_egui::dock::{Layout, PanelKind::*};
+        use litecraft_ui_egui::dock::{Layout, PanelKind::*};
 
         let monitors = Node::split(Axis::Y, Ratio(0.58), Node::tabs(vec![Source, Program, Text], 0), Node::tabs(vec![Project, MediaBrowser], 0));
         let upper = Node::split(Axis::X, Ratio(0.67), Node::tabs(vec![Script], 0), monitors);
@@ -1168,7 +1168,7 @@ fn take_number_reorders_in_one_undo_and_shuttles_only_its_own_picture() {
 
 #[test]
 fn thumbnail_double_click_opens_displayed_candle_in_source_for_playback() {
-    use filmcraft_ui_egui::dock::PanelKind;
+    use litecraft_ui_egui::dock::PanelKind;
     let mut driver = Driver::new();
     let sources: Vec<_> =
         driver.harness.state().session.project.items.values().filter(|item| matches!(item.kind, ItemKind::Media(_))).map(|item| item.id.0).collect();
@@ -1202,19 +1202,19 @@ fn thumbnail_double_click_opens_displayed_candle_in_source_for_playback() {
 
     driver.exec("script.addMark", json!({"item":script,"take":first_take,"line":first,"sourceTime":TICKS_PER_SECOND}));
     driver.double_click(&thumbnail);
-    let expected = filmcraft_engine::clip_ops::source_view(&driver.harness.state().session, filmcraft_project::ItemId(sources[0]))
+    let expected = litecraft_engine::clip_ops::source_view(&driver.harness.state().session, litecraft_project::ItemId(sources[0]))
         .unwrap()
         .rate
-        .snap(filmcraft_time::Tick(TICKS_PER_SECOND));
+        .snap(litecraft_time::Tick(TICKS_PER_SECOND));
     assert_eq!(driver.harness.state().session.state.source_playhead, expected, "use the displayed first visible mark");
     driver.exec("script.setThumbnailTime", json!({"item":script,"take":second_take,"time":2*TICKS_PER_SECOND}));
     driver.ok("ui.click", json!({"id":format!("script.take.{second_take}.line.{last}")}));
     let unchanged = driver.exec("script.inspect", json!({"item":script}))["document"].clone();
     driver.double_click(&thumbnail);
-    let expected = filmcraft_engine::clip_ops::source_view(&driver.harness.state().session, filmcraft_project::ItemId(sources[1]))
+    let expected = litecraft_engine::clip_ops::source_view(&driver.harness.state().session, litecraft_project::ItemId(sources[1]))
         .unwrap()
         .rate
-        .snap(filmcraft_time::Tick(2 * TICKS_PER_SECOND));
+        .snap(litecraft_time::Tick(2 * TICKS_PER_SECOND));
     assert_eq!(driver.harness.state().session.state.source_item.map(|id| id.0), Some(sources[1]), "open the take currently displayed in the shared thumbnail");
     assert_eq!(driver.harness.state().session.state.source_playhead, expected);
     assert_eq!(driver.harness.state().ui.focused, PanelKind::Source);
@@ -1418,7 +1418,7 @@ fn scene_and_page_plus_assign_and_replace_labels_on_the_selected_row() {
         if key == "scene" {
             let editor = driver.rect(&format!("script.scene.{row}.edit"));
             let style = driver.harness.ctx.global_style();
-            let hint = filmcraft_ui_egui::i18n::t("Scene");
+            let hint = litecraft_ui_egui::i18n::t("Scene");
             let width = driver
                 .harness
                 .ctx
@@ -1535,7 +1535,7 @@ fn rows_select_and_extend_past_both_margins_and_a_drop_uses_that_full_range() {
     let take = added["take"].as_u64().unwrap();
     driver.arrange_script_panels();
     driver.ok("ui.menu.invoke", json!({"id":"script.openPanel","params":{"item":script}}));
-    if let Some(bin) = driver.harness.state_mut().session.project.root.parent_of(filmcraft_project::ItemId(source)) {
+    if let Some(bin) = driver.harness.state_mut().session.project.root.parent_of(litecraft_project::ItemId(source)) {
         driver.harness.state_mut().ui.project_panel.bin = Some(bin.0);
     }
     driver.exec("project.view.set", json!({"view":"icon"}));
@@ -1572,7 +1572,7 @@ fn shift_click_keeps_the_final_wrapped_row_with_pointer_slip_or_early_shift_rele
         let lines: Vec<_> = doc["document"]["lines"].as_array().unwrap().iter().map(|line| line["id"].as_u64().unwrap()).collect();
         driver.arrange_script_panels();
         driver.ok("ui.menu.invoke", json!({"id":"script.openPanel","params":{"item":script}}));
-        if let Some(bin) = driver.harness.state_mut().session.project.root.parent_of(filmcraft_project::ItemId(source)) {
+        if let Some(bin) = driver.harness.state_mut().session.project.root.parent_of(litecraft_project::ItemId(source)) {
             driver.harness.state_mut().ui.project_panel.bin = Some(bin.0);
         }
         driver.exec("project.view.set", json!({"view":"icon"}));
@@ -1637,7 +1637,7 @@ fn dropped_setup_uses_pointer_x_and_stays_separate_when_thumbnails_overlap() {
     let before = driver.exec("script.inspect", json!({"item":script}))["document"].clone();
     driver.arrange_script_panels();
     driver.ok("ui.menu.invoke", json!({"id":"script.openPanel","params":{"item":script}}));
-    if let Some(bin) = driver.harness.state().session.project.root.parent_of(filmcraft_project::ItemId(source)) {
+    if let Some(bin) = driver.harness.state().session.project.root.parent_of(litecraft_project::ItemId(source)) {
         driver.harness.state_mut().ui.project_panel.bin = Some(bin.0);
     }
     driver.exec("project.view.set", json!({"view":"icon"}));
@@ -1676,7 +1676,7 @@ fn script_scrollbar_spans_the_canvas_and_scrolled_drops_keep_the_pointer_x() {
     }
     driver.arrange_script_panels();
     driver.ok("ui.menu.invoke", json!({"id":"script.openPanel","params":{"item":script}}));
-    if let Some(bin) = driver.harness.state().session.project.root.parent_of(filmcraft_project::ItemId(source)) {
+    if let Some(bin) = driver.harness.state().session.project.root.parent_of(litecraft_project::ItemId(source)) {
         driver.harness.state_mut().ui.project_panel.bin = Some(bin.0);
     }
     driver.exec("project.view.set", json!({"view":"icon"}));
@@ -1735,7 +1735,7 @@ fn dropped_candles_cover_the_first_selected_row_below_the_take_number() {
         let last = if single_row { first } else { rows[9] };
         driver.arrange_script_panels();
         driver.ok("ui.menu.invoke", json!({"id":"script.openPanel","params":{"item":script}}));
-        if let Some(bin) = driver.harness.state_mut().session.project.root.parent_of(filmcraft_project::ItemId(source)) {
+        if let Some(bin) = driver.harness.state_mut().session.project.root.parent_of(litecraft_project::ItemId(source)) {
             driver.harness.state_mut().ui.project_panel.bin = Some(bin.0);
         }
         driver.exec("project.view.set", json!({"view":"icon"}));
@@ -1885,7 +1885,7 @@ fn dropping_repeated_source_on_script_row_creates_a_new_setup() {
     driver.arrange_script_panels();
     driver.ok("ui.menu.invoke", json!({"id":"script.openPanel","params":{"item":script}}));
     driver.harness.state_mut().ui.script.selected_slate = Some(slate);
-    if let Some(bin) = driver.harness.state_mut().session.project.root.parent_of(filmcraft_project::ItemId(source)) {
+    if let Some(bin) = driver.harness.state_mut().session.project.root.parent_of(litecraft_project::ItemId(source)) {
         driver.harness.state_mut().ui.project_panel.bin = Some(bin.0);
     }
     driver.frames(4);
@@ -1912,7 +1912,7 @@ fn dropping_project_clips_beside_script_text_creates_setups_at_the_hovered_lines
         let second = original["document"]["lines"][1]["id"].as_u64().unwrap();
         driver.arrange_script_panels();
         driver.ok("ui.menu.invoke", json!({"id":"script.openPanel","params":{"item":script}}));
-        if let Some(bin) = driver.harness.state_mut().session.project.root.parent_of(filmcraft_project::ItemId(source)) {
+        if let Some(bin) = driver.harness.state_mut().session.project.root.parent_of(litecraft_project::ItemId(source)) {
             driver.harness.state_mut().ui.project_panel.bin = Some(bin.0);
         }
         driver.exec("project.view.set", json!({"view":view}));
@@ -1947,7 +1947,7 @@ fn script_drop_preview_spans_the_canvas_without_editing_and_escape_cancels() {
     let last = original["document"]["lines"][2]["id"].as_u64().unwrap();
     driver.arrange_script_panels();
     driver.ok("ui.menu.invoke", json!({"id":"script.openPanel","params":{"item":script}}));
-    if let Some(bin) = driver.harness.state_mut().session.project.root.parent_of(filmcraft_project::ItemId(source)) {
+    if let Some(bin) = driver.harness.state_mut().session.project.root.parent_of(litecraft_project::ItemId(source)) {
         driver.harness.state_mut().ui.project_panel.bin = Some(bin.0);
     }
     driver.exec("project.view.set", json!({"view":"icon"}));
@@ -2001,7 +2001,7 @@ fn selected_rows_anchor_project_drops_over_other_rows_and_floating_objects() {
     let baseline = driver.exec("script.inspect", json!({"item":script}))["document"].clone();
     driver.arrange_script_panels();
     driver.ok("ui.menu.invoke", json!({"id":"script.openPanel","params":{"item":script}}));
-    if let Some(bin) = driver.harness.state_mut().session.project.root.parent_of(filmcraft_project::ItemId(source)) {
+    if let Some(bin) = driver.harness.state_mut().session.project.root.parent_of(litecraft_project::ItemId(source)) {
         driver.harness.state_mut().ui.project_panel.bin = Some(bin.0);
     }
     driver.exec("project.view.set", json!({"view":"icon"}));
@@ -2038,7 +2038,7 @@ fn selected_rows_anchor_project_drops_over_other_rows_and_floating_objects() {
 }
 
 fn deleted_source_candle(driver: &mut Driver) -> (u64, u64, u64, u64, Vec<u64>) {
-    use filmcraft_project::{Label, MediaIdentity};
+    use litecraft_project::{Label, MediaIdentity};
     let mut media = driver.harness.state().session.project.items.values().find_map(|item| item.as_media().cloned()).unwrap();
     media.identity = Some(MediaIdentity { size: 42, fingerprint: 10 });
     let (original, replacement) = {
@@ -2186,7 +2186,7 @@ fn explicit_script_drop_targets_take_precedence_over_the_full_canvas() {
     let (slate, take) = (added["slate"].as_u64().unwrap(), added["take"].as_u64().unwrap());
     driver.arrange_script_panels();
     driver.ok("ui.menu.invoke", json!({"id":"script.openPanel","params":{"item":script}}));
-    if let Some(bin) = driver.harness.state_mut().session.project.root.parent_of(filmcraft_project::ItemId(replacement)) {
+    if let Some(bin) = driver.harness.state_mut().session.project.root.parent_of(litecraft_project::ItemId(replacement)) {
         driver.harness.state_mut().ui.project_panel.bin = Some(bin.0);
     }
     driver.exec("project.view.set", json!({"view":"icon"}));
@@ -2226,7 +2226,7 @@ fn candle_double_click_cues_source_start_or_interpolated_mark_time() {
     driver.double_click(&format!("script.take.{take}.line.{middle}"));
     assert_eq!(driver.harness.state_mut().session.state.source_item.map(|id| id.0), Some(source));
     assert_eq!(driver.harness.state_mut().session.state.source_playhead.0, 0);
-    assert_eq!(driver.harness.state().ui.focused, filmcraft_ui_egui::dock::PanelKind::Source);
+    assert_eq!(driver.harness.state().ui.focused, litecraft_ui_egui::dock::PanelKind::Source);
     driver.ok("ui.key", json!({"key":"Space"}));
     assert!(driver.harness.state().source_playback.clock.playing, "Space after double-click must play Source");
     assert!(!driver.harness.state().playback.playing, "Program must stay stopped");
@@ -2240,18 +2240,18 @@ fn candle_double_click_cues_source_start_or_interpolated_mark_time() {
     driver.ok("ui.click", json!({"id":format!("script.take.{take}.line.{middle}")}));
     assert_eq!(driver.harness.state_mut().session.state.source_playhead.0, 0);
     driver.double_click(&format!("script.take.{take}.line.{middle}"));
-    let expected = filmcraft_engine::clip_ops::source_view(&driver.harness.state_mut().session, filmcraft_project::ItemId(source))
+    let expected = litecraft_engine::clip_ops::source_view(&driver.harness.state_mut().session, litecraft_project::ItemId(source))
         .expect("source view")
         .rate
-        .snap(FrameRate::FPS_24.tick_of(48) - filmcraft_time::Tick::from_seconds_f64(0.5));
+        .snap(FrameRate::FPS_24.tick_of(48) - litecraft_time::Tick::from_seconds_f64(0.5));
     assert_eq!(driver.harness.state_mut().session.state.source_playhead, expected);
-    assert_eq!(driver.harness.state().ui.focused, filmcraft_ui_egui::dock::PanelKind::Source);
+    assert_eq!(driver.harness.state().ui.focused, litecraft_ui_egui::dock::PanelKind::Source);
     let unchanged = driver.exec("script.inspect", json!({"item":script}))["document"].clone();
     driver.frames(60);
     driver.ok("ui.click", json!({"id":format!("script.mark.{mark}")}));
-    assert_eq!(driver.harness.state().ui.focused, filmcraft_ui_egui::dock::PanelKind::Script, "single mark clicks keep Script editing focus");
+    assert_eq!(driver.harness.state().ui.focused, litecraft_ui_egui::dock::PanelKind::Script, "single mark clicks keep Script editing focus");
     driver.double_click(&format!("script.mark.{mark}"));
-    assert_eq!(driver.harness.state().ui.focused, filmcraft_ui_egui::dock::PanelKind::Source, "double-clicking a mark also activates Source");
+    assert_eq!(driver.harness.state().ui.focused, litecraft_ui_egui::dock::PanelKind::Source, "double-clicking a mark also activates Source");
     driver.ok("ui.key", json!({"key":"Space"}));
     assert!(driver.harness.state().source_playback.clock.playing);
     assert!(!driver.harness.state().playback.playing);
@@ -2266,14 +2266,14 @@ fn unlinked_candle_double_click_keeps_script_focus_and_existing_source() {
     let (script, slate, take, _, lines) = deleted_source_candle(&mut driver);
     let before = (driver.harness.state().session.state.source_item, driver.harness.state().session.state.source_playhead);
     driver.double_click(&format!("script.take.{take}.line.{}", lines[5]));
-    assert_eq!(driver.harness.state().ui.focused, filmcraft_ui_egui::dock::PanelKind::Script);
+    assert_eq!(driver.harness.state().ui.focused, litecraft_ui_egui::dock::PanelKind::Script);
     assert_eq!((driver.harness.state().session.state.source_item, driver.harness.state().session.state.source_playhead), before);
     assert!(driver.harness.state().ui.status.contains("unlinked"));
     assert_eq!(driver.harness.state().ui.script.item, Some(script));
     driver.assert_disabled_hint("script.mark.add", "Drag the source clip from Project onto this candle to reconnect it.");
     assert_eq!(driver.ok("ui.elements", json!({"prefix":"script.offscreen.toggle"}))[0]["enabled"], true);
     driver.double_click(&format!("script.slate.{slate}.thumbnail"));
-    assert_eq!(driver.harness.state().ui.focused, filmcraft_ui_egui::dock::PanelKind::Script);
+    assert_eq!(driver.harness.state().ui.focused, litecraft_ui_egui::dock::PanelKind::Script);
     assert_eq!((driver.harness.state().session.state.source_item, driver.harness.state().session.state.source_playhead), before);
     assert!(driver.harness.state().ui.status.contains("Reattach"));
 }
@@ -2291,7 +2291,7 @@ fn thumbnail_drop_without_selected_rows_adds_one_candle_to_that_setup() {
     let baseline = driver.exec("script.inspect", json!({"item":script}))["document"].clone();
     driver.arrange_script_panels();
     driver.ok("ui.menu.invoke", json!({"id":"script.openPanel","params":{"item":script}}));
-    if let Some(bin) = driver.harness.state().session.project.root.parent_of(filmcraft_project::ItemId(source)) {
+    if let Some(bin) = driver.harness.state().session.project.root.parent_of(litecraft_project::ItemId(source)) {
         driver.harness.state_mut().ui.project_panel.bin = Some(bin.0);
     }
     driver.exec("project.view.set", json!({"view":"icon"}));
@@ -2594,7 +2594,7 @@ fn assert_joined_toolbar_buttons(driver: &mut Driver) {
     assert_eq!(import[3], new[3]);
     assert!(new[2] < import[2], "each half should fit its own label");
     let style = driver.harness.ctx.global_style();
-    let label = filmcraft_ui_egui::i18n::t("Blank");
+    let label = litecraft_ui_egui::i18n::t("Blank");
     let font = egui::TextStyle::Button.resolve(&style);
     let text_width = driver.harness.ctx.fonts_mut(|fonts| fonts.layout_no_wrap(label.to_owned(), font, egui::Color32::WHITE).size().x);
     assert!((new[2] - f64::from(text_width + 2.0 * style.spacing.button_padding.x)).abs() <= 1.0, "Blank should use only its label and button padding");
@@ -2705,7 +2705,7 @@ fn opening_script_panel_preserves_workspace_and_empty_state_has_actions() {
         Ok(())
     }));
     driver.ok("ui.click", json!({"id":"script.help.openGuide"}));
-    assert_eq!(opened.borrow().as_str(), "https://github.com/storytold/filmcraft/blob/main/docs/lined-script.md");
+    assert_eq!(opened.borrow().as_str(), "https://github.com/Eliene-byte/Lite-film-craft/blob/main/docs/lined-script.md");
     driver.frames(2);
     assert!(driver.ok("ui.elements", json!({"prefix":"script.help.guide"})).as_array().unwrap().is_empty());
     assert_eq!(driver.exec("script.inspect", json!({"item":item})), created, "help leaves the open script unchanged");
@@ -2786,7 +2786,7 @@ fn help_edits_and_marks_reset_on_navigation_without_touching_project_history() {
     driver.ok("ui.menu.invoke", json!({"id":"script.openPanel","params":{"item":project_script}}));
     driver.ok("ui.click", json!({"id":"script.help"}));
     driver.ok("ui.click", json!({"id":"script.help.showScript"}));
-    let source_bin = driver.harness.state().session.project.root.parent_of(filmcraft_project::ItemId(source));
+    let source_bin = driver.harness.state().session.project.root.parent_of(litecraft_project::ItemId(source));
     driver.harness.state_mut().ui.project_panel.bin = source_bin.map(|id| id.0);
     driver.exec("project.view.set", json!({"view":"icon"}));
     driver.frames(4);

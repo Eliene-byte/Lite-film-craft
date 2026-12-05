@@ -1,12 +1,12 @@
 //! Headless UI tests of trimming in the Timeline (#259): a press acts on what was under the
 //! pointer when the button went down, the side of a cut picks the clip, and the cursor,
-//! `ui.timeline.hit` and the press agree. The real `FilmcraftApp` under `egui_kittest` with the
+//! `ui.timeline.hit` and the press agree. The real `LitecraftApp` under `egui_kittest` with the
 //! demo project, the pointer moving a few pixels per frame as a mouse does.
 
 use crate::support::{Drive, Launch, driver, pointer_drag, screenshot};
 use egui::{CursorIcon, Pos2, pos2};
-use filmcraft_project::ClipId;
-use filmcraft_ui_egui::FilmcraftApp;
+use litecraft_project::ClipId;
+use litecraft_ui_egui::LitecraftApp;
 use serde_json::{Value, json};
 
 /// Two clips of the demo project that share a cut on V1.
@@ -16,7 +16,7 @@ const DUNES: &str = "Desert_Dunes.mp4";
 driver!(Driver);
 
 impl Driver {
-    fn app(&self) -> &FilmcraftApp {
+    fn app(&self) -> &LitecraftApp {
         self.harness.state()
     }
 
@@ -286,7 +286,7 @@ fn cursor_hit_test_and_press_agree_at_a_cut() {
 }
 
 /// Renders the hover bracket at the City_Night_Drive / Desert_Dunes cut to PNGs for visual
-/// review (needs a GPU): `cargo test -p filmcraft-ui-egui --test it timeline_trim_ui:: -- --ignored
+/// review (needs a GPU): `cargo test -p litecraft-ui-egui --test it timeline_trim_ui:: -- --ignored
 /// hover_bracket_screenshots`. Yellow on City_Night_Drive's Out edge just left of the cut and on
 /// Desert_Dunes' In edge just right of it, red for the Ripple tool, both sides for the Rolling tool.
 #[test]
@@ -354,7 +354,7 @@ fn add_caption(d: &mut Driver, start: i64, seconds: f64) -> u64 {
 /// Desert_Dunes, its In point (the cut with City_Night_Drive) and one second, in ticks.
 fn dunes_cut(d: &Driver) -> (u64, i64, i64) {
     let dunes = d.v1_clip(DUNES);
-    let sec = filmcraft_time::Tick::from_seconds_f64(1.0).0;
+    let sec = litecraft_time::Tick::from_seconds_f64(1.0).0;
     let cut = d.span(dunes).0;
     assert!(cut >= 2 * sec, "the demo's cut is at least 2 s in");
     (dunes, cut, sec)
@@ -449,7 +449,7 @@ fn a_moved_caption_does_not_snap_to_itself() {
 }
 
 /// #374: renders the Ambient_Score music clip mid-way through a trim of its In edge, with the
-/// mouse button still down, for visual review (needs a GPU): `cargo test -p filmcraft-ui-egui
+/// mouse button still down, for visual review (needs a GPU): `cargo test -p litecraft-ui-egui
 /// --test it timeline_trim_ui::trim_waveform_screenshots -- --ignored`. The waveform stays where it was
 /// and is cut off at the moving edge; it used to squeeze the whole clip's waveform into the shorter
 /// clip, so the sound under the pointer moved while dragging.
@@ -487,13 +487,13 @@ fn trim_waveform_screenshots() {
 /// past the media and then jump back when the button came up.
 #[test]
 fn an_edge_dragged_past_the_media_stops_at_its_end() {
-    use filmcraft_ui_egui::panels::timeline::Drag;
+    use litecraft_ui_egui::panels::timeline::Drag;
     let mut d = Driver::demo_snap_off();
     let last = d.app().session.active_sequence().expect("sequence").video_tracks[0].items.last().expect("a clip on V1").id.0;
     let (_, x1, y) = d.edges(last);
     let (_, e0) = d.span(last);
-    let far = filmcraft_time::Tick(3600 * filmcraft_time::TICKS_PER_SECOND);
-    let limit = filmcraft_engine::commands::trim_delta(&d.app().session, ClipId(last), filmcraft_edit::Edge::Out, filmcraft_edit::TrimMode::Regular, far)
+    let far = litecraft_time::Tick(3600 * litecraft_time::TICKS_PER_SECOND);
+    let limit = litecraft_engine::commands::trim_delta(&d.app().session, ClipId(last), litecraft_edit::Edge::Out, litecraft_edit::TrimMode::Regular, far)
         .expect("limit");
     let (from, to) = (pos2(x1 - 3.0, y), pos2(x1 + 300.0, y));
     let push = |d: &mut Driver, e: egui::Event| d.harness.input_mut().events.push(e);
@@ -518,15 +518,15 @@ fn an_edge_dragged_past_the_media_stops_at_its_end() {
 /// drag is still in progress, at the same place the roll lands on release.
 #[test]
 fn a_cut_rolled_past_its_limit_stops_there() {
-    use filmcraft_ui_egui::panels::timeline::Drag;
+    use litecraft_ui_egui::panels::timeline::Drag;
     let mut d = Driver::demo_snap_off();
     let (city, dunes) = (d.v1_clip(CITY), d.v1_clip(DUNES));
     d.ok("ui.menu.invoke", json!({"id": "tool.rolling"}));
     let (cut, x1, y) = d.edges(dunes);
     let (_, e0) = d.span(city);
-    let far = filmcraft_time::Tick(3600 * filmcraft_time::TICKS_PER_SECOND);
-    let limit = filmcraft_engine::commands::roll_delta(&d.app().session, ClipId(city), ClipId(dunes), far).expect("limit");
-    assert!(filmcraft_time::Tick::ZERO < limit && limit < far, "the roll has a limit: {limit:?}");
+    let far = litecraft_time::Tick(3600 * litecraft_time::TICKS_PER_SECOND);
+    let limit = litecraft_engine::commands::roll_delta(&d.app().session, ClipId(city), ClipId(dunes), far).expect("limit");
+    assert!(litecraft_time::Tick::ZERO < limit && limit < far, "the roll has a limit: {limit:?}");
     let (from, to) = (pos2(cut + 3.0, y), pos2(x1 + 100.0, y));
     let push = |d: &mut Driver, e: egui::Event| d.harness.input_mut().events.push(e);
     push(&mut d, egui::Event::PointerMoved(from));
@@ -675,7 +675,7 @@ fn move_existing_clip_to_a_new_track(audio: bool, linked: bool) {
     let layout = d.app().tl.layout.as_ref().unwrap();
     let row = layout.rows.iter().find(|r| r.track == tracks[0].id).unwrap();
     let outer = layout.rows.iter().find(|r| r.track == tracks.last().unwrap().id).unwrap();
-    let from = egui::pos2(layout.x_of(original.start + filmcraft_time::Tick(original.duration.0 / 2)), row.rect.min.y + 8.0);
+    let from = egui::pos2(layout.x_of(original.start + litecraft_time::Tick(original.duration.0 / 2)), row.rect.min.y + 8.0);
     // Below the last audio track, the drop lands in the empty band above the Mix row (34 points
     // high at the bottom of the tracks): next's dock gives the Timeline a shorter body than the old
     // dock did, so the band is a few points, not the 8 below the track the old layout left.
@@ -812,7 +812,7 @@ impl Driver {
 /// it stops (#653), so the release leaves the pointer over empty track, away from any edge.
 #[test]
 fn the_trim_cursor_stays_while_an_edge_is_dragged() {
-    use filmcraft_ui_egui::panels::timeline::Drag;
+    use litecraft_ui_egui::panels::timeline::Drag;
     let mut d = Driver::demo_snap_off();
     let last = d.app().session.active_sequence().expect("sequence").video_tracks[0].items.last().expect("a clip on V1").id.0;
     let (_, x1, y) = d.edges(last);
@@ -827,7 +827,7 @@ fn the_trim_cursor_stays_while_an_edge_is_dragged() {
 /// #1780: as for a clip, the trim cursor stays while a transition's end is dragged.
 #[test]
 fn the_trim_cursor_stays_while_a_transition_end_is_dragged() {
-    use filmcraft_ui_egui::panels::timeline::Drag;
+    use litecraft_ui_egui::panels::timeline::Drag;
     let mut d = Driver::demo_snap_off();
     let id = d.app().session.active_sequence().expect("sequence").video_tracks[0].transitions.first().expect("the demo's transition on V1").id.0;
     let name = format!("timeline.transition.{id}.out");

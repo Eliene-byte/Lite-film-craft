@@ -3,7 +3,7 @@
 //! dropdowns, numbers, label names), OK / Cancel / Escape / Reset… semantics, and settings that
 //! change the UI right away (theme, label names in the Edit ▸ Label menu, tooltips).
 //!
-//! With `FILMCRAFT_UI_SHOTS=<dir>` the test also renders the UI with wgpu and writes
+//! With `LITECRAFT_UI_SHOTS=<dir>` the test also renders the UI with wgpu and writes
 //! `settings-*.png`.
 
 use crate::support::{Drive, Launch, builder, demo_session, driver, egui_rect, save_shot, with_shots};
@@ -326,7 +326,7 @@ fn appearance_labels_and_tooltips_take_effect() {
     // the header button cycles Auto, Light, Dark
     d.click("header.appearance");
     assert_eq!(d.pref("appearance.appearanceMode"), "dark");
-    assert_eq!(d.harness.state().tokens.kind, filmcraft_ui_egui::theme::ThemeKind::Medium, "the saved dark theme");
+    assert_eq!(d.harness.state().tokens.kind, litecraft_ui_egui::theme::ThemeKind::Medium, "the saved dark theme");
     d.click("header.appearance");
     assert_eq!(d.pref("appearance.appearanceMode"), "auto");
     d.menu("view.appearanceMode.next");
@@ -356,7 +356,7 @@ fn appearance_labels_and_tooltips_take_effect() {
     assert_eq!(rose["label"], "Interview");
     let r = d.exec("file.newSequence", json!({"name": "Labelled"}));
     let seq = r["sequence"].as_u64().unwrap();
-    assert_eq!(d.harness.state().session.project.item(filmcraft_project::ItemId(seq)).unwrap().label, filmcraft_project::Label::Teal);
+    assert_eq!(d.harness.state().session.project.item(litecraft_project::ItemId(seq)).unwrap().label, litecraft_project::Label::Teal);
 
     // Show Tool Tips off → egui never shows them
     d.menu("app.settings.general");
@@ -427,7 +427,7 @@ fn long_translations_stay_on_the_page() {
             d.click("settings.cancel");
         }
     }
-    filmcraft_ui_egui::i18n::set_current(filmcraft_ui_egui::i18n::Language::En);
+    litecraft_ui_egui::i18n::set_current(litecraft_ui_egui::i18n::Language::En);
 }
 
 #[test]
@@ -543,7 +543,7 @@ fn playhead_jumps_to_a_press_on_the_ruler() {
 fn label_color_presets() {
     use std::sync::{Arc, Mutex};
     let mut d = Driver::demo();
-    let dir = std::env::temp_dir().join(format!("filmcraft-label-presets-ui-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("litecraft-label-presets-ui-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let folder = dir.join("Label Presets");

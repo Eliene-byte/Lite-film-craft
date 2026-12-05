@@ -1,6 +1,6 @@
 use super::settings::{DragOptions, combo, drag};
 use super::{
-    Align2, CUSTOM, Color32, ExportUi, FilmcraftApp, FrameKey, Rect, Reg, Scaling, Sense, Target, Tick, Tokens, Value, active_export_job, export_params,
+    Align2, CUSTOM, Color32, ExportUi, LitecraftApp, FrameKey, Rect, Reg, Scaling, Sense, Target, Tick, Tokens, Value, active_export_job, export_params,
     format_bytes, is_export_busy, json, output_path, pos2, vec2,
 };
 
@@ -11,7 +11,7 @@ use super::{
 pub(crate) const RANGES: [(&str, &str); 4] = [("entire", "Entire Source"), ("inOut", "Source In/Out"), ("workArea", "Work Area"), ("custom", "Custom")];
 
 /// First and last visible frames in the export range; invalid ranges still clamp safely.
-pub(crate) fn preview_bounds(app: &FilmcraftApp) -> Option<(i64, i64)> {
+pub(crate) fn preview_bounds(app: &LitecraftApp) -> Option<(i64, i64)> {
     let q = app.session.active_sequence()?;
     let rate = q.settings.frame_rate;
     let (start, end) = range_ticks(&app.ui.export, q);
@@ -22,7 +22,7 @@ pub(crate) fn preview_bounds(app: &FilmcraftApp) -> Option<(i64, i64)> {
 }
 
 /// Navigate the sequence playhead without editing project content or export settings.
-pub(crate) fn preview_command(app: &mut FilmcraftApp, command: &str, params: &Value) -> Result<Value, String> {
+pub(crate) fn preview_command(app: &mut LitecraftApp, command: &str, params: &Value) -> Result<Value, String> {
     if app.ui.mode != crate::state::Mode::Export {
         return Err("Open Export mode to use its preview controls".into());
     }
@@ -57,12 +57,12 @@ pub(crate) fn preview_command(app: &mut FilmcraftApp, command: &str, params: &Va
 }
 
 /// Render the export transport and bounded scrubber with stable automation IDs.
-fn preview_controls(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+fn preview_controls(app: &mut LitecraftApp, ui: &mut egui::Ui) {
     let Some((first, last)) = preview_bounds(app) else { return };
     let rate = app.session.sequence_rate();
     let frame = rate.frame_at(app.session.playhead());
     let drop = app.session.active_sequence().is_some_and(|q| q.settings.drop_frame);
-    let tc = |f| filmcraft_time::format_timecode_frames(f, rate, drop);
+    let tc = |f| litecraft_time::format_timecode_frames(f, rate, drop);
     let response = ui.label(egui::RichText::new(format!("{} / {}", tc(frame), tc(last))).monospace());
     app.auto.add_response("export.preview.timecode", &response, &format!("{} / {}", tc(frame), tc(last)));
     let mut at = frame.clamp(first, last);
@@ -102,7 +102,7 @@ fn preview_controls(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     });
     ui.add_space(4.0);
 }
-pub(super) fn preview_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, seq_id: filmcraft_engine::project::ItemId) {
+pub(super) fn preview_column(app: &mut LitecraftApp, ui: &mut egui::Ui, rect: Rect, seq_id: litecraft_engine::project::ItemId) {
     let t = app.tokens;
     let mut reg = Reg::default();
     let Some(q) = app.session.active_sequence().cloned() else { return };
@@ -193,7 +193,7 @@ pub(super) fn preview_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Re
                     drag(ui, &mut reg, "export.range.end", &mut ex.custom_end, DragOptions { range: 0.0..=86_400.0, speed: 0.04, suffix: " s", decimals: 2 });
                 }
                 let (start, end) = range_ticks(ex, &q);
-                let span = filmcraft_time::TimeRange::from_bounds(start, end);
+                let span = litecraft_time::TimeRange::from_bounds(start, end);
                 let frames = rate.frame_at(end - Tick(1)).saturating_add(1).saturating_sub(rate.frame_at(start)).max(0);
                 let seconds = format!("{:.3}", span.duration.seconds());
                 let label = if frames == 1 {
@@ -205,7 +205,7 @@ pub(super) fn preview_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Re
                 reg.add("export.range.duration", resp.rect, label);
             });
             let (start, end) = range_ticks(ex, &q);
-            if ex.range == "inOut" && filmcraft_engine::export_tools::single_frame_in_out(&q, filmcraft_time::TimeRange::from_bounds(start, end)) {
+            if ex.range == "inOut" && litecraft_engine::export_tools::single_frame_in_out(&q, litecraft_time::TimeRange::from_bounds(start, end)) {
                 let warning = tl!("Source In/Out is only 1 frame. Choose Entire Source to export the whole sequence.");
                 let resp = child.add(egui::Label::new(egui::RichText::new(warning).color(t.danger)).wrap());
                 reg.add("export.range.warning", resp.rect, warning);
@@ -339,7 +339,7 @@ pub(super) fn preview_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Re
 }
 
 /// The export range in sequence ticks (for the summary).
-fn range_ticks(ex: &ExportUi, q: &filmcraft_engine::project::Sequence) -> (Tick, Tick) {
+fn range_ticks(ex: &ExportUi, q: &litecraft_engine::project::Sequence) -> (Tick, Tick) {
     let fd = q.settings.frame_rate.frame_duration();
     let end = q.duration().max(fd);
     match ex.range.as_str() {
@@ -358,10 +358,10 @@ mod preview_tests {
     use super::*;
     use crate::{dock::PanelKind, state::Mode};
 
-    fn app() -> FilmcraftApp {
-        let mut s = filmcraft_engine::Session::default();
+    fn app() -> LitecraftApp {
+        let mut s = litecraft_engine::Session::default();
         s.execute("file.openDemoProject", json!({})).unwrap();
-        let mut app = FilmcraftApp::new(s);
+        let mut app = LitecraftApp::new(s);
         app.ui.mode = Mode::Export;
         app.ui.export.range = "custom".into();
         app.ui.export.custom_start = 2.0;
@@ -542,7 +542,7 @@ mod preview_tests {
         let q = std::sync::Arc::make_mut(&mut app.session.project).sequence_mut(id).unwrap();
         q.mark_in = Some(rate.tick_of(10));
         q.mark_out = Some(rate.tick_of(20));
-        q.work_area = Some(filmcraft_time::TimeRange::new(rate.tick_of(30), rate.tick_of(10)));
+        q.work_area = Some(litecraft_time::TimeRange::new(rate.tick_of(30), rate.tick_of(10)));
         app.ui.export.range = "inOut".into();
         assert_eq!(preview_bounds(&app), Some((10, 20)));
         app.ui.export.range = "workArea".into();
@@ -554,7 +554,7 @@ mod preview_tests {
             let (first, last) = preview_bounds(&app).unwrap();
             assert!(first >= 0 && last >= first);
         }
-        let mut empty = FilmcraftApp::new(filmcraft_engine::Session::default());
+        let mut empty = LitecraftApp::new(litecraft_engine::Session::default());
         assert!(preview_command(&mut empty, "export.preview.toggle", &json!({})).is_err());
     }
 }

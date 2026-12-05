@@ -2,10 +2,10 @@
 //! relinking one file finds the others by folder remap, fingerprint mismatches are refused,
 //! Make Offline, folder search and undo.
 
-use filmcraft_media::DemoScene;
-use filmcraft_project::ItemId;
-use filmcraft_render::offline::{OfflineReason, slate_rgba8};
-use filmcraft_time::FrameRate;
+use litecraft_media::DemoScene;
+use litecraft_project::ItemId;
+use litecraft_render::offline::{OfflineReason, slate_rgba8};
+use litecraft_time::FrameRate;
 use serde_json::json;
 
 use crate::Session;
@@ -77,7 +77,7 @@ fn moved_media_opens_offline_and_relinks_others_by_folder() {
     assert!(!s.offline.prompt);
     assert_eq!(frame_rgba(&mut s, 3, 1.0).2, online, "relinked media renders as before the move");
     let b_path = s.project.item(items[1]).unwrap().as_media().unwrap().media.clone();
-    let filmcraft_project::MediaRef::File { path: b_path } = b_path else { panic!("relinked media must remain file-based") };
+    let litecraft_project::MediaRef::File { path: b_path } = b_path else { panic!("relinked media must remain file-based") };
     assert_eq!(std::path::Path::new(&b_path), moved.join("b.mov"));
     // undo brings the old (missing) paths back, and the slate with them
     s.execute("edit.undo", json!({})).unwrap();
@@ -182,7 +182,7 @@ fn script_marks_follow_same_file_relink_but_block_unverified_forced_replacement(
     let same = moved.join("a.mov").to_string_lossy().into_owned();
     s.execute("media.relink", json!({"item":items[0].0,"path":same,"relinkOthers":false})).unwrap();
     let script_take =
-        |session: &Session| session.project.item(ItemId(script)).unwrap().as_script().unwrap().take(filmcraft_project::ScriptTakeId(take)).unwrap().clone();
+        |session: &Session| session.project.item(ItemId(script)).unwrap().as_script().unwrap().take(litecraft_project::ScriptTakeId(take)).unwrap().clone();
     assert_eq!(script_take(&s).marks[0].source_time.0, 0);
     assert_eq!(script_take(&s).source_identity, s.project.item(items[0]).unwrap().as_media().unwrap().identity);
 
@@ -193,7 +193,7 @@ fn script_marks_follow_same_file_relink_but_block_unverified_forced_replacement(
     let err = s.execute("media.relink", json!({"item":items[0].0,"path":replacement,"force":true,"relinkOthers":false})).unwrap_err().to_string();
     assert!(err.contains(crate::relink::SCRIPT_MARKS_RELINK_REVIEW), "{err}");
     assert_eq!(script_take(&s).marks.len(), 1);
-    assert_eq!(s.project.item(items[0]).unwrap().as_media().unwrap().media, filmcraft_project::MediaRef::File { path: same });
+    assert_eq!(s.project.item(items[0]).unwrap().as_media().unwrap().media, litecraft_project::MediaRef::File { path: same });
 
     // The command accepts a user's explicit same-footage assertion. The engine cannot infer
     // visual equivalence from bytes; the UI requires a separate review before sending it.
@@ -223,7 +223,7 @@ fn confirming_one_script_relink_does_not_confirm_automatically_found_sources() {
         let project = std::sync::Arc::make_mut(&mut s.project);
         let doc = project.item_mut(ItemId(script)).unwrap().as_script_mut().unwrap();
         for take in &takes {
-            doc.take_mut(filmcraft_project::ScriptTakeId(*take)).unwrap().source_identity = None;
+            doc.take_mut(litecraft_project::ScriptTakeId(*take)).unwrap().source_identity = None;
         }
         // An older project can have no stored identity for an automatically matched clip.
         project.item_mut(items[1]).unwrap().as_media_mut().unwrap().identity = None;
@@ -248,7 +248,7 @@ fn confirming_one_script_relink_does_not_confirm_automatically_found_sources() {
     assert_eq!(result["relinked"].as_array().unwrap().len(), 1, "{result}");
     assert_eq!(result["remaining"], json!([items[1].0]));
     assert_eq!(result["needsReview"][0]["item"], items[1].0);
-    let second = s.project.item(ItemId(script)).unwrap().as_script().unwrap().take(filmcraft_project::ScriptTakeId(takes[1])).unwrap();
+    let second = s.project.item(ItemId(script)).unwrap().as_script().unwrap().take(litecraft_project::ScriptTakeId(takes[1])).unwrap();
     assert_eq!(second.source_identity, None);
     assert_eq!(second.marks.len(), 1);
 
@@ -262,7 +262,7 @@ fn confirming_one_script_relink_does_not_confirm_automatically_found_sources() {
         }),
     )
     .unwrap();
-    let second = s.project.item(ItemId(script)).unwrap().as_script().unwrap().take(filmcraft_project::ScriptTakeId(takes[1])).unwrap();
+    let second = s.project.item(ItemId(script)).unwrap().as_script().unwrap().take(litecraft_project::ScriptTakeId(takes[1])).unwrap();
     assert!(second.source_identity.is_some());
     assert_eq!(second.marks.len(), 1);
     drop(s);
@@ -279,7 +279,7 @@ fn auto_relink_reports_script_review_without_blocking_other_sources() {
         let line = s.project.item(ItemId(script)).unwrap().as_script().unwrap().lines[0].id.0;
         let take = s.execute("script.addTake", json!({"item":script,"source":items[0].0,"startLine":line,"endLine":line})).unwrap()["take"].as_u64().unwrap();
         s.execute("script.addMark", json!({"item":script,"take":take,"line":line,"sourceTime":0})).unwrap();
-        let take_id = filmcraft_project::ScriptTakeId(take);
+        let take_id = litecraft_project::ScriptTakeId(take);
         let project = std::sync::Arc::make_mut(&mut s.project);
         project.item_mut(items[0]).unwrap().as_media_mut().unwrap().identity = None;
         project.item_mut(ItemId(script)).unwrap().as_script_mut().unwrap().take_mut(take_id).unwrap().source_identity = None;
@@ -303,7 +303,7 @@ fn auto_relink_reports_script_review_without_blocking_other_sources() {
         assert_eq!(result["remaining"], json!([items[0].0]));
         assert_eq!(s.project.item(ItemId(script)).unwrap().as_script().unwrap().take(take_id).unwrap(), &original);
         let path_for = |session: &Session| {
-            let filmcraft_project::MediaRef::File { path } = &session.project.item(items[1]).unwrap().as_media().unwrap().media else {
+            let litecraft_project::MediaRef::File { path } = &session.project.item(items[1]).unwrap().as_media().unwrap().media else {
                 panic!("relinked media must remain file-based");
             };
             std::path::PathBuf::from(path)
@@ -490,9 +490,9 @@ fn deleting_bin_keeps_subclip_source_but_removes_unused_media() {
     let mut s = open(&path);
     let p = std::sync::Arc::make_mut(&mut s.project);
     let seq = s.state.active_sequence.unwrap();
-    let range = filmcraft_time::TimeRange::new(filmcraft_time::Tick::ZERO, p.item(items[0]).unwrap().duration());
+    let range = litecraft_time::TimeRange::new(litecraft_time::Tick::ZERO, p.item(items[0]).unwrap().duration());
     let sub =
-        p.add_item("Subclip", filmcraft_project::Label::Iris, filmcraft_project::ItemKind::Subclip { parent: items[0], range, restrict_trims: false }, None);
+        p.add_item("Subclip", litecraft_project::Label::Iris, litecraft_project::ItemKind::Subclip { parent: items[0], range, restrict_trims: false }, None);
     for track in p.sequence_mut(seq).unwrap().all_tracks_mut() {
         track.items.retain(|clip| clip.item != items[1]);
         for clip in &mut track.items {
@@ -534,9 +534,9 @@ fn deleting_subclip_and_source_does_not_keep_an_unused_source() {
     let mut s = open(&path);
     let seq = s.state.active_sequence.unwrap();
     let p = std::sync::Arc::make_mut(&mut s.project);
-    let range = filmcraft_time::TimeRange::new(filmcraft_time::Tick::ZERO, p.item(items[0]).unwrap().duration());
+    let range = litecraft_time::TimeRange::new(litecraft_time::Tick::ZERO, p.item(items[0]).unwrap().duration());
     let sub =
-        p.add_item("Subclip", filmcraft_project::Label::Iris, filmcraft_project::ItemKind::Subclip { parent: items[0], range, restrict_trims: false }, None);
+        p.add_item("Subclip", litecraft_project::Label::Iris, litecraft_project::ItemKind::Subclip { parent: items[0], range, restrict_trims: false }, None);
     for t in p.sequence_mut(seq).unwrap().all_tracks_mut() {
         for c in &mut t.items {
             if c.item == items[0] {
@@ -557,10 +557,10 @@ fn deleting_bin_preserves_intermediate_subclip_needed_by_surviving_clip() {
     let mut s = open(&path);
     let seq = s.state.active_sequence.unwrap();
     let p = std::sync::Arc::make_mut(&mut s.project);
-    let range = filmcraft_time::TimeRange::new(filmcraft_time::Tick::ZERO, p.item(items[0]).unwrap().duration());
+    let range = litecraft_time::TimeRange::new(litecraft_time::Tick::ZERO, p.item(items[0]).unwrap().duration());
     let parent =
-        p.add_item("Parent", filmcraft_project::Label::Iris, filmcraft_project::ItemKind::Subclip { parent: items[0], range, restrict_trims: false }, None);
-    let outer = p.add_item("Outer", filmcraft_project::Label::Iris, filmcraft_project::ItemKind::Subclip { parent, range, restrict_trims: false }, None);
+        p.add_item("Parent", litecraft_project::Label::Iris, litecraft_project::ItemKind::Subclip { parent: items[0], range, restrict_trims: false }, None);
+    let outer = p.add_item("Outer", litecraft_project::Label::Iris, litecraft_project::ItemKind::Subclip { parent, range, restrict_trims: false }, None);
     for t in p.sequence_mut(seq).unwrap().all_tracks_mut() {
         for c in &mut t.items {
             if c.item == items[0] {
@@ -584,7 +584,7 @@ fn deleting_bin_preserves_intermediate_subclip_needed_by_surviving_clip() {
 fn set_media_path(s: &mut Session, id: ItemId, path: &str) {
     let p = std::sync::Arc::make_mut(&mut s.project);
     let m = p.item_mut(id).and_then(|i| i.as_media_mut()).unwrap();
-    m.media = filmcraft_project::MediaRef::File { path: path.to_string() };
+    m.media = litecraft_project::MediaRef::File { path: path.to_string() };
 }
 
 // #2782: Make Offline ▸ delete removed whatever file an item's path named.
@@ -639,7 +639,7 @@ fn new_offline_file_keeps_only_the_file_name() {
         let r = s.execute("file.newOfflineFile", json!({"fileName": given})).unwrap();
         let id = ItemId(r["item"].as_u64().unwrap());
         let m = s.project.item(id).unwrap().as_media().unwrap();
-        assert_eq!(m.media, filmcraft_project::MediaRef::File { path: want.to_string() }, "{given}");
+        assert_eq!(m.media, litecraft_project::MediaRef::File { path: want.to_string() }, "{given}");
     }
 }
 
@@ -675,7 +675,7 @@ fn offline_all_is_saved_and_reopening_does_not_ask_again() {
 }
 
 /// The first video clip of the active sequence: (its media item, its source in-point).
-fn first_clip(s: &Session) -> (ItemId, filmcraft_time::Tick) {
+fn first_clip(s: &Session) -> (ItemId, litecraft_time::Tick) {
     let seq = s.project.sequence(s.state.active_sequence.unwrap()).unwrap();
     let ti = &seq.video_tracks[0].items[0];
     (ti.item, ti.source_in)

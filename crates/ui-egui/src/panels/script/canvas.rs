@@ -1,7 +1,7 @@
 //! Synchronized script rows, setup thumbnails, candles, and mark interactions.
 
 use super::{
-    Action, Align2, Arc, CANDLE_CAP_H, Color32, FilmcraftApp, HashMap, ItemId, Rect, SLATE_GAP, ScriptColor, ScriptDocument, ScriptLine, ScriptTake, Sense,
+    Action, Align2, Arc, CANDLE_CAP_H, Color32, LitecraftApp, HashMap, ItemId, Rect, SLATE_GAP, ScriptColor, ScriptDocument, ScriptLine, ScriptTake, Sense,
     Stroke, TAKE_HEADER_H, TAKE_NUMBER_H, Tick, Tokens, candle_row_bounds, coverage_rows, first_visible, json, pos2, recovery, row_layout, script_color,
     select_line, selected_range, selected_take_lines, shift_click, thumbnail_height, thumbnail_width, toggle_offscreen, vec2,
 };
@@ -14,7 +14,7 @@ struct TakeBox {
 }
 
 impl TakeBox {
-    fn measure(app: &FilmcraftApp, ui: &egui::Ui, take: &ScriptTake, ordinal: usize, candle_column: f32) -> Self {
+    fn measure(app: &LitecraftApp, ui: &egui::Ui, take: &ScriptTake, ordinal: usize, candle_column: f32) -> Self {
         let full_label = take
             .source
             .and_then(|id| super::practice::source_session(app, id).project.item(id))
@@ -32,7 +32,7 @@ impl TakeBox {
 struct SlateHeader<'a> {
     take_boxes: Vec<TakeBox>,
     id: u64,
-    slate: &'a filmcraft_project::ScriptSlate,
+    slate: &'a litecraft_project::ScriptSlate,
     outline: Color32,
     pin_offset: f32,
     first_column: usize,
@@ -71,7 +71,7 @@ enum ProjectDropTarget {
     Thumbnail { slate: u64, start: u64, end: u64 },
 }
 
-pub(super) fn content(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, doc: &Arc<ScriptDocument>, actions: &mut Vec<Action>) {
+pub(super) fn content(app: &mut LitecraftApp, ui: &mut egui::Ui, rect: Rect, doc: &Arc<ScriptDocument>, actions: &mut Vec<Action>) {
     let t = app.tokens;
     let thumb_w = thumbnail_width(&app.ui.script);
     let margins = super::layout::Margins::new(app, ui, rect.width());
@@ -82,7 +82,7 @@ pub(super) fn content(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, doc
     // A coverage trim keeps annotations in the model, but a previously selected or
     // dragged mark must stop being interactive as soon as its row is hidden.
     let visible_mark = |take_id: u64, mark_id: u64| {
-        doc.take(filmcraft_project::ScriptTakeId(take_id)).is_some_and(|take| {
+        doc.take(litecraft_project::ScriptTakeId(take_id)).is_some_and(|take| {
             let Some((&start, &end)) = line_indices.get(&take.start_line.0).zip(line_indices.get(&take.end_line.0)) else { return false };
             take.marks.iter().any(|mark| mark.id.0 == mark_id && line_indices.get(&mark.line.0).is_some_and(|row| (start..=end).contains(row)))
         })
@@ -487,7 +487,7 @@ pub(super) fn content(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, doc
 /// Topmost thumbnails own their rectangle, including when they overlap a candle.
 #[allow(clippy::too_many_arguments)]
 fn project_object_drop_target(
-    app: &FilmcraftApp,
+    app: &LitecraftApp,
     pointer: egui::Pos2,
     body: Rect,
     base_y: f32,
@@ -525,7 +525,7 @@ fn project_object_drop_target(
     None
 }
 
-fn take_scrollbar(app: &mut FilmcraftApp, ui: &mut egui::Ui, bar: Rect, visible: f32, left: f32, scroll_span: f32) {
+fn take_scrollbar(app: &mut LitecraftApp, ui: &mut egui::Ui, bar: Rect, visible: f32, left: f32, scroll_span: f32) {
     let total = visible + scroll_span;
     // Match the Timeline's rounded track and thumb, with standard egui scrolling
     // and no zoom handles. Only take columns move; script text stays fixed.
@@ -565,7 +565,7 @@ fn take_scrollbar(app: &mut FilmcraftApp, ui: &mut egui::Ui, bar: Rect, visible:
     app.auto.add("script.takeScroll.thumb", thumb, "Visible take columns");
 }
 
-fn margin_ruler(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, margins: &super::layout::Margins) {
+fn margin_ruler(app: &mut LitecraftApp, ui: &mut egui::Ui, rect: Rect, margins: &super::layout::Margins) {
     let t = app.tokens;
     let paint = ui.painter();
     paint.line_segment([pos2(rect.left(), rect.bottom() - 1.0), pos2(rect.right(), rect.bottom() - 1.0)], Stroke::new(1.0, t.separator.gamma_multiply(0.55)));
@@ -600,7 +600,7 @@ fn margin_ruler(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, margins: 
     }
 }
 
-fn outline_color(app: &FilmcraftApp, color: ScriptColor) -> Color32 {
+fn outline_color(app: &LitecraftApp, color: ScriptColor) -> Color32 {
     if color == ScriptColor::Default {
         return app.tokens.text_dim;
     }
@@ -620,7 +620,7 @@ fn thumbnail_rect(right_x: f32, row_y: f32, header: &SlateHeader<'_>, scroll: f3
 /// script row leaves visible seams at the zigzag joins.
 #[allow(clippy::too_many_arguments)]
 fn paint_offscreen_paths(
-    app: &FilmcraftApp,
+    app: &LitecraftApp,
     ui: &egui::Ui,
     doc: &ScriptDocument,
     columns: &[(u64, Option<&ScriptTake>, Color32)],
@@ -674,7 +674,7 @@ fn paint_offscreen_paths(
 
 #[allow(clippy::too_many_arguments)]
 fn row_view(
-    app: &mut FilmcraftApp,
+    app: &mut LitecraftApp,
     ui: &mut egui::Ui,
     row: Rect,
     margins: &super::layout::Margins,
@@ -900,7 +900,7 @@ fn row_view(
 
 #[allow(clippy::too_many_arguments)]
 fn endpoint_interaction(
-    app: &mut FilmcraftApp,
+    app: &mut LitecraftApp,
     ui: &mut egui::Ui,
     take: &ScriptTake,
     row: Rect,
@@ -968,7 +968,7 @@ fn endpoint_interaction(
 
 #[allow(clippy::too_many_arguments)]
 fn thumbnail_interaction(
-    app: &mut FilmcraftApp,
+    app: &mut LitecraftApp,
     ui: &mut egui::Ui,
     header: &SlateHeader<'_>,
     thumbnail: Rect,
@@ -1105,7 +1105,7 @@ fn header_menu(ui: &egui::Ui, response: &egui::Response) -> egui::Popup<'static>
     }
 }
 
-fn thumbnail_paint(app: &mut FilmcraftApp, ui: &egui::Ui, header: &SlateHeader<'_>, thumbnail: Rect, clip: Rect) {
+fn thumbnail_paint(app: &mut LitecraftApp, ui: &egui::Ui, header: &SlateHeader<'_>, thumbnail: Rect, clip: Rect) {
     let t = app.tokens;
     let shown = if app.ui.script.drag_slate == Some(header.id) { thumbnail.translate(vec2(0.0, app.ui.script.drag_slate_delta.y)) } else { thumbnail };
     let picture = Rect::from_min_size(shown.min, vec2(shown.width(), shown.width() * 9.0 / 16.0));
@@ -1138,7 +1138,7 @@ fn thumbnail_paint(app: &mut FilmcraftApp, ui: &egui::Ui, header: &SlateHeader<'
     paint.rect_stroke(shown, 3.0, Stroke::new(if selected { 1.75 } else { 1.25 }, header.outline), egui::StrokeKind::Middle);
 }
 
-fn preview_focus(app: &mut FilmcraftApp, ui: &egui::Ui, response: &egui::Response, slate: u64, take: u64) {
+fn preview_focus(app: &mut LitecraftApp, ui: &egui::Ui, response: &egui::Response, slate: u64, take: u64) {
     if response.has_focus() {
         ui.memory_mut(|m| m.set_focus_lock_filter(response.id, egui::EventFilter { horizontal_arrows: true, ..Default::default() }));
         app.ui.script.preview_focus = Some((response.id, slate, take));
@@ -1148,7 +1148,7 @@ fn preview_focus(app: &mut FilmcraftApp, ui: &egui::Ui, response: &egui::Respons
 /// Each candle's take number hangs from the shared setup thumbnail, even when the
 /// thumbnail floats above or below the candle's first script line.
 fn take_numbers(
-    app: &mut FilmcraftApp,
+    app: &mut LitecraftApp,
     ui: &mut egui::Ui,
     header: &SlateHeader<'_>,
     centers: &[f32],
@@ -1227,7 +1227,7 @@ fn take_numbers(
     activated
 }
 
-fn take_menu(app: &mut FilmcraftApp, ui: &mut egui::Ui, take: &ScriptTake, actions: &mut Vec<Action>) {
+fn take_menu(app: &mut LitecraftApp, ui: &mut egui::Ui, take: &ScriptTake, actions: &mut Vec<Action>) {
     if let Some(doc) = super::document(app).cloned()
         && let Some(slate) = doc.slates.iter().find(|slate| slate.takes.iter().any(|candidate| candidate.id == take.id))
         && slate.takes.len() > 1
@@ -1266,7 +1266,7 @@ fn take_menu(app: &mut FilmcraftApp, ui: &mut egui::Ui, take: &ScriptTake, actio
     }
 }
 
-fn row_text_editor(app: &mut FilmcraftApp, ui: &mut egui::Ui, line: &ScriptLine, index: usize, edit_rect: Rect, actions: &mut Vec<Action>) {
+fn row_text_editor(app: &mut LitecraftApp, ui: &mut egui::Ui, line: &ScriptLine, index: usize, edit_rect: Rect, actions: &mut Vec<Action>) {
     let edit_id = ui.scope_id().with(("script.line.edit", line.id.0));
     let pasted = if ui.memory(|memory| memory.has_focus(edit_id)) {
         ui.input_mut(|input| {
@@ -1332,7 +1332,7 @@ struct ConnectorLayout<'a> {
     body: Rect,
 }
 
-fn paint_take_connectors(app: &FilmcraftApp, ui: &egui::Ui, slate_headers: &[SlateHeader<'_>], layout: ConnectorLayout<'_>) {
+fn paint_take_connectors(app: &LitecraftApp, ui: &egui::Ui, slate_headers: &[SlateHeader<'_>], layout: ConnectorLayout<'_>) {
     let ConnectorLayout { column_centers, line_indices, tops, base_y, body } = layout;
     // Each take has its own connector from its number box to its candle.
     // During a drag, use the stepped preview rows so every connector stays attached.
@@ -1367,7 +1367,7 @@ struct RowLabelLayout {
     index: usize,
 }
 
-fn row_labels(app: &mut FilmcraftApp, ui: &mut egui::Ui, line: &ScriptLine, layout: RowLabelLayout, foreground_click: &mut bool) {
+fn row_labels(app: &mut LitecraftApp, ui: &mut egui::Ui, line: &ScriptLine, layout: RowLabelLayout, foreground_click: &mut bool) {
     let RowLabelLayout { left, text_inset, scene_start, index } = layout;
     let t = app.tokens;
     let label_y = left.center().y;

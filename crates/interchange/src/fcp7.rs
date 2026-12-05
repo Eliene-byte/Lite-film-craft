@@ -17,13 +17,13 @@
 
 use std::collections::{HashMap, HashSet};
 
-use filmcraft_geom::Vec2;
-use filmcraft_media::{DemoScene, Generator, MediaKind};
-use filmcraft_project::{
+use litecraft_geom::Vec2;
+use litecraft_media::{DemoScene, Generator, MediaKind};
+use litecraft_project::{
     BinId, ClipId, EffectInstance, Interpolation, ItemId, ItemKind, Keyframe, Label, Marker, MarkerId, MarkerKind, Param, ParamValue, Project, Sequence,
     TrackItem, TrackKind, Transition, TransitionAlign, TransitionId, effect::find_effect_by_name, find_effect,
 };
-use filmcraft_time::{FrameRate, Tick, format_timecode_frames};
+use litecraft_time::{FrameRate, Tick, format_timecode_frames};
 use roxmltree::Node;
 
 use crate::common::{
@@ -70,7 +70,7 @@ const BLEND_XML: &[(&str, u32)] = &[
 ];
 
 fn generator_from(name: &str, id: &str, report: &mut Report) -> Generator {
-    if let Some(json) = id.strip_prefix("filmcraft:")
+    if let Some(json) = id.strip_prefix("litecraft:")
         && let Ok(g) = serde_json::from_str::<Generator>(json)
     {
         return g;
@@ -121,7 +121,7 @@ struct PendingLink {
 }
 
 /// Deepest `bin`/`children`/`project` nesting a hostile file may walk. XML containers can nest
-/// without limit in the file, and the walk recurses once per level (audit: FilmCraft F3).
+/// without limit in the file, and the walk recurses once per level (audit: LiteCraft F3).
 const MAX_XML_DEPTH: usize = 128;
 
 struct Imp<'a, 'i, 'r> {
@@ -710,7 +710,7 @@ impl<'a, 'i> Imp<'a, 'i, '_> {
                 }
             }
             _ => {
-                let def = filmcraft_project::find_effect(id).filter(|d| !d.intrinsic).or_else(|| find_effect_by_name(name).filter(|d| !d.intrinsic));
+                let def = litecraft_project::find_effect(id).filter(|d| !d.intrinsic).or_else(|| find_effect_by_name(name).filter(|d| !d.intrinsic));
                 let Some(def) = def else {
                     self.report.warn(format!("effect \"{name}\" is not supported and was skipped"));
                     return;
@@ -1044,7 +1044,7 @@ impl Exp<'_, '_> {
         self.written_seqs.insert(id);
     }
 
-    fn write_transition(&mut self, tr: &Transition, kind: TrackKind, rate: FrameRate, t: &filmcraft_project::Track) {
+    fn write_transition(&mut self, tr: &Transition, kind: TrackKind, rate: FrameRate, t: &litecraft_project::Track) {
         if !on_frame(rate, tr.start) || !on_frame(rate, tr.duration) {
             self.report.warn("sub-frame transition positions were rounded to frames");
         }
@@ -1221,9 +1221,9 @@ impl Exp<'_, '_> {
                 return;
             }
             other => {
-                self.report.info(format!("generator \"{}\" is written with a FilmCraft effect id", other.label()));
+                self.report.info(format!("generator \"{}\" is written with a LiteCraft effect id", other.label()));
                 self.w.text("name", other.label());
-                self.w.text("effectid", format!("filmcraft:{}", serde_json::to_string(other).unwrap_or_default()));
+                self.w.text("effectid", format!("litecraft:{}", serde_json::to_string(other).unwrap_or_default()));
             }
         }
         self.w.text("effectcategory", "Matte");
@@ -1473,7 +1473,7 @@ impl Exp<'_, '_> {
         };
         let media = if kind == TrackKind::Video { "video" } else { "audio" };
         // the name an export has always written, so a UI rename does not change the file
-        self.open_effect(filmcraft_project::interchange_name(def), def.id, def.category.get(1).copied().unwrap_or("Filter"), "filter", media, e.enabled);
+        self.open_effect(litecraft_project::interchange_name(def), def.id, def.category.get(1).copied().unwrap_or("Filter"), "filter", media, e.enabled);
         for pd in &def.params {
             let Some(p) = e.params.get(pd.id) else { continue };
             match &p.value {

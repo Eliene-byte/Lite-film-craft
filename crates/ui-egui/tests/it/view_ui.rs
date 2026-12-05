@@ -3,10 +3,10 @@
 //! source waveform), magnification and panning, rulers and guides (drag out of the ruler, move,
 //! lock, clear, Add Guide…, templates), Snap in Program Monitor, and the Graphics menu commands.
 //!
-//! With `FILMCRAFT_UI_SHOTS=<dir>` the test also renders the UI with wgpu and writes `view-*.png`.
+//! With `LITECRAFT_UI_SHOTS=<dir>` the test also renders the UI with wgpu and writes `view-*.png`.
 
 use crate::support::{Drive, builder, demo_session, driver, first_media_item, launch, shots_dir, start, with_shots};
-use filmcraft_ui_egui::control::ControlRequest;
+use litecraft_ui_egui::control::ControlRequest;
 use serde_json::{Value, json};
 
 driver! {
@@ -183,11 +183,11 @@ fn fills_in(d: &Driver, area: egui::Rect) -> (Vec<(egui::Rect, egui::Color32)>, 
 /// the picture instead of the monitor background; each monitor keeps its own setting.
 #[test]
 fn transparency_grid_paints_a_checkerboard_behind_the_picture() {
-    use filmcraft_ui_egui::frames::Target;
-    use filmcraft_ui_egui::panels::monitor_view::{GRID_DARK, GRID_LIGHT};
+    use litecraft_ui_egui::frames::Target;
+    use litecraft_ui_egui::panels::monitor_view::{GRID_DARK, GRID_LIGHT};
     let mut d = Driver::demo();
     // the check mark of the wrench menu item
-    let checked = |d: &mut Driver| filmcraft_ui_egui::panels::monitor_view::checked(d.harness.state(), "view.transparencyGrid");
+    let checked = |d: &mut Driver| litecraft_ui_egui::panels::monitor_view::checked(d.harness.state(), "view.transparencyGrid");
     let menu = d.ok("ui.menu.list", json!({}));
     assert!(menu.as_array().unwrap().iter().all(|m| m["id"] != "view.transparencyGrid"), "not in the View menu");
     assert_eq!(d.program()["transparency_grid"], false, "off by default");
@@ -267,7 +267,7 @@ fn transparency_grid_paints_a_checkerboard_behind_the_picture() {
 /// keeps the usual frames.
 #[test]
 fn alpha_display_mode_shows_a_live_render() {
-    use filmcraft_ui_egui::frames::Target;
+    use litecraft_ui_egui::frames::Target;
     let shown_live = |d: &mut Driver, live: bool| {
         let is = |d: &Driver| match d.harness.state().program_picture().map(|k| k.target) {
             Some(Target::SequenceLive(_)) => live,
@@ -730,7 +730,7 @@ fn snap_in_program_monitor_snaps_video_clip_motion_drags() {
     d.frames(3);
     let pos_x = |d: &mut Driver| {
         let app = d.harness.state();
-        let it = app.session.active_sequence().unwrap().find_item(filmcraft_project::ClipId(clip)).unwrap().1;
+        let it = app.session.active_sequence().unwrap().find_item(litecraft_project::ClipId(clip)).unwrap().1;
         let mt = it.source_time_at(app.session.playhead());
         it.effect("motion").unwrap().param("position").unwrap().vec2_at(mt).x
     };
@@ -773,7 +773,7 @@ fn snap_in_program_monitor_follows_the_modifier_with_the_pointer_still() {
     d.frames(3);
     let pos_x = |d: &mut Driver| {
         let app = d.harness.state();
-        let it = app.session.active_sequence().unwrap().find_item(filmcraft_project::ClipId(clip)).unwrap().1;
+        let it = app.session.active_sequence().unwrap().find_item(litecraft_project::ClipId(clip)).unwrap().1;
         let mt = it.source_time_at(app.session.playhead());
         it.effect("motion").unwrap().param("position").unwrap().vec2_at(mt).x
     };

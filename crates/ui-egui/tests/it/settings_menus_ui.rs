@@ -3,7 +3,7 @@
 
 use crate::support::{Drive, Launch, driver};
 use egui_kittest::kittest::Queryable;
-use filmcraft_ui_egui::state::PlaybackRes;
+use litecraft_ui_egui::state::PlaybackRes;
 use serde_json::json;
 
 driver! {

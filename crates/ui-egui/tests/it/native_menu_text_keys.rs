@@ -6,8 +6,8 @@ use std::rc::Rc;
 use std::sync::mpsc::{Sender, channel};
 
 use crate::support::{Drive, build, builder, demo_session, driver, start};
-use filmcraft_ui_egui::FilmcraftApp;
-use filmcraft_ui_egui::menus::{self, MenuItem};
+use litecraft_ui_egui::LitecraftApp;
+use litecraft_ui_egui::menus::{self, MenuItem};
 use serde_json::json;
 
 driver! {
@@ -24,7 +24,7 @@ impl Driver {
         let (menu, inbox) = channel();
         let sent: Rc<RefCell<Vec<MenuItem>>> = Rc::default();
         let sink = sent.clone();
-        let mut app = FilmcraftApp::new(s).with_control(rx);
+        let mut app = LitecraftApp::new(s).with_control(rx);
         app.command_inbox = Some(inbox);
         app.hooks.menu_changed = Some(Box::new(move |items: &[MenuItem]| *sink.borrow_mut() = items.to_vec()));
         let harness = build(builder(), app);

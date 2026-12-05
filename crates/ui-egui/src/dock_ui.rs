@@ -1,5 +1,5 @@
-//! FilmCraft's panels in craft-ui's `DockArea`. craft-ui draws the frames, tab strips, floating
-//! windows and drag previews and owns the gestures; FilmCraft draws the panel bodies, the ≡ panel
+//! LiteCraft's panels in craft-ui's `DockArea`. craft-ui draws the frames, tab strips, floating
+//! windows and drag previews and owns the gestures; LiteCraft draws the panel bodies, the ≡ panel
 //! menu and the Timeline's sequence tabs in each group's header, and maps its control commands
 //! onto craft-ui's dock commands.
 //!
@@ -24,26 +24,26 @@ use serde_json::{Value, json};
 use crate::dock::{self, LayoutExt as _, PanelKind, SeqAction, SeqTabs};
 use crate::icons::{self, Icon};
 use crate::theme::Tokens;
-use crate::{FilmcraftApp, panels};
+use crate::{LitecraftApp, panels};
 
 /// Where each panel body was drawn last frame, and on which layer.
 fn bodies_id() -> egui::Id {
-    egui::Id::unique("filmcraft-dock-bodies")
+    egui::Id::unique("litecraft-dock-bodies")
 }
 
 /// The dock area's gesture sources of the last pass, as automation elements.
 fn sources_id() -> egui::Id {
-    egui::Id::unique("filmcraft-dock-sources")
+    egui::Id::unique("litecraft-dock-sources")
 }
 
 /// The app's focused panel at the end of the last dock pass.
 fn app_focus_id() -> egui::Id {
-    egui::Id::unique("filmcraft-dock-app-focus")
+    egui::Id::unique("litecraft-dock-app-focus")
 }
 
 /// The panel of the group that held key focus in the last pass, as the dock area reported it.
 fn key_focus_id() -> egui::Id {
-    egui::Id::unique("filmcraft-dock-key-focus")
+    egui::Id::unique("litecraft-dock-key-focus")
 }
 
 /// One gesture source of the dock area: its automation id, where it was drawn (in its own OS
@@ -81,7 +81,7 @@ pub(crate) fn divider_focused(ctx: &egui::Context) -> bool {
 /// Width of the ≡ panel menu button in each group's header.
 const MENU_W: f32 = 26.0;
 
-/// FilmCraft's `window.panel.*` control commands: the docking vocabulary of its control channel.
+/// LiteCraft's `window.panel.*` control commands: the docking vocabulary of its control channel.
 const PANEL_COMMANDS: [&str; 9] = [
     "window.panel.move",
     "window.panel.float",
@@ -117,7 +117,7 @@ impl PanelSpecs<PanelKind> for FilmSpecs {
     }
 }
 
-pub(crate) fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn route(app: &mut LitecraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     if id == "window.dockAction" {
         return Some((|| {
             let value = params.get("action").cloned().ok_or("missing docking action")?;
@@ -179,9 +179,9 @@ fn destination(params: &Value) -> Result<DockTo<PanelKind>, String> {
     }
 }
 
-/// FilmCraft's own docking commands, as its `window.panel.*` commands. `panel` defaults to the
+/// LiteCraft's own docking commands, as its `window.panel.*` commands. `panel` defaults to the
 /// focused panel.
-fn alias(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Result<Value, String> {
+fn alias(app: &mut LitecraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Result<Value, String> {
     let panel = panel_param(params, "panel")?.unwrap_or(app.ui.focused);
     let mut command = if params.is_object() { params.clone() } else { json!({}) };
     command["panel"] = json!(panel.id());
@@ -212,15 +212,15 @@ fn check_last_docked(before: &Layout<PanelKind>, action: &Action<PanelKind>, aft
     Ok(())
 }
 
-impl FilmcraftApp {
+impl LitecraftApp {
     /// A layout action from the dock area, through the command path the control channel uses.
     fn dock_command(&mut self, ctx: &egui::Context, action: Action<PanelKind>) -> Result<(), String> {
         let value = serde_json::to_value(action).map_err(|error| error.to_string())?;
         crate::menus::invoke(self, ctx, "window.dockAction", json!({"action": value})).map(|_| ())
     }
 
-    /// Run one of FilmCraft's `window.panel.*` commands on the current layout, all or nothing.
-    /// Workspaces are FilmCraft's own (Window ▸ Workspaces).
+    /// Run one of LiteCraft's `window.panel.*` commands on the current layout, all or nothing.
+    /// Workspaces are LiteCraft's own (Window ▸ Workspaces).
     pub(crate) fn run_panel_command(&mut self, ctx: &egui::Context, id: &str, params: &Value) -> Result<(), String> {
         if id == "window.panel.layout" {
             let value = params.get("action").cloned().ok_or("missing docking action")?;
@@ -228,7 +228,7 @@ impl FilmcraftApp {
             return self.apply_dock(action);
         }
         let panel = panel_param(params, "panel")?.ok_or("missing panel")?;
-        // A closed panel reopens through FilmCraft's own path: where it was, floating again if it
+        // A closed panel reopens through LiteCraft's own path: where it was, floating again if it
         // was closed floating (#1985).
         if id == "window.panel.activate" {
             if !self.ui.dock.contains(&panel) {
@@ -397,7 +397,7 @@ impl FilmcraftApp {
                     self.session
                         .project
                         .item(*id)
-                        .filter(|item| matches!(item.kind, filmcraft_project::ItemKind::Sequence(_)))
+                        .filter(|item| matches!(item.kind, litecraft_project::ItemKind::Sequence(_)))
                         .map(|item| (id.0, item.name.clone()))
                 })
                 .collect(),
@@ -431,7 +431,7 @@ impl FilmcraftApp {
         let seq_width = dock::sequence_tabs_width(ui, &seqs);
         let workspace = Arc::clone(&self.dock_live);
         let specs = std::mem::replace(&mut self.dock_specs, Tracked::new(FilmSpecs::default()));
-        // FilmCraft's window is all groups: drops on all four window edges, Ctrl/Cmd-drag undocks,
+        // LiteCraft's window is all groups: drops on all four window edges, Ctrl/Cmd-drag undocks,
         // a release over no target cancels, and a floating window's title bar only moves it.
         let config = DockConfig::default()
             .side_edge_zones(true)
@@ -441,7 +441,7 @@ impl FilmcraftApp {
             .float_on_empty_drop(false)
             .title_bar_docks(false)
             .wheel_selects_tabs(true);
-        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body).id_salt("filmcraft-dock-area"));
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body).id_salt("litecraft-dock-area"));
         child.set_clip_rect(body.intersect(ui.clip_rect()));
         // One request per bring-forward: a later pass does not take the stacking back.
         let focus = self.dock_focus.take();
@@ -500,7 +500,7 @@ impl FilmcraftApp {
                 DockEvent::ToggleMaximize { panel, .. } => {
                     panels::keyboard::toggle_maximize(self, panel);
                 }
-                // FilmCraft asks for no destination: a panel or group moves by its tab or bar.
+                // LiteCraft asks for no destination: a panel or group moves by its tab or bar.
                 DockEvent::PanelCommand { .. } => self.ui.status = tl!("Drag the tab to move the panel").into(),
                 _ => {}
             }
@@ -633,9 +633,9 @@ impl FilmcraftApp {
     }
 }
 
-/// FilmCraft's side of the dock area for one pass.
+/// LiteCraft's side of the dock area for one pass.
 struct FilmPanels<'a> {
-    app: &'a mut FilmcraftApp,
+    app: &'a mut LitecraftApp,
     seqs: SeqTabs,
     /// The width the sequence tabs take in the Timeline's group header.
     seq_width: f32,
@@ -676,7 +676,7 @@ impl DockPanels<PanelKind> for FilmPanels<'_> {
             ui.allocate_rect(rect, Sense::hover());
             return;
         }
-        // Every panel sits on FilmCraft's own panel background in each theme (`Tokens::panel_bg`,
+        // Every panel sits on LiteCraft's own panel background in each theme (`Tokens::panel_bg`,
         // the dock background production gave its bodies), under the panel's content; the dock's
         // frame, tabs and header around it stay the dock's.
         ui.painter().rect_filled(rect.union(cx.rect), 0.0, t.panel_bg);
@@ -696,7 +696,7 @@ impl DockPanels<PanelKind> for FilmPanels<'_> {
         }
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).id_salt(("panel", panel.id())));
         child.set_clip_rect(rect.intersect(ui.clip_rect()));
-        // The Timeline is FilmCraft's document view: Tab and the edit chords stay in egui for it.
+        // The Timeline is LiteCraft's document view: Tab and the edit chords stay in egui for it.
         if *panel == PanelKind::Timeline {
             crate::framework::host_canvas(ui.ctx(), child.scope_id());
             if viewport != egui::ViewportId::ROOT {

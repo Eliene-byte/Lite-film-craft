@@ -16,8 +16,8 @@ use std::sync::Arc;
 use craft_video::h264::decode::dpb::{Dpb, DpbEntry, Output, OutputMeta, RefMark};
 use craft_video::h264::decode::params::{Pps, Sps};
 use craft_video::h264::decode::slice::{NalHeader, Poc, PocState, SliceHeader, SliceType, is_new_picture, nal_type};
-use filmcraft_bitstream::{length_prefixed_nals, unescape_rbsp};
-use filmcraft_codecs::{CodecError, DecodedFrame, Result};
+use litecraft_bitstream::{length_prefixed_nals, unescape_rbsp};
+use litecraft_codecs::{CodecError, DecodedFrame, Result};
 
 use super::Accel;
 use super::ffi::{self, VAIQMatrixBufferH264, VAPictureH264, VAPictureParameterBufferH264, VASliceParameterBufferH264, pic_bits, seq_bits};

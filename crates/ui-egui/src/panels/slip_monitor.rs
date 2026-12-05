@@ -5,7 +5,7 @@
 //! outer corners. The large two follow the drag; the small two stay put. Below the canvas are the
 //! slip offset as a signed timecode and in frames; the Timeline shows the offset at the pointer.
 //!
-//! The frames come from [`filmcraft_engine::slip::preview`] (`timeline.slipPreview`), worked out
+//! The frames come from [`litecraft_engine::slip::preview`] (`timeline.slipPreview`), worked out
 //! once per change of the drag's delta ([`preview`], kept in [`Drag::Slip`]) with the clamp
 //! `timeline.slip` applies on release, so what is shown is what is committed. The project is not
 //! touched while dragging. Each picture asks the frame server for its frame in its own view
@@ -24,11 +24,11 @@
 use std::sync::Arc;
 
 use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Stroke, StrokeKind, pos2, vec2};
-use filmcraft_project::ClipId;
-use filmcraft_time::{Tick, TimeDisplay, format_time};
+use litecraft_project::ClipId;
+use litecraft_time::{Tick, TimeDisplay, format_time};
 use serde_json::Value;
 
-use crate::FilmcraftApp;
+use crate::LitecraftApp;
 use crate::panels::timeline::Drag;
 use crate::panels::trim_monitor::{RIPPLE_RED, ROLL_YELLOW, picture, shift_text};
 use crate::theme::Tokens;
@@ -42,12 +42,12 @@ const SMALL: f32 = 0.5;
 
 /// What slipping `clip` by `delta` shows (`timeline.slipPreview`); `None` when it can't be worked
 /// out (no such clip any more, a locked track), and the Program monitor stays as it is.
-pub fn preview(app: &FilmcraftApp, clip: ClipId, delta: Tick) -> Option<Arc<Value>> {
-    filmcraft_engine::slip::preview(&app.session, clip, delta).ok().map(Arc::new)
+pub fn preview(app: &LitecraftApp, clip: ClipId, delta: Tick) -> Option<Arc<Value>> {
+    litecraft_engine::slip::preview(&app.session, clip, delta).ok().map(Arc::new)
 }
 
 /// The preview of the Slip drag in progress, if one is.
-fn current(app: &FilmcraftApp) -> Option<Arc<Value>> {
+fn current(app: &LitecraftApp) -> Option<Arc<Value>> {
     match &app.tl.drag {
         Some(Drag::Slip { preview: Some(p), .. }) => Some(p.clone()),
         _ => None,
@@ -55,12 +55,12 @@ fn current(app: &FilmcraftApp) -> Option<Arc<Value>> {
 }
 
 /// True while a Slip drag replaces the Program monitor with the Slip Monitor.
-pub fn active(app: &FilmcraftApp) -> bool {
+pub fn active(app: &LitecraftApp) -> bool {
     current(app).is_some()
 }
 
 /// The slip offset as a signed sequence timecode (`+00:00:05:20`).
-pub fn offset_timecode(app: &FilmcraftApp, info: &Value) -> String {
+pub fn offset_timecode(app: &LitecraftApp, info: &Value) -> String {
     let n = info["offsetFrames"].as_i64().unwrap_or(0);
     let (rate, df) = app.session.active_sequence().map(|q| (q.settings.frame_rate, q.settings.drop_frame)).unwrap_or_default();
     let tc = format_time(rate.tick_of(n.saturating_abs()), rate, df, TimeDisplay::Timecode, 48000);
@@ -108,7 +108,7 @@ fn overlay_text(p: &Painter, at: Pos2, anchor: Align2, text: &str, font: FontId)
 }
 
 /// The Slip Monitor in the Program monitor's `rect`.
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut LitecraftApp, ui: &mut egui::Ui, rect: Rect) {
     let Some(info) = current(app) else { return };
     let t = app.tokens;
     ui.painter().rect_filled(rect, 0.0, t.panel_bg);
@@ -191,7 +191,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
 
 /// The offset next to the pointer in the Timeline while slipping (as the Program monitor shows
 /// it), in a small tag under `at`.
-pub fn paint_timeline_offset(app: &FilmcraftApp, p: &Painter, at: Pos2) {
+pub fn paint_timeline_offset(app: &LitecraftApp, p: &Painter, at: Pos2) {
     let Some(info) = current(app) else { return };
     let t = app.tokens;
     let tc = offset_timecode(app, &info);

@@ -14,14 +14,14 @@ impl Driver {
         self.ok("ui.elements", json!({"prefix": id})).as_array().is_some_and(|v| v.iter().any(|e| e["id"] == id))
     }
 
-    fn marker(&self, id: u64) -> filmcraft_project::Marker {
+    fn marker(&self, id: u64) -> litecraft_project::Marker {
         self.harness.state().session.active_sequence().unwrap().markers.iter().find(|m| m.id.0 == id).unwrap().clone()
     }
 
     /// One new marker at 2 s (the demo has others), and the Timeline focused.
     fn setup(&mut self) -> u64 {
         self.ok("ui.set", json!({"focused": "Timeline"}));
-        let id = self.exec("markers.add", json!({"time": filmcraft_time::Tick::from_seconds_f64(2.0).0, "name": "First"}))["marker"].as_u64().unwrap();
+        let id = self.exec("markers.add", json!({"time": litecraft_time::Tick::from_seconds_f64(2.0).0, "name": "First"}))["marker"].as_u64().unwrap();
         self.frames(4);
         id
     }
@@ -120,13 +120,13 @@ fn add_marker_off_a_marker_or_with_a_time_adds_one() {
 /// The Source monitor's Add Marker does the same with the clip's markers.
 #[test]
 fn add_marker_in_the_source_monitor_on_a_marker_opens_its_dialog() {
-    use filmcraft_ui_egui::panels::marker_properties::Owner;
+    use litecraft_ui_egui::panels::marker_properties::Owner;
     let mut d = Driver::demo();
     d.exec("source.open", json!({"item": 5}));
     d.frames(4);
     let id = d.exec("markers.add", json!({"target": "source"}))["marker"].as_u64().unwrap();
     d.frames(2);
-    let count = |d: &Driver| filmcraft_engine::clip_ops::source_view(&d.harness.state().session, filmcraft_project::ItemId(5)).unwrap().markers.len();
+    let count = |d: &Driver| litecraft_engine::clip_ops::source_view(&d.harness.state().session, litecraft_project::ItemId(5)).unwrap().markers.len();
     let before = count(&d);
     d.click("source.transport.markers.add", 1);
     let draft = d.harness.state().ui.marker_properties.as_ref().map(|m| (m.marker, m.owner));
@@ -173,7 +173,7 @@ fn ok_keeps_a_duration_that_was_not_edited() {
         let mut d = Driver::demo();
         let id = d.setup();
         let frame = d.harness.state().session.sequence_rate().tick_of(1).0;
-        let want = filmcraft_time::Tick(ticks(frame));
+        let want = litecraft_time::Tick(ticks(frame));
         d.harness
             .state_mut()
             .session

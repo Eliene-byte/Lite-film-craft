@@ -2,9 +2,9 @@
 
 use crate::support::{Drive, Launch, driver};
 use egui::pos2;
-use filmcraft_project::ClipId;
-use filmcraft_ui_egui::FilmcraftApp;
-use filmcraft_ui_egui::panels::timeline::Drag;
+use litecraft_project::ClipId;
+use litecraft_ui_egui::LitecraftApp;
+use litecraft_ui_egui::panels::timeline::Drag;
 use serde_json::{Value, json};
 
 const DUNES: &str = "Desert_Dunes.mp4";
@@ -12,7 +12,7 @@ const DUNES: &str = "Desert_Dunes.mp4";
 driver!(Driver);
 
 impl Driver {
-    fn app(&self) -> &FilmcraftApp {
+    fn app(&self) -> &LitecraftApp {
         self.harness.state()
     }
 

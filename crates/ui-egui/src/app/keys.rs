@@ -1,6 +1,6 @@
-use super::{Dialog, FilmcraftApp, PanelKind, dock, json, menus, panels};
+use super::{Dialog, LitecraftApp, PanelKind, dock, json, menus, panels};
 
-impl FilmcraftApp {
+impl LitecraftApp {
     /// Per-pass shortcut handling: reset the pasted image, rebuild bindings only when the shortcut revision or workspace set changes, and leave unmodified keys
     /// to a focused text field.
     pub(super) fn handle_shortcuts(&mut self, ctx: &egui::Context) {
@@ -399,7 +399,7 @@ mod key_repeat_tests {
     }
 
     fn fired(events: Vec<Event>) -> Vec<String> {
-        let mut app = super::FilmcraftApp::new(filmcraft_engine::Session::default());
+        let mut app = super::LitecraftApp::new(litecraft_engine::Session::default());
         app.bindings = super::menus::bindings(&app);
         app.ui.focused = crate::dock::PanelKind::Timeline;
         let mut input = egui::InputState::default();
@@ -443,7 +443,7 @@ mod exact_modifier_tests {
 
     /// The binding ids one fresh press of `key` with `modifiers` fires, `panel` focused.
     fn fired(panel: PanelKind, key: Key, modifiers: Modifiers) -> Vec<String> {
-        let mut app = super::FilmcraftApp::new(filmcraft_engine::Session::default());
+        let mut app = super::LitecraftApp::new(litecraft_engine::Session::default());
         app.bindings = super::menus::bindings(&app);
         app.ui.focused = panel;
         let mut input = egui::InputState::default();

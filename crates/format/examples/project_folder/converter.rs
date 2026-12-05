@@ -1,7 +1,7 @@
 //! Developer-only project-folder conversion. See docs/project-files.md.
 use craft_fcproj_format::records::ProjectRecords;
-use filmcraft_format::{MAX_PROJECT_BYTES, atomic_write_new};
-use filmcraft_media::reader::read_regular_file_bounded;
+use litecraft_format::{MAX_PROJECT_BYTES, atomic_write_new};
+use litecraft_media::reader::read_regular_file_bounded;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -16,7 +16,7 @@ mod paths;
 pub(super) mod revisions;
 
 pub(super) const ROOT: &str = "project.fcmod";
-const FORMAT: &str = "filmcraft.project-folder";
+const FORMAT: &str = "litecraft.project-folder";
 const MANIFEST_LIMIT: u64 = 16 << 20;
 const RECORD_LIMIT: usize = 100_000;
 
@@ -92,7 +92,7 @@ fn assemble(folder: &Path, manifest: &Manifest, destination: &Path) -> io::Resul
     paths::rebase(&mut records, &folder.join(ROOT), destination)?;
     let document = records.into_document().map_err(invalid)?;
     let bytes = serde_json::to_vec(&document)?;
-    filmcraft_format::decode(&bytes).map_err(invalid)?;
+    litecraft_format::decode(&bytes).map_err(invalid)?;
     Ok(bytes)
 }
 
@@ -112,7 +112,7 @@ fn write_payload(folder: &Path, value: Value, write_new: &mut impl FnMut(&Path, 
 pub(super) fn records_from(source: &Path, folder: &Path) -> io::Result<ProjectRecords> {
     let mut records = {
         let bytes = read_regular_file_bounded(source, MAX_PROJECT_BYTES)?;
-        filmcraft_format::decode(&bytes).map_err(invalid)?;
+        litecraft_format::decode(&bytes).map_err(invalid)?;
         ProjectRecords::split(&bytes).map_err(invalid)?
     };
     if records.bins.len().saturating_add(records.items.len()) > RECORD_LIMIT {

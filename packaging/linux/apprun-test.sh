@@ -8,22 +8,22 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-APP_ID=ai.storyteller.filmcraft
+APP_ID=io.github.eliene.litecraft
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 # Fake AppDir with the real AppRun, .desktop template, icons, and a stub binary.
-APPDIR="$TMP/FilmCraft.AppDir"
+APPDIR="$TMP/LiteCraft.AppDir"
 mkdir -p "$APPDIR/usr/bin"
 install -Dm755 "$HERE/AppRun" "$APPDIR/AppRun"
 install -Dm644 "$HERE/$APP_ID.desktop" "$APPDIR/usr/share/applications/$APP_ID.desktop"
 mkdir -p "$APPDIR/usr/share/icons"
 cp -R "$ROOT/assets/app-icon/hicolor" "$APPDIR/usr/share/icons/"
-printf '#!/bin/sh\necho "stub: $*"\n' >"$APPDIR/usr/bin/filmcraft"
-chmod +x "$APPDIR/usr/bin/filmcraft"
+printf '#!/bin/sh\necho "stub: $*"\n' >"$APPDIR/usr/bin/litecraft"
+chmod +x "$APPDIR/usr/bin/litecraft"
 
-APPIMAGE="$TMP/filmcraft test.AppImage" # spaces on purpose: Exec must stay quoted
+APPIMAGE="$TMP/litecraft test.AppImage" # spaces on purpose: Exec must stay quoted
 : >"$APPIMAGE"
 export APPIMAGE
 export HOME="$TMP/home"
@@ -73,7 +73,7 @@ grep -Fxq "Exec=\"$(readlink -f "$APPIMAGE")\" %F" "$DESKTOP" || fail "Exec not 
 
 # 6. Opt-out installs nothing.
 rm -rf "$XDG_DATA_HOME"
-FILMCRAFT_NO_DESKTOP_INTEGRATION=1 "$APPDIR/AppRun" >/dev/null || fail "opt-out launch exited non-zero"
+LITECRAFT_NO_DESKTOP_INTEGRATION=1 "$APPDIR/AppRun" >/dev/null || fail "opt-out launch exited non-zero"
 [[ ! -e "$XDG_DATA_HOME" ]] || fail "opt-out still integrated"
 
 # 7. An unwritable data dir never blocks the launch.
@@ -100,15 +100,15 @@ out="$(APPIMAGE="$odd" "$APPDIR/AppRun" x)" || fail "launch with an odd path exi
 NIGHTLY_APPDIR="$TMP/Nightly.AppDir"
 mkdir -p "$NIGHTLY_APPDIR/usr/bin"
 install -Dm755 "$HERE/AppRun" "$NIGHTLY_APPDIR/AppRun"
-cat >"$NIGHTLY_APPDIR/usr/bin/filmcraft" <<'RECORDER'
+cat >"$NIGHTLY_APPDIR/usr/bin/litecraft" <<'RECORDER'
 #!/bin/sh
 printf '<%s>\n' "$@"
 RECORDER
-chmod +x "$NIGHTLY_APPDIR/usr/bin/filmcraft"
+chmod +x "$NIGHTLY_APPDIR/usr/bin/litecraft"
 sed -i 's|^CHANNEL=stable$|CHANNEL=nightly-v1|' "$NIGHTLY_APPDIR/AppRun"
 grep -qx 'CHANNEL=nightly-v1' "$NIGHTLY_APPDIR/AppRun" || fail "Nightly AppRun was not switched"
 out="$(env -u APPIMAGE XDG_DATA_HOME="$TMP/nightly-data" "$NIGHTLY_APPDIR/AppRun" a.fcproj)" || fail "Nightly AppRun exited non-zero"
-expected="$(printf '<%s>\n' --launch-profile nightly-v1 --profile-root "$TMP/nightly-data/filmcraft-nightly/profile" -- a.fcproj)"
+expected="$(printf '<%s>\n' --launch-profile nightly-v1 --profile-root "$TMP/nightly-data/litecraft-nightly/profile" -- a.fcproj)"
 [[ "$out" = "$expected" ]] || fail "Nightly AppRun did not use the Launcher profile: $out"
 out="$(env -u APPIMAGE "$NIGHTLY_APPDIR/AppRun" --version)" || fail "Nightly version query exited non-zero"
 [[ "$out" = "<--version>" ]] || fail "Nightly AppRun rewrote a version query: $out"
@@ -116,7 +116,7 @@ out="$(env -u APPIMAGE "$NIGHTLY_APPDIR/AppRun" --help)" || fail "Nightly usage 
 [[ "$out" = "<--help>" ]] || fail "Nightly AppRun rewrote a usage query: $out"
 # A caller-written `--` is dropped: it must never arrive as a file name.
 out="$(env -u APPIMAGE XDG_DATA_HOME="$TMP/nightly-data" "$NIGHTLY_APPDIR/AppRun" -- b.fcproj --version)" || fail "Nightly AppRun exited non-zero"
-expected="$(printf '<%s>\n' --launch-profile nightly-v1 --profile-root "$TMP/nightly-data/filmcraft-nightly/profile" -- b.fcproj --version)"
+expected="$(printf '<%s>\n' --launch-profile nightly-v1 --profile-root "$TMP/nightly-data/litecraft-nightly/profile" -- b.fcproj --version)"
 [[ "$out" = "$expected" ]] || fail "Nightly AppRun kept a caller-written separator: $out"
 
 echo "AppRun desktop integration ok"

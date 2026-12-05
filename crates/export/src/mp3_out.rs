@@ -1,4 +1,4 @@
-//! MP3: the sequence mix alone, encoded by our MPEG Audio Layer III encoder (`filmcraft-mp3enc`)
+//! MP3: the sequence mix alone, encoded by our MPEG Audio Layer III encoder (`litecraft-mp3enc`)
 //! at a constant bit rate into a plain `.mp3` stream of frames. MP3 carries 16-48 kHz, mono or
 //! stereo: [`ExportSettings::mp3_stream`] maps the audio settings onto what it can carry. The
 //! stream has no gapless (Xing / LAME) tag, so a player starts it with the encoder delay.
@@ -7,9 +7,9 @@ use std::io::Write;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use filmcraft_project::{ItemId, Project};
-use filmcraft_render::SourceProvider;
-use filmcraft_time::TimeRange;
+use litecraft_project::{ItemId, Project};
+use litecraft_render::SourceProvider;
+use litecraft_time::TimeRange;
 
 use crate::audio_out::AudioOut;
 use crate::{ExportError, ExportSettings, Out, Progress, Result};

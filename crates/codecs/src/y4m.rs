@@ -13,10 +13,10 @@
 
 use std::sync::Arc;
 
-use filmcraft_color::{ColorInfo, Range};
-use filmcraft_frame::{AudioBuffer, Chroma, PixelData, VideoFrame};
-use filmcraft_media::{FrameRequest, MediaError, MediaInfo, MediaKind, MediaSource, SharedSource, VideoStreamInfo};
-use filmcraft_time::{FrameRate, Tick};
+use litecraft_color::{ColorInfo, Range};
+use litecraft_frame::{AudioBuffer, Chroma, PixelData, VideoFrame};
+use litecraft_media::{FrameRequest, MediaError, MediaInfo, MediaKind, MediaSource, SharedSource, VideoStreamInfo};
+use litecraft_time::{FrameRate, Tick};
 
 use crate::CodecError;
 
@@ -40,19 +40,19 @@ fn layout_label(layout: craft_y4m::Layout) -> String {
 
 pub struct Y4mSource {
     info: MediaInfo,
-    reader: filmcraft_media::SharedReader,
+    reader: litecraft_media::SharedReader,
     stream: craft_y4m::Stream,
     rate: FrameRate,
 }
 
 impl Y4mSource {
     pub fn open(name: &str, bytes: Arc<[u8]>) -> crate::Result<Self> {
-        Self::open_reader(name, Arc::new(filmcraft_media::reader::MemReader(bytes)))
+        Self::open_reader(name, Arc::new(litecraft_media::reader::MemReader(bytes)))
     }
 
-    pub fn open_reader(name: &str, reader: filmcraft_media::SharedReader) -> crate::Result<Self> {
+    pub fn open_reader(name: &str, reader: litecraft_media::SharedReader) -> crate::Result<Self> {
         let len = reader.len();
-        let stream = craft_y4m::Stream::open(len, |at, n| filmcraft_media::reader::read_range(&*reader, at, n).ok(), &craft_y4m::Limits::default()).map_err(
+        let stream = craft_y4m::Stream::open(len, |at, n| litecraft_media::reader::read_range(&*reader, at, n).ok(), &craft_y4m::Limits::default()).map_err(
             |e| match e {
                 craft_y4m::Error::UnsupportedColourSpace(c) => CodecError::Unsupported(format!("{name}: Y4M colour space {c}")),
                 craft_y4m::Error::LimitExceeded(_) => CodecError::Unsupported(format!("{name}: Y4M frames larger than 268 million pixels")),
@@ -66,7 +66,7 @@ impl Y4mSource {
         let layout = hinfo.layout;
         let full = hinfo.full_range;
         let frame_bytes = stream.frame_bytes;
-        let color = ColorInfo { matrix: filmcraft_frame::default_matrix(w, h), range: if full { Range::Full } else { Range::Limited }, ..ColorInfo::REC709 };
+        let color = ColorInfo { matrix: litecraft_frame::default_matrix(w, h), range: if full { Range::Full } else { Range::Limited }, ..ColorInfo::REC709 };
         let duration = Tick::from_rational(stream.frames.len() as i64, rate.den, rate.num);
         let bitrate = (frame_bytes as u64 * 8).checked_mul(rate.num as u64).map(|b| b / rate.den as u64);
         let info = MediaInfo {
@@ -84,7 +84,7 @@ impl Y4mSource {
                 has_alpha: layout.alpha,
                 bitrate,
                 hdr: None,
-                color_assumed: Some(filmcraft_color::ColorAssumed::ALL),
+                color_assumed: Some(litecraft_color::ColorAssumed::ALL),
             }),
             audio_streams: Vec::new(),
             container: "Y4M".into(),
@@ -98,7 +98,7 @@ impl Y4mSource {
         let (Some(&at), Some(v)) = (self.stream.frames.get(idx), self.info.video.as_ref()) else {
             return Err(CodecError::Container("Y4M: frame index out of range".into()));
         };
-        let data = filmcraft_media::reader::read_range(&*self.reader, at, self.stream.frame_bytes).map_err(|e| CodecError::Container(e.to_string()))?;
+        let data = litecraft_media::reader::read_range(&*self.reader, at, self.stream.frame_bytes).map_err(|e| CodecError::Container(e.to_string()))?;
         let header = &self.stream.header;
         let layout = header.layout;
         let (luma, chroma_samples, alpha) = header.plane_samples();
@@ -159,7 +159,7 @@ pub fn opener(name: &str, bytes: Arc<[u8]>) -> Option<Result<SharedSource, Media
     Some(Y4mSource::open(name, bytes).map(|s| Arc::new(s) as SharedSource).map_err(Into::into))
 }
 
-pub fn reader_opener(name: &str, head: &[u8], reader: &filmcraft_media::SharedReader) -> Option<Result<SharedSource, MediaError>> {
+pub fn reader_opener(name: &str, head: &[u8], reader: &litecraft_media::SharedReader) -> Option<Result<SharedSource, MediaError>> {
     if !sniff(head) {
         return None;
     }

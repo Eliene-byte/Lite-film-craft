@@ -7,7 +7,7 @@ use std::sync::atomic::Ordering;
 use crate::support::{Drive, builder, demo_session, driver, launch, start, step};
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2};
 use egui_kittest::kittest::Queryable;
-use filmcraft_engine::Job;
+use litecraft_engine::Job;
 use serde_json::json;
 
 const MESSAGE: &str = "Could not open /media/day 2/A012C003.mov: unsupported codec";

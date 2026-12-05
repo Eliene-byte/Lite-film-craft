@@ -1,13 +1,13 @@
 //! An engine toast (#2443) reaches the status bar, for a message and for an error.
 
 use egui_kittest::Harness;
-use filmcraft_engine::Session;
-use filmcraft_ui_egui::FilmcraftApp;
+use litecraft_engine::Session;
+use litecraft_ui_egui::LitecraftApp;
 
-fn harness() -> Harness<'static, FilmcraftApp> {
-    let app = FilmcraftApp::new(Session::default());
+fn harness() -> Harness<'static, LitecraftApp> {
+    let app = LitecraftApp::new(Session::default());
     let mut harness = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).with_max_steps(10_000).build_eframe(move |cc| {
-        filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
+        litecraft_ui_egui::framework::install_headless(&cc.egui_ctx);
         app
     });
     for _ in 0..3 {

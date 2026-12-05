@@ -1,33 +1,33 @@
 # Project files
 
-FilmCraft projects are `.fcproj` files: UTF-8 JSON with an explicit schema version. Reading and
-writing them is `crates/format` (`filmcraft-format`); the engine's `file.*` commands use it.
+LiteCraft projects are `.fcproj` files: UTF-8 JSON with an explicit schema version. Reading and
+writing them is `crates/format` (`litecraft-format`); the engine's `file.*` commands use it.
 
 ## Format
 
 ```json
 {
-  "format": "filmcraft.project",
+  "format": "litecraft.project",
   "schema_version": 19,
-  "generator": "FilmCraft 0.12.0",
+  "generator": "LiteCraft 0.12.0",
   "project": { "name": "…", "settings": { … }, "root": { … }, "items": { … }, "next_id": 48 },
   "view": { "open_sequences": [21, 50], "active_sequence": 50, "sequences": { "21": { "pps": 40.0, "scroll": 0.0, … } } }
 }
 ```
 
 - `schema_version` is the version of the whole document. This build writes
-  `filmcraft_format::SCHEMA_VERSION` and reads every version from 1 up to it.
-- `project` is the serialized `filmcraft_project::Project` (bins, media clips, sequences, tracks,
+  `litecraft_format::SCHEMA_VERSION` and reads every version from 1 up to it.
+- `project` is the serialized `litecraft_project::Project` (bins, media clips, sequences, tracks,
   clips, effects, keyframes, markers). Media is referenced by path, never embedded.
 - Files are written compact (no indentation). A 2,000-clip project is about 1.4 MB.
 - `view` (optional) is what was open when the project was saved: the Timeline's sequence tabs in
   order, the active one, each sequence's zoom, scroll and track heights, and each sequence's
-  playhead (`filmcraft_project::ProjectView`). It is beside the project, not in it: it is not part of the
+  playhead (`litecraft_project::ProjectView`). It is beside the project, not in it: it is not part of the
   edit, never an undo step, and changing it does not mark the project as changed. Opening a
   project restores its sequence view when the Timeline preference "Restore open sequences when opening projects"
   is on. Lined Script independently restores its open tabs in order and its active tab. In
   `script_tabs`, a null tab ID represents Help. Help edits live only in memory. Older builds
-  ignore unfamiliar view fields. On load, FilmCraft drops missing or mismatched tab IDs, clamps
+  ignore unfamiliar view fields. On load, LiteCraft drops missing or mismatched tab IDs, clamps
   view values to their supported ranges, and snaps each playhead to a frame of its sequence.
   A project with an unreadable or missing view opens on its first sequence and the Help script.
 - A coordinate of an effect's point parameter may be `null`. Point parameters use NaN for "auto"
@@ -46,12 +46,12 @@ that panel to edit its existing tracks, effects, transitions, keyframes, and gra
 The current project's name, settings, notes, and open tabs stay in place. Each imported
 project is one undo step.
 
-FilmCraft reads media and proxy paths relative to the source project. It references the
+LiteCraft reads media and proxy paths relative to the source project. It references the
 original files in place. Missing originals and proxies are listed under File ▸ Link Media….
 The source project file and its media are left untouched.
 
 Use `file.import {paths: ["source.fcproj"], bin?}` through automation or
-`filmcraft-cli --project destination.fcproj --save import source.fcproj` from the shell.
+`litecraft-cli --project destination.fcproj --save import source.fcproj` from the shell.
 The result lists new timeline IDs in `sequences`. Each native-project entry under
 `documents` includes `path`, `items`, `sequences`, and `missingMedia`.
 
@@ -82,7 +82,7 @@ The result lists new timeline IDs in `sequences`. Each native-project entry unde
 ### Migrations
 
 Older files are upgraded on load, in memory, by a chain of single-step functions
-(`filmcraft_format::MIGRATIONS`, where entry *i* upgrades v*i+1* to v*i+2*). Each step rewrites the JSON
+(`litecraft_format::MIGRATIONS`, where entry *i* upgrades v*i+1* to v*i+2*). Each step rewrites the JSON
 document; after the last one the result is deserialized into the current model. To change the schema:
 
 1. add a function `vN_to_vN1(doc: Value) -> Result<Value, String>` and append it to `MIGRATIONS`
@@ -97,16 +97,16 @@ But when new data would make the file unreadable to an older build (a new enum v
 the file with the message below instead of failing with a parse error. Do the same when an older
 build would load the file but silently drop new fields on its next save.
 
-When you open an older file FilmCraft says so ("Upgraded project from schema v1 to v2"). The file
+When you open an older file LiteCraft says so ("Upgraded project from schema v1 to v2"). The file
 on disk is unchanged until you save. The **first save over it** keeps the original next to it as
-`<name> (schema v1 backup).fcproj`, so an older FilmCraft can still open your work.
+`<name> (schema v1 backup).fcproj`, so an older LiteCraft can still open your work.
 
 ### Newer files
 
 A file with a `schema_version` newer than the build supports is **refused**, not half-read:
 
-> this project was saved by a newer version of FilmCraft (project schema v12); this build reads up to
-> v11. Update FilmCraft to open it.
+> this project was saved by a newer version of LiteCraft (project schema v12); this build reads up to
+> v11. Update LiteCraft to open it.
 
 Reading it partially and saving it back would silently drop whatever the newer version added.
 
@@ -116,8 +116,8 @@ Use the native `project_folder` example to split a saved project into a new dire
 rebuild a standard project file from that directory. Both destination parents must exist.
 
 ```sh
-cargo run -p filmcraft-format --example project_folder -- pack edit.fcproj edit-folder
-cargo run -p filmcraft-format --example project_folder -- unpack edit-folder restored.fcproj
+cargo run -p litecraft-format --example project_folder -- pack edit.fcproj edit-folder
+cargo run -p litecraft-format --example project_folder -- unpack edit-folder restored.fcproj
 ```
 
 Each bin and project item (including each sequence) has its own JSON record. The
@@ -131,19 +131,19 @@ Packing an older supported standard project applies the ordinary in-memory schem
 The converter rebases relative original-media and proxy paths against each destination
 document so offline media can still be relinked. It reads only project data. Media files
 stay where they are. When a Windows network share and the destination are on different
-volumes, the converter can retain an absolute UNC path. FilmCraft still applies its network
+volumes, the converter can retain an absolute UNC path. LiteCraft still applies its network
 access rules when it opens media. Moving a completed folder later can change what its relative paths
 resolve to, just as moving a standard project can.
 
 Packing reserves a fresh directory, reads the records back, reconstructs the project with
-FilmCraft's standard reader, and publishes the manifest last. An interruption can leave
+LiteCraft's standard reader, and publishes the manifest last. An interruption can leave
 records in the new directory. A folder without a manifest is incomplete. Retry packing
 the original project into a fresh destination. Unpacking checks every referenced digest
 and record ID before publishing a new standard file. Both commands refuse occupied
 destinations and keep their inputs intact.
 
 Both supported folder layouts accept at most 100,000 bin and item records, a 16 MiB manifest,
-and 256 MiB of combined record data. A standard input or export must also fit FilmCraft's
+and 256 MiB of combined record data. A standard input or export must also fit LiteCraft's
 ordinary project size limit.
 
 ### Incremental saves
@@ -167,7 +167,7 @@ filesystem locking requires separate qualification.
 ## Saving is atomic
 
 Every write of a project file, auto-save, recovery snapshot or preferences file goes through
-`filmcraft_format::atomic_write`:
+`litecraft_format::atomic_write`:
 
 1. write the bytes to a hidden temp file in the **same directory** (`.<name>.<pid>-<n>.tmp`);
 2. `fsync` the temp file;
@@ -178,7 +178,7 @@ A crash, `kill -9` or power cut at any point leaves either the complete old file
 one. If a step fails, the temp file is removed and the old file is untouched.
 
 Atomic writes keep the file whole, but they don't merge: of two sessions that opened the same project,
-the one that saves last replaces what the other saved. `filmcraft-cli --save` runs take turns on a lock
+the one that saves last replaces what the other saved. `litecraft-cli --save` runs take turns on a lock
 to avoid that ([agents.md](agents.md)); the desktop app and `mcp` sessions don't.
 
 ## Commands
@@ -199,7 +199,7 @@ ask the same way.
 
 ## Auto Save
 
-Preferences ▸ Auto Save (Edit ▸ Preferences ▸ Auto Save…, ⌘,; FilmCraft ▸ Settings… on macOS) works
+Preferences ▸ Auto Save (Edit ▸ Preferences ▸ Auto Save…, ⌘,; LiteCraft ▸ Settings… on macOS) works
 like Premiere's:
 
 | Setting | Key | Default |
@@ -223,29 +223,29 @@ Project Settings ▸ Scratch Disks can send auto-saves (Project Auto Save), rend
 Previews), captured and generated media (Captured Audio and Video, also the default for proxies)
 and audio previews to another folder. A folder named in a project file is used only when it is
 inside the project's own folder or was chosen in Scratch Disks on this computer (remembered in
-`autoSave.scratchFolders`). Otherwise FilmCraft uses the default location and says so when the
+`autoSave.scratchFolders`). Otherwise LiteCraft uses the default location and says so when the
 project opens. Folders on another computer or a device are never used.
 
 Preferences are stored in `<data dir>/preferences.json`. The `prefs.*` commands read and change them.
 
 ## Crash recovery
 
-Premiere's auto-save can lose up to one interval of work. FilmCraft also keeps a **recovery journal**:
+Premiere's auto-save can lose up to one interval of work. LiteCraft also keeps a **recovery journal**:
 
 - Whenever the project has unsaved changes, a snapshot is written to
   `<data dir>/Recovery/<started>-<pid>[-<n>]/snapshot.fcproj`, plus `session.json` (time, revision, project
   name and path). It is written about 1 s after the last edit, or after at most
   `recoveryIntervalSeconds` while edits keep coming. Saving the project deletes the snapshot.
-- Each running FilmCraft holds an OS file lock on `<session>/lock`. When the process dies (crash,
+- Each running LiteCraft holds an OS file lock on `<session>/lock`. When the process dies (crash,
   `kill -9`, power loss) the OS releases the lock.
 - At startup, every other session directory whose lock can be taken and that has a snapshot is a
-  recovery candidate. FilmCraft asks: *"FilmCraft quit unexpectedly while 'X' had unsaved changes.
+  recovery candidate. LiteCraft asks: *"LiteCraft quit unexpectedly while 'X' had unsaved changes.
   Recover unsaved changes from 2026-10-01 00:02:09?"*, with the buttons **Recover**, **Not Now** and
   **Discard**. Stale directories without a snapshot are removed. Journals of running sessions are
   never touched.
-- If discarding a recovery session fails, FilmCraft reports the error and keeps that session and
+- If discarding a recovery session fails, LiteCraft reports the error and keeps that session and
   the remaining candidates in the recovery list for retry. Sessions already deleted stay removed.
-- If the auto-save worker stops unexpectedly, FilmCraft reports the failure once in the Events
+- If the auto-save worker stops unexpectedly, LiteCraft reports the failure once in the Events
   panel and an error notification; `file.autoSaveStatus` reports `running: false`. Edits remain in
   the open project. Use **File ▸ Save** or **Save As** to save them; the worker is not restarted
   automatically. Ordinary write errors are reported without treating a live worker as stopped.
@@ -262,19 +262,19 @@ Premiere's auto-save can lose up to one interval of work. FilmCraft also keeps a
   (Quit, Cmd+Q or the window's close button) first asks *"Save changes to 'X' before closing?"*
   with **Cancel**, **Don't Save** and **Save** (Save on a never-saved project opens the Save dialog);
   Don't Save discards the changes and their snapshot. A quit that does not ask (the control
-  channel's `app.quit`, the OS ending the session) keeps the snapshot, marked `cleanExit`, and FilmCraft offers it on the next launch ("FilmCraft was
+  channel's `app.quit`, the OS ending the session) keeps the snapshot, marked `cleanExit`, and LiteCraft offers it on the next launch ("LiteCraft was
   closed while … had unsaved changes").
 
 Desktop flags: `--recover` recovers the newest candidate without asking. `--no-recover` starts
 without asking; the changes stay available through File ▸ Recover Unsaved Changes…. `--data-dir
-<dir>` (or `FILMCRAFT_DATA_DIR`) moves the data directory. The default is `~/Library/Application
-Support/FilmCraft` on macOS, `%APPDATA%\FilmCraft` on Windows, and `$XDG_DATA_HOME/filmcraft` or
-`~/.local/share/filmcraft` elsewhere. A `portable.txt` file next to the executable (the Windows
+<dir>` (or `LITECRAFT_DATA_DIR`) moves the data directory. The default is `~/Library/Application
+Support/LiteCraft` on macOS, `%APPDATA%\LiteCraft` on Windows, and `$XDG_DATA_HOME/litecraft` or
+`~/.local/share/litecraft` elsewhere. A `portable.txt` file next to the executable (the Windows
 portable zip ships one) makes it `data` next to the executable instead.
 
 ### Effect Presets
 
-User effect presets live in `<data dir>/presets.json`. In addition, FilmCraft creates and scans
+User effect presets live in `<data dir>/presets.json`. In addition, LiteCraft creates and scans
 `<data dir>/Effect Presets` on startup (and whenever **Effects ▸ Presets ▸ Scan Presets Folder** or
 `presets.scan` runs) for `.prfpset` (Adobe Premiere Pro Effect Preset, plain XML or gzip-compressed)
 and `.json` preset packs. Dropping `.prfpset` files into `<data dir>/Effect Presets`, into the
@@ -286,8 +286,8 @@ Bezier curves, and keyframe scaling/anchoring modes.
 
 The UI thread only gives the worker thread an `Arc<Project>`: the immutable snapshot the engine
 already keeps for undo, passed through a channel. JSON encoding and all file I/O run on the
-`filmcraft-autosave` thread. Measured on the development Mac (release build) with a 2,000-clip project
-(`cargo test --release -p filmcraft-format --test fixtures -- --nocapture`):
+`litecraft-autosave` thread. Measured on the development Mac (release build) with a 2,000-clip project
+(`cargo test --release -p litecraft-format --test fixtures -- --nocapture`):
 
 | Step | Time | Size |
 |---|---|---|
@@ -328,7 +328,7 @@ Every value is a dotted key whose first segment is its category: `timeline.still
 `labels.colors.rose.name`. `prefs.get` / `prefs.set` / `prefs.reset {category?}` reach them from the
 CLI, the control channel and MCP; `prefs.set` rejects values that are not one of a dropdown's
 choices. `prefs.schema {category?}` lists every category with its fields (label, kind, choices,
-range, unit, current value, and `wired`: whether FilmCraft acts on it yet). `app.settings.<category>`
+range, unit, current value, and `wired`: whether LiteCraft acts on it yet). `app.settings.<category>`
 opens the dialog on a page.
 
 | Category | Takes effect |
@@ -340,7 +340,7 @@ opens the dialog on a page.
 | Auto Save | the auto-save ring and the crash-recovery journal |
 | Color | stored only (display colour management, EDR monitoring, HDR graphics white) |
 | Graphics | new text layers: smart quotes, ligatures, default font |
-| Labels | the 16 label names and colours (timeline, Project panel, Edit ▸ Label), label defaults for imported movies / video / audio / stills and new sequences, Label Color Presets: JSON files (`{"name", "labels": [16 × {"name", "color": "#rrggbb"}]}`) in `<data dir>/Label Presets`, built in: "Default" (the labels FilmCraft ships with), "Bright" (16 saturated hues) and "Roles" (B-Roll, Footage, Dialogue… named so the label defaults land on matching roles) (`labels.presets`, `labels.importPreset {path}`, `labels.exportPreset {path}`, `labels.deletePreset {name}`; `labels.preset` is the selected one) |
+| Labels | the 16 label names and colours (timeline, Project panel, Edit ▸ Label), label defaults for imported movies / video / audio / stills and new sequences, Label Color Presets: JSON files (`{"name", "labels": [16 × {"name", "color": "#rrggbb"}]}`) in `<data dir>/Label Presets`, built in: "Default" (the labels LiteCraft ships with), "Bright" (16 saturated hues) and "Roles" (B-Roll, Footage, Dialogue… named so the label defaults land on matching roles) (`labels.presets`, `labels.importPreset {path}`, `labels.exportPreset {path}`, `labels.deletePreset {name}`; `labels.preset` is the selected one) |
 | Media | Indeterminate Media Timebase (frame rate of stills), Default Media Scaling (Scale to / Set to frame size when a clip of another size is edited in), Enable proxies |
 | Media Analysis & Transcription | auto-transcribe imported clips (scope "all imported"), speech model, default language / auto-detect, speaker labelling (defaults of `transcript.generate`) |
 | Media Cache | location (`<data dir>/Media Cache` by default; unsaved projects' render previews live there), automatic deletion (older than N days / beyond N GB), Delete… (`mediaCache.clean {all?}`, `mediaCache.info`) |
@@ -468,7 +468,7 @@ full resolution (48 dB at ½ playback resolution). **Export always uses full res
 not an edit and doesn't mark the project as modified.
 
 **Cost.** These numbers are from `proxy_playback_perf_4k`, an ignored test: `RAYON_NUM_THREADS=1
-cargo test --release -p filmcraft-engine proxy_playback_perf_4k -- --ignored --nocapture`. It plays a
+cargo test --release -p litecraft-engine proxy_playback_perf_4k -- --ignored --nocapture`. It plays a
 2 s 3840×2160 H.264 clip (ffmpeg `testsrc2`, libx264) on one core of the development Mac and reports
 milliseconds per frame:
 
@@ -534,12 +534,12 @@ Dialog ids: `pm.seq.<id>`, `pm.mode.<collect|consolidate>`, `pm.preset.<id>`, `p
 ## Effect presets
 
 Effect presets (Effects panel ▸ Presets; Effect Controls ▸ right-click an effect ▸ Save Preset…) are
-not part of the project. Built-in presets are defined in code (`filmcraft_engine::presets`); user
+not part of the project. Built-in presets are defined in code (`litecraft_engine::presets`); user
 presets live in `<data dir>/effect-presets.json`, and `presets.export` / `presets.import` read and
 write the same JSON format:
 
 ```json
-{"format": "filmcraft.effect-presets", "version": 1, "presets": [
+{"format": "litecraft.effect-presets", "version": 1, "presets": [
   {"name": "My Vignette", "description": "", "keyframes": "AnchorToIn",
    "source_duration": 2540160000000, "source_size": [1920, 1080],
    "effects": [ /* EffectInstance, exactly as in .fcproj: effect, enabled, params, masks */ ]}

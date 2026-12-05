@@ -1,6 +1,6 @@
-# filmcraft-color
+# litecraft-color
 
-Colour science for FilmCraft (layer L0, no workspace dependencies): Y'CbCr matrices, transfer
+Colour science for LiteCraft (layer L0, no workspace dependencies): Y'CbCr matrices, transfer
 functions, camera log curves, RGB gamuts, colour-managed input/output transforms with tone and
 gamut mapping, and LUT files.
 
@@ -156,12 +156,12 @@ else the mastering peak, clamped to 203…10 000 cd/m²; without metadata 1000 c
   coordinates in each of the six Kuhn tetrahedra, solved with a 3×3 inverse) on random points for
   sizes 2–33, check exactness on affine LUTs and at grid nodes, and round-trip both formats.
 
-FilmCraft ships no LUT files. Its built-in looks and camera conversions are generated from code
-(`filmcraft-render`), and are written to disk only when the user exports them.
+LiteCraft ships no LUT files. Its built-in looks and camera conversions are generated from code
+(`litecraft-render`), and are written to disk only when the user exports them.
 
 ## Tests
 
-`cargo test -p filmcraft-color`: encode∘decode round trips for every curve (−1 % to 8× and over
+`cargo test -p litecraft-color`: encode∘decode round trips for every curve (−1 % to 8× and over
 the full signal range in both file ranges), published reference points (S-Log3 95/420/598, V-Log
 128/433/602, LogC3 18 % → 0.391, LogC4 18 % → 0.2784, Canon Log 2/3 18 % → 39.2 %/34.3 % IRE, Apple
 Log 18 % → 0.488, D-Log 0 → 0.0929), PQ/HLG reference white, EETF continuity/monotonicity and peak,
@@ -169,8 +169,8 @@ hue preservation, gamut compression, BT.709/BT.2087 matrices, LUT interpolation 
 trips. The HLG OOTF path is checked against AVFoundation's measured grey ramp and real-world
 patches; Method A has independent f64 reference values for neutral/coloured pixels, black/peak,
 hostile values, ramp monotonicity and sub-code knee steps; either conversion of direct HLG →
-SDR agrees with HLG → HDR working → SDR monitoring. `filmcraft-gpu` compares limited/full-range
+SDR agrees with HLG → HDR working → SDR monitoring. `litecraft-gpu` compares limited/full-range
 HLG CPU/GPU outputs within two 8-bit codes for both HLG → SDR methods, including prepared
-uploads. `filmcraft-export`'s `hlg_sdr` integration test (`tests/it/hlg_sdr.rs`) checks
+uploads. `litecraft-export`'s `hlg_sdr` integration test (`tests/it/hlg_sdr.rs`) checks
 procedural 10-bit patches through Source, Program, layer plans, PNG (pixel-exact) and H.264 /
 ProRes SDR exports (patch interiors within three codes; BT.709 signalling; ffmpeg decode).

@@ -1,11 +1,11 @@
 //! Headless UI test of the community links: Help menu commands, the header Discord button, the
 //! About dialog and the Home (Import) screen.
 //!
-//! Set `FILMCRAFT_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write
+//! Set `LITECRAFT_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write
 //! `links-*.png` there; without it no GPU is needed.
 
 use crate::support::{Drive, Launch, builder, demo_session, driver, save_snapshot, with_snapshots};
-use filmcraft_ui_egui::links;
+use litecraft_ui_egui::links;
 use serde_json::json;
 
 driver!(Driver);

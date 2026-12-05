@@ -3,22 +3,22 @@
 //! newest request used to replace the other's waiting or running decode (one "view" per target
 //! and size), so while the monitor kept asking for both they cancelled each other until one
 //! decode happened to finish within a refresh. Each picture now has its own view. The real
-//! `FilmcraftApp` under `egui_kittest`.
+//! `LitecraftApp` under `egui_kittest`.
 
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
 
 use crate::support::{builder, demo_session, launch};
 use egui_kittest::Harness;
-use filmcraft_engine::Session;
-use filmcraft_project::ItemId;
-use filmcraft_time::Tick;
-use filmcraft_ui_egui::FilmcraftApp;
-use filmcraft_ui_egui::control::ControlRequest;
+use litecraft_engine::Session;
+use litecraft_project::ItemId;
+use litecraft_time::Tick;
+use litecraft_ui_egui::LitecraftApp;
+use litecraft_ui_egui::control::ControlRequest;
 use serde_json::{Value, json};
 
 struct Driver {
-    harness: Harness<'static, FilmcraftApp>,
+    harness: Harness<'static, LitecraftApp>,
     _tx: Sender<ControlRequest>,
 }
 
@@ -49,7 +49,7 @@ impl Driver {
     /// The media frames the Trim Monitor's outgoing and incoming pictures should show now.
     fn wanted(&self) -> (i64, i64) {
         let app = self.harness.state();
-        let info = filmcraft_engine::trim::monitor_info(&app.session);
+        let info = litecraft_engine::trim::monitor_info(&app.session);
         let frame = |side: &Value| {
             let item = ItemId(side["item"].as_u64().expect("item"));
             let rate = app.session.project.item(item).expect("item").frame_rate();
@@ -135,7 +135,7 @@ fn movie_4k(codec: &str, gop: u32) -> Option<std::path::PathBuf> {
     std::fs::create_dir_all(&dir).ok()?;
     let path = dir.join(format!("4k_{}_g{gop}.mp4", if codec == "libx265" { "hevc" } else { "h264" }));
     if !path.exists() {
-        let ffmpeg = std::env::var_os("FILMCRAFT_FFMPEG").unwrap_or_else(|| "ffmpeg".into());
+        let ffmpeg = std::env::var_os("LITECRAFT_FFMPEG").unwrap_or_else(|| "ffmpeg".into());
         let ok = std::process::Command::new(ffmpeg)
             .args(["-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=3840x2160:rate=25:duration=20"])
             .args(["-c:v", codec, "-pix_fmt", "yuv420p", "-g", &gop.to_string(), "-preset", "veryfast"])
@@ -153,7 +153,7 @@ fn movie_4k(codec: &str, gop: u32) -> Option<std::path::PathBuf> {
 /// point is selected and after a burst of roll steps (one per refresh, as holding a trim key
 /// does), and how many frame jobs finished (a cancelled one too), and were cancelled or dropped
 /// before starting, meanwhile. Prints the numbers:
-/// `cargo test --release -p filmcraft-ui-egui --test it trim_monitor_frames_ui::perf_ -- --ignored --nocapture`
+/// `cargo test --release -p litecraft-ui-egui --test it trim_monitor_frames_ui::perf_ -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn perf_trim_monitor_4k_through_edit() {
