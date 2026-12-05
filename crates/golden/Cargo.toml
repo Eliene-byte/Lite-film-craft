@@ -1,0 +1,28 @@
+[package]
+name = "litecraft-golden"
+description = "Golden-image tests for the CPU renderer/compositor and GPU-vs-CPU parity (test-only crate)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+# Test-only: the library is empty and everything is a dev-dependency, so the crate adds no edges
+# to the layer graph. Goldens live in `goldens/` (see docs/testing.md §3).
+[dependencies]
+
+[dev-dependencies]
+litecraft-testkit = { workspace = true }
+litecraft-color = { workspace = true }
+litecraft-frame = { workspace = true }
+litecraft-time = { workspace = true }
+litecraft-geom = { workspace = true }
+litecraft-media = { workspace = true }
+litecraft-project = { workspace = true }
+litecraft-render = { workspace = true }
+litecraft-gpu = { workspace = true }
+pollster = "1"
+wgpu = { version = "30", features = ["wgsl", "metal", "vulkan", "dx12", "gles"] }

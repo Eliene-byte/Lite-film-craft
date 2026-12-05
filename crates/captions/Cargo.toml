@@ -1,0 +1,18 @@
+[package]
+name = "litecraft-captions"
+description = "LiteCraft captions: SRT, WebVTT, SCC, MCC, EBU STL and TTML/IMSC1/DFXP import/export, caption layout and burn-in rasterisation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+litecraft-time = { workspace = true }
+litecraft-color = { workspace = true }
+litecraft-project = { workspace = true }
+litecraft-text = { workspace = true }
+craft-captions = { workspace = true }
+

@@ -1,0 +1,59 @@
+[package]
+name = "litecraft-engine"
+description = "LiteCraft engine façade: session, command registry, history, media pool"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+# Speech-to-text with Whisper (candle, CPU). Off by default and in wasm builds.
+whisper = ["litecraft-speech/whisper"]
+# Speech-model downloads over HTTPS.
+speech-download = ["litecraft-speech/download"]
+# Natural voices for Text to Speech: Kokoro-82M on candle (CPU) and their download.
+neural-voices = ["litecraft-tts/kokoro", "speech-download"]
+
+[dependencies]
+litecraft-time = { workspace = true }
+litecraft-geom = { workspace = true }
+litecraft-color = { workspace = true }
+litecraft-frame = { workspace = true }
+litecraft-media = { workspace = true }
+craft-media = { workspace = true, features = ["mxf"] }
+litecraft-codecs = { workspace = true }
+litecraft-project = { workspace = true }
+litecraft-edit = { workspace = true }
+litecraft-render = { workspace = true }
+litecraft-scopes = { workspace = true }
+litecraft-text = { workspace = true }
+litecraft-audio-dsp = { workspace = true }
+litecraft-export = { workspace = true }
+litecraft-format = { workspace = true }
+litecraft-interchange = { workspace = true }
+litecraft-captions = { workspace = true }
+litecraft-speech = { workspace = true }
+litecraft-tts = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+log = { workspace = true }
+roxmltree = { workspace = true }
+chrono = { workspace = true }
+craft-docpath = { workspace = true }
+# The agent settings saved in the preferences (`integrations`); no UI and no network, every target.
+craft-control = { workspace = true }
+web-time = "1"
+image = { version = "0.25", default-features = false, features = ["png", "gif"] }
+
+[dev-dependencies]
+litecraft-testkit = { workspace = true }
+tempfile = "3"
+litecraft-audio-dsp = { workspace = true, features = ["test-util"] }
+rayon = { workspace = true }
+litecraft-dng = { workspace = true, features = ["writer"] }
+litecraft-isobmff = { workspace = true }

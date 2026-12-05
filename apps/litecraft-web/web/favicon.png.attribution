@@ -1,0 +1,7 @@
+asset:        favicon.png
+title:        LiteCraft web app icon (favicon), 64 px
+author:       LiteCraft contributors
+source:       original work, rendered from assets/app-icon/litecraft.svg by packaging/icons-litecraft.py
+license:      MIT OR Apache-2.0
+license-file: assets/app-icon/LICENSE.txt
+notes:        Same geometry as the desktop icon; the browser tab shows it at 16-64 px.

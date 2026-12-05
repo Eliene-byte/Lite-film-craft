@@ -1,0 +1,7 @@
+asset:        litecraft-mark.png
+title:        LiteCraft mark
+author:       LiteCraft contributors
+source:       original work, drawn by packaging/icons-litecraft.py
+license:      MIT OR Apache-2.0; LiteCraft trademark (docs/brand/LICENSE-brand.txt)
+license-file: docs/brand/LICENSE-brand.txt
+notes:        Brand asset; see docs/brand/LICENSE-brand.txt for its use.

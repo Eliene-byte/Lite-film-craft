@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "litecraft": {
+      "command": "target/release/litecraft-cli",
+      "args": ["mcp", "--bridge", "127.0.0.1:9886"]
+    },
+    "litecraft-headless": {
+      "command": "target/release/litecraft-cli",
+      "args": ["mcp", "--demo"]
+    }
+  }
+}

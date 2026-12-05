@@ -1,0 +1,37 @@
+[package]
+name = "litecraft-cli"
+description = "LiteCraft headless CLI and MCP server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "litecraft-cli"
+path = "src/main.rs"
+
+[features]
+default = []
+# Speech-to-text (Text panel ▸ Transcribe) with Whisper on the CPU, and model downloads.
+whisper = ["litecraft-engine/whisper", "litecraft-engine/speech-download"]
+
+[dependencies]
+litecraft-engine = { workspace = true }
+litecraft-export = { workspace = true }
+litecraft-project = { workspace = true }
+litecraft-render = { workspace = true }
+litecraft-time = { workspace = true }
+litecraft-gpu = { workspace = true }
+litecraft-media = { workspace = true }
+litecraft-codecs = { workspace = true }
+litecraft-platform = { workspace = true }
+craft-media = { workspace = true, features = ["mpegts", "mxf", "ogg"] }
+litecraft-automation = { workspace = true }
+serde_json = { workspace = true }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+[dev-dependencies]
+litecraft-testkit = { workspace = true }
+tempfile = "3"

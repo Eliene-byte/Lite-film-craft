@@ -1,0 +1,56 @@
+name: Release
+
+# A tagged release: `git tag v0.21.0 && git push origin v0.21.0`.
+#
+# This workflow only runs for tags. It calls build.yml (the same compilation path as every
+# push), then attaches every artifact it produced to a GitHub Release, with SHA-256 checksums.
+# Nothing is code-signed: the macOS bundle and the Windows binaries are unsigned, so users get
+# the usual Gatekeeper/SmartScreen prompt until signing secrets are configured.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    permissions:
+      contents: read
+
+  publish:
+    name: Publish the GitHub Release
+    needs: build
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Checksums
+        run: |
+          cd artifacts
+          find . -type f ! -name '*.sha256' -print0 | xargs -0 sha256sum > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" artifacts/* --clobber
+          else
+            gh release create "$tag" artifacts/* \
+              --title "LiteCraft ${tag#v}" \
+              --generate-notes \
+              --notes "Unsigned builds of LiteCraft ${tag#v}. Verify the downloads with \`SHA256SUMS.txt\`."
+          fi

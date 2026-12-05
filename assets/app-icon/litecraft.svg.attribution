@@ -1,0 +1,7 @@
+asset:        litecraft.svg
+title:        LiteCraft app icon
+author:       LiteCraft contributors
+source:       original work, drawn as SVG in assets/app-icon/litecraft.svg
+license:      MIT OR Apache-2.0
+license-file: assets/app-icon/LICENSE.txt
+notes:        Film frame, play mark and speed stroke on a dark tile; drawn by packaging/icons-litecraft.py. Ink #0b0d12, paper #f4f6fa, accent #22d3ee; 512-unit viewBox, rx=112.

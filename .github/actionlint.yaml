@@ -1,0 +1,4 @@
+# actionlint configuration. The suite's shared workflows used GitHub's `queue` concurrency key
+# before actionlint knew it; this fork's three workflows only use `group`/`cancel-in-progress`,
+# so nothing is suppressed.
+paths: {}

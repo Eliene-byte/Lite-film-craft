@@ -1,0 +1,48 @@
+{
+  "title": "LiteCraft nightly deep-background icons",
+  "author": "LiteCraft contributors",
+  "license": "MIT OR Apache-2.0",
+  "source_commit": null,
+  "inputs": [
+    {
+      "path": "assets/app-icon/litecraft-1024.png",
+      "sha256": "3d5e093dc642064c57f02c69134780d283aabd205fd1694a00e40a1a6b4b5a96",
+      "purpose": "native 1024 px master for the .icns slots (not an upscale)"
+    },
+    {
+      "path": "assets/app-icon/litecraft-macos-512.png",
+      "sha256": "c723f6e05521e32a197ee9872f5a21cbd0abfb55f2badbf9817cbd26f1579949",
+      "purpose": "runtime macOS Dock icon master"
+    }
+  ],
+  "method": {
+    "kind": "original code-generated derivative of the project's own icon",
+    "original_palette": {
+      "field_top": "#252a36",
+      "field_bottom": "#0b0d12",
+      "paper": "#f4f6fa",
+      "accent": "#22d3ee"
+    },
+    "nightly_field": {
+      "top": "#3c2a63",
+      "bottom": "#140f24"
+    },
+    "transform": "Rendered from the same geometry (packaging/icons-litecraft.py) with only the background gradient replaced by the Nightly field. Frame sizes are Lanczos resamples of the 1024 px master in premultiplied alpha. No crescent, letter or badge."
+  },
+  "outputs": {
+    "litecraft-nightly.png": "6f93137aa23a2e2c43d11ab4cf693f4e29d1ce51f873ad9020cb0240de7398d1",
+    "litecraft-nightly.ico": "b2789c63181b7b4097359727f5edd488c89a504627d126a9ac7010ee26200877",
+    "litecraft-nightly-1024.png": "f5ec43a7c5757742b80596f8b8f8f667ce5de164627df002281991968ffea58b",
+    "litecraft-nightly.icns": "c6e6443b561b1a76d7dc5bb856daa7bce385965982d659daa0a9412617d180a1",
+    "litecraft-nightly-macos-512.png": "5af5aa75faeee808e039430165936e3f90879bdbf47797061725fea33ae522e6"
+  },
+  "ico_frame_sizes": [
+    16,
+    24,
+    32,
+    48,
+    64,
+    128,
+    256
+  ]
+}

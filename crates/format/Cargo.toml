@@ -1,0 +1,27 @@
+[package]
+name = "litecraft-format"
+description = "LiteCraft .fcproj files: schema versions + migrations, atomic saves, auto-save naming and rotation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+litecraft-fcproj-format = { workspace = true }
+litecraft-project = { workspace = true }
+litecraft-media = { workspace = true }
+log = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tempfile = "3.27"
+
+[dev-dependencies]
+litecraft-time = { workspace = true }
+craft-docpath = { workspace = true }
+serde = { workspace = true }
+sha2 = "0.10"

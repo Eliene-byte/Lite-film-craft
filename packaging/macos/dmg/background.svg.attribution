@@ -1,0 +1,7 @@
+asset:        background.svg
+title:        LiteCraft macOS DMG window background (source)
+author:       LiteCraft contributors
+source:       original work: the LiteCraft mark on a dark field
+license:      MIT OR Apache-2.0
+license-file: LICENSE-MIT
+notes:        Rendered to background.tiff by generate.py (resvg) or by packaging/icons-litecraft.py.

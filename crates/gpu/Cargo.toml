@@ -1,0 +1,33 @@
+[package]
+name = "litecraft-gpu"
+description = "wgpu compositor: YUV/RGB layer sampling, linear-light premultiplied compositing in WGSL"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+litecraft-color = { workspace = true }
+litecraft-frame = { workspace = true }
+litecraft-geom = { workspace = true }
+litecraft-project = { workspace = true }
+litecraft-render = { workspace = true }
+litecraft-time = { workspace = true }
+wgpu = { version = "30", default-features = false, features = ["wgsl"] }
+bytemuck = "1"
+log = { workspace = true }
+pollster = "1"
+tempfile = "3"
+rayon = { workspace = true }
+
+[dev-dependencies]
+pollster = "1"
+tempfile = "3"
+litecraft-export = { workspace = true }
+image = { version = "0.25", default-features = false, features = ["png"] }
+wgpu = { version = "30", features = ["wgsl", "metal", "vulkan", "dx12", "gles"] }
+litecraft-media = { workspace = true }
+litecraft-time = { workspace = true }

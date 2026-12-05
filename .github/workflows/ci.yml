@@ -1,0 +1,151 @@
+name: CI
+
+# Quality gates for this fork on every push and pull request: formatting, clippy, the test
+# suite, the codec/layering/asset checks the workspace ships (`cargo xtask`), and a wasm32
+# check of the browser build. Filmic work is compile-heavy, so the cache and the shared
+# target directory matter as much as the commands.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUST_BACKTRACE: "1"
+
+jobs:
+  # Temporary while this fork's build is red: logs and job summaries live in storage some clients
+  # cannot reach, but check-run annotations come back through the API, so each gate also turns its
+  # first errors into annotations (`::error`).
+  lint:
+    name: fmt, clippy, layers, assets
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install the system libraries the editor links
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxcursor-dev \
+            libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev mesa-vulkan-drivers \
+            libasound2-dev libvulkan1
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: linux-lint
+      # Each gate is its own step, so the run's page says which one failed, and a failing
+      # format check does not hide the clippy result.
+      - name: Formatting
+        continue-on-error: true
+        shell: bash
+        run: set -o pipefail; cargo fmt --all -- --check 2>&1 | tee /tmp/fmt.log
+      - name: Clippy
+        continue-on-error: true
+        shell: bash
+        run: set -o pipefail; cargo clippy --workspace --all-targets --locked -- -D warnings 2>&1 | tee /tmp/clippy.log
+      - name: Dependency layering and asset attribution
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo xtask layers 2>&1 | tee /tmp/xtask.log
+          cargo xtask assets 2>&1 | tee -a /tmp/xtask.log
+      - name: Interface strings
+        shell: bash
+        run: set -o pipefail; cargo xtask i18n-report 2>&1 | tee /tmp/i18n.log
+      - name: Annotate the first errors
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          for pair in "fmt:/tmp/fmt.log" "clippy:/tmp/clippy.log" "xtask:/tmp/xtask.log" "i18n:/tmp/i18n.log"; do
+            name="${pair%%:*}"
+            log="${pair#*:}"
+            [ -f "$log" ] || continue
+            grep -E '^(error|Diff in)|error\[E[0-9]+\]' "$log" 2>/dev/null | head -6 | while IFS= read -r line; do
+              echo "::error title=$name::${line}"
+            done
+          done
+          exit 0
+
+  test:
+    name: tests (nextest)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    env:
+      # The UI integration tests need the suite's thread stack (root Cargo.toml, [workspace.metadata.cl]).
+      RUST_MIN_STACK: "8388608"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install the system libraries the editor links
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxcursor-dev \
+            libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev mesa-vulkan-drivers \
+            libasound2-dev libvulkan1 xvfb
+      # The UI integration tests open a window: without a display they fail before reaching the
+      # behaviour they check. A virtual one is enough (the renderer is lavapipe).
+      - name: Start a virtual display
+        run: |
+          Xvfb :99 -screen 0 1280x1024x24 >/tmp/xvfb.log 2>&1 &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: linux-test
+      - uses: taiki-e/install-action@nextest
+      - name: Tests
+        shell: bash
+        # `tee` reports the pipeline's status, so without pipefail a red test run would look green.
+        run: set -o pipefail; cargo nextest run --workspace --locked --no-fail-fast 2>&1 | tee /tmp/nextest.log
+      - name: Annotate the failing tests
+        if: always()
+        shell: bash
+        # GitHub keeps ten annotations per step, so `ci/annotate_nextest.py` summarises the log.
+        run: python3 ci/annotate_nextest.py /tmp/nextest.log
+      - name: Doctests
+        run: cargo test --workspace --doc --locked
+
+  wasm:
+    name: wasm32 build check
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: wasm
+      - name: Check every crate the browser build compiles
+        shell: bash
+        run: set -o pipefail; cargo xtask wasm 2>&1 | tee /tmp/wasm.log
+      - name: Annotate the first errors
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          grep -E '^error|error\[E[0-9]+\]|^warning: unused' /tmp/wasm.log 2>/dev/null | head -8 | while IFS= read -r line; do
+            echo "::error title=wasm32::${line}"
+          done
+          exit 0

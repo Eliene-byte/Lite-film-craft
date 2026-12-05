@@ -1,0 +1,3 @@
+The LiteCraft app icon (assets/app-icon/litecraft.svg and every render derived from it) is an
+original work by the LiteCraft contributors, licensed MIT OR Apache-2.0. The LiteCraft name and
+marks are trademarks of the LiteCraft project; see ../../docs/brand/LICENSE-brand.txt.
