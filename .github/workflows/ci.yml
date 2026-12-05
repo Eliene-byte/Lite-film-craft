@@ -121,13 +121,40 @@ jobs:
         run: |
           set +e
           sed -e 's/\x1b\[[0-9;]*m//g' /tmp/nextest.log > /tmp/nextest.txt 2>/dev/null
-          # Per failing test: its name, then the lines nextest printed for it (its STDERR block).
-          awk '/^[ \t]+FAIL \[/ { name=$0; sub(/^.*\) /, "", name); print "FAILED\t" name; next } /^--- (STDOUT|STDERR):/ { inside=1; n=0; next } inside && n<7 { print "DETAIL\t" $0; n++ }' /tmp/nextest.txt | head -120 | cut -c1-200 | while IFS=$'\t' read -r kind line; do
-            case "$kind" in
-              FAILED) echo "::error title=failing test::${line}" ;;
-              DETAIL) [ -n "${line// /}" ] && echo "::error title=failure detail::${line}" ;;
-            esac
-          done
+          python3 - <<'PYEOF'
+          import re, sys
+
+          ANSI = re.compile(r"\x1b\[[0-9;]*m")
+          lines = [ANSI.sub("", l) for l in open("/tmp/nextest.txt", errors="replace")]
+
+          def esc(t):
+              return t.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+          fails, current = [], None
+          for line in lines:
+              m = re.match(r"\s+FAIL \[.*?\) (.*)$", line)
+              if m:
+                  # "binary test::function" or "binary::it test::function": keep it whole.
+                  current = {"name": m.group(1).strip().replace(" ", " :: "), "detail": []}
+                  fails.append(current)
+                  continue
+              if current is not None:
+                  if line.startswith("--- ") or line.startswith("    Summary") or line.startswith("   Canceling"):
+                      current = None if line.startswith("    Summary") else current
+                  elif line.strip() and not line.startswith("running ") and len(current["detail"]) < 4:
+                      current["detail"].append(line.strip())
+
+          # GitHub keeps ten annotations per step, so the three most informative failures carry
+          # their own messages and the rest are counted.
+          for f in fails[:3]:
+              body = " | ".join(f["detail"]) or "(no output captured)"
+              # `::` inside a title would end it; the name keeps one colon per separator.
+              print(f"::error title=FAIL {f['name'].replace('::', ':')}::{esc(body[:900])}")
+          if len(fails) > 3:
+              names = ", ".join(f["name"] for f in fails[3:])[:900]
+              print(f"::error title={len(fails)} tests failed::%s" % esc(names))
+          print(f"::notice title=sum::%s" % esc(f"{len(fails)} failing tests"))
+          PYEOF
           exit 0
       - name: Doctests
         run: cargo test --workspace --doc --locked
