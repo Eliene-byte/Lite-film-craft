@@ -114,17 +114,14 @@ jobs:
         shell: bash
         run: |
           set +e
-          # Strip the ANSI colours, then one annotation per failing test, one per compile error
-          # (with its next lines), and finally the run's last words.
           sed -e 's/\x1b\[[0-9;]*m//g' /tmp/nextest.log > /tmp/nextest.txt 2>/dev/null
-          grep -E '^\s*(FAIL|TIMEOUT|SIGSEGV|LEAK)' /tmp/nextest.txt | head -8 | cut -c1-220 | while IFS= read -r line; do
-            echo "::error title=nextest failed::${line}"
+          # Per failing test: its name, then the failure message nextest printed for it
+          # ("--- STDERR:" blocks follow the FAIL line).
+          awk '/^\s+FAIL \[/ { name=$0; print "NAME " name }' /tmp/nextest.txt | head -10 | cut -c1-200 | while IFS= read -r line; do
+            echo "::error title=failing test::${line#NAME }"
           done
-          grep -n -A4 -E '^error(\[E[0-9]+\])?:' /tmp/nextest.txt | head -60 | cut -c1-220 | while IFS= read -r line; do
-            echo "::error title=compile::${line}"
-          done
-          tail -6 /tmp/nextest.txt | cut -c1-220 | while IFS= read -r line; do
-            echo "::error title=nextest tail::${line}"
+          grep -n -A6 -E '^\s*(panicked at|assertion|Error:|error: test run failed)' /tmp/nextest.txt | head -80 | cut -c1-220 | while IFS= read -r line; do
+            echo "::error title=failure detail::${line}"
           done
           exit 0
       - name: Doctests
