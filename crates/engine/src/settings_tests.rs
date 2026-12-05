@@ -1376,6 +1376,6 @@ fn the_decoder_cache_preference_reaches_the_pool() {
     assert_eq!(active_frame_budget(), before, "0 = automatic, the platform decided");
     s.prefs.memory.decoder_cache_mb = 256;
     s.prefs.apply_frame_budget();
-    assert_eq!(active_frame_budget(), 256 << 20, "the 2010 profile's ceiling reaches the decoders");
+    assert_eq!(active_frame_budget(), (256_usize) << 20, "the 2010 profile's ceiling reaches the decoders");
     litecraft_codecs::set_frame_budget(before);
 }
