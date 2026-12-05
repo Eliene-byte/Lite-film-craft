@@ -52,20 +52,21 @@ jobs:
       - name: Formatting
         continue-on-error: true
         shell: bash
-        run: cargo fmt --all -- --check 2>&1 | tee /tmp/fmt.log
+        run: set -o pipefail; cargo fmt --all -- --check 2>&1 | tee /tmp/fmt.log
       - name: Clippy
         continue-on-error: true
         shell: bash
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings 2>&1 | tee /tmp/clippy.log
+        run: set -o pipefail; cargo clippy --workspace --all-targets --locked -- -D warnings 2>&1 | tee /tmp/clippy.log
       - name: Dependency layering and asset attribution
         continue-on-error: true
         shell: bash
         run: |
+          set -o pipefail
           cargo xtask layers 2>&1 | tee /tmp/xtask.log
           cargo xtask assets 2>&1 | tee -a /tmp/xtask.log
       - name: Interface strings
         shell: bash
-        run: cargo xtask i18n-report 2>&1 | tee /tmp/i18n.log
+        run: set -o pipefail; cargo xtask i18n-report 2>&1 | tee /tmp/i18n.log
       - name: Annotate the first errors
         if: always()
         shell: bash
@@ -76,8 +77,9 @@ jobs:
             [ -f "$log" ] || continue
             grep -E '^(error|Diff in)|error\[E[0-9]+\]' "$log" 2>/dev/null | head -6 | while IFS= read -r line; do
               echo "::error title=$name::${line}"
-            done
+            done || true
           done
+          exit 0
 
   test:
     name: tests (nextest)
@@ -104,14 +106,16 @@ jobs:
       - uses: taiki-e/install-action@nextest
       - name: Tests
         shell: bash
-        run: cargo nextest run --workspace --locked --no-fail-fast 2>&1 | tee /tmp/nextest.log
+        # `tee` reports the pipeline's status, so without pipefail a red test run would look green.
+        run: set -o pipefail; cargo nextest run --workspace --locked --no-fail-fast 2>&1 | tee /tmp/nextest.log
       - name: Annotate the failing tests
         if: always()
         shell: bash
         run: |
           grep -E '^(error|FAIL|\s+FAIL)|^\s+Summary' /tmp/nextest.log 2>/dev/null | head -12 | while IFS= read -r line; do
             echo "::error title=nextest::${line}"
-          done
+          done || true
+          exit 0
       - name: Doctests
         run: cargo test --workspace --doc --locked
 
@@ -131,11 +135,12 @@ jobs:
           shared-key: wasm
       - name: Check every crate the browser build compiles
         shell: bash
-        run: cargo xtask wasm 2>&1 | tee /tmp/wasm.log
+        run: set -o pipefail; cargo xtask wasm 2>&1 | tee /tmp/wasm.log
       - name: Annotate the first errors
         if: always()
         shell: bash
         run: |
           grep -E '^error|error\[E[0-9]+\]|^warning: unused' /tmp/wasm.log 2>/dev/null | head -8 | while IFS= read -r line; do
             echo "::error title=wasm32::${line}"
-          done
+          done || true
+          exit 0
