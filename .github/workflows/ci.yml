@@ -114,16 +114,17 @@ jobs:
         shell: bash
         run: |
           set +e
-          # One annotation per failing test, then the run's last words: annotations are the only
-          # part of a job that is readable without the log stream.
-          head -c 400000 /tmp/nextest.log 2>/dev/null | grep -E '^\s*(FAIL|TIMEOUT|SIGSEGV|LEAK)' | head -8 | cut -c1-220 | while IFS= read -r line; do
+          # Strip the ANSI colours, then one annotation per failing test, one per compile error
+          # (with its next lines), and finally the run's last words.
+          sed -e 's/\x1b\[[0-9;]*m//g' /tmp/nextest.log > /tmp/nextest.txt 2>/dev/null
+          grep -E '^\s*(FAIL|TIMEOUT|SIGSEGV|LEAK)' /tmp/nextest.txt | head -8 | cut -c1-220 | while IFS= read -r line; do
             echo "::error title=nextest failed::${line}"
           done
-          tail -12 /tmp/nextest.log 2>/dev/null | cut -c1-220 | while IFS= read -r line; do
-            echo "::error title=nextest log tail::${line}"
+          grep -n -A4 -E '^error(\[E[0-9]+\])?:' /tmp/nextest.txt | head -60 | cut -c1-220 | while IFS= read -r line; do
+            echo "::error title=compile::${line}"
           done
-          ls -l /tmp/*.log 2>/dev/null | while IFS= read -r line; do
-            echo "::error title=logs::$line"
+          tail -6 /tmp/nextest.txt | cut -c1-220 | while IFS= read -r line; do
+            echo "::error title=nextest tail::${line}"
           done
           exit 0
       - name: Doctests
