@@ -16,7 +16,11 @@ import sys
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 FAIL = re.compile(r"^\s+FAIL \[.*?\) (.*)$")
 # Lines that nextest prints around a test's own output and that say nothing about the failure.
-NOISE = re.compile(r"^(--- |running \d+ test|test .* \.\.\. |failures:|\s*$)")
+NOISE = re.compile(r"^(?:[-─—]{2,}.*|running \d+ test|test .* \.\.\. |failures:|Failures:|\s*$)")
+# The block after this header holds what the test printed to stderr: the panic or the assertion.
+STDERR_HEAD = re.compile(r"^\s*[-─—]+\s*stderr\b", re.IGNORECASE)
+# Lines worth keeping even before that header, when the log interleaves them.
+CAUSE = re.compile(r"(panicked at|assertion|assert_eq|left:|right:|Error:|error:|differs|expected|unavailable|missing)")
 MAX_ANNOTATION = 900
 MAX_ANNOTATIONS = 9
 
@@ -35,25 +39,35 @@ def read(path: str) -> list[str]:
 
 
 def failures(lines: list[str]) -> list[dict[str, object]]:
-    """Each failing test with the first few lines of what it printed."""
+    """Each failing test with the first few lines that explain it."""
     found: list[dict[str, object]] = []
     current: dict[str, object] | None = None
+    in_stderr = False
     for line in lines:
         match = FAIL.match(line)
         if match:
             # "binary test::function" or "binary::it test::function": keep the whole name.
             current = {"name": match.group(1).strip().replace(" ", " :: "), "detail": []}
             found.append(current)
+            in_stderr = False
             continue
         if current is None:
             continue
-        # A summary block ends the test's output; anything else is a candidate detail line.
+        # A summary block ends the test's output.
         if line.startswith("    Summary") or line.startswith("   Canceling"):
             current = None
             continue
-        if NOISE.match(line) or len(current["detail"]) >= 4:  # type: ignore[arg-type]
+        if STDERR_HEAD.match(line):
+            in_stderr = True
             continue
-        current["detail"].append(line.strip())  # type: ignore[attr-defined]
+        detail: list[str] = current["detail"]  # type: ignore[assignment]
+        if NOISE.match(line) or len(detail) >= 4:
+            continue
+        # Prefer the panic itself; stdout sections only supply a line when nothing else does.
+        if CAUSE.search(line):
+            detail.append(line.strip())
+        elif in_stderr and detail:
+            detail[-1] += " " + line.strip()
     return found
 
 
