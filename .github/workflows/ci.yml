@@ -71,13 +71,14 @@ jobs:
         if: always()
         shell: bash
         run: |
+          set +e
           for pair in "fmt:/tmp/fmt.log" "clippy:/tmp/clippy.log" "xtask:/tmp/xtask.log" "i18n:/tmp/i18n.log"; do
             name="${pair%%:*}"
             log="${pair#*:}"
             [ -f "$log" ] || continue
             grep -E '^(error|Diff in)|error\[E[0-9]+\]' "$log" 2>/dev/null | head -6 | while IFS= read -r line; do
               echo "::error title=$name::${line}"
-            done || true
+            done
           done
           exit 0
 
@@ -112,6 +113,7 @@ jobs:
         if: always()
         shell: bash
         run: |
+          set +e
           # nextest's own summary, one annotation per failing test (truncated to keep the API happy):
           #   FAIL [   0.5s] crate::path test_name
           head -c 400000 /tmp/nextest.log | sed -n '/^\s*FAIL\b/p' | head -10 | cut -c1-240 | while IFS= read -r line; do
@@ -145,7 +147,8 @@ jobs:
         if: always()
         shell: bash
         run: |
+          set +e
           grep -E '^error|error\[E[0-9]+\]|^warning: unused' /tmp/wasm.log 2>/dev/null | head -8 | while IFS= read -r line; do
             echo "::error title=wasm32::${line}"
-          done || true
+          done
           exit 0
