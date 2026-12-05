@@ -3806,3 +3806,15 @@
 	AV1 2160p 4K Ultra HD	AV1 2160p 4K 超高清
 	AV1 1920×1080, VBR 1 pass, 14 Mbps target, AAC 320 kbps	AV1 1920×1080，VBR 1 次，目标 14 Mbps，AAC 320 kbps
 	AV1 3840×2160, VBR 1 pass, 35 Mbps target, AAC 320 kbps	AV1 3840×2160，VBR 1 次，目标 35 Mbps，AAC 320 kbps
+	Older hardware	较旧的硬件
+	For a machine with about 4 GB of RAM and no usable GPU.	适用于约 4 GB 内存且没有可用 GPU 的电脑。
+	Use the 2010 profile	使用 2010 配置
+	The 2010 profile is applied when you click OK. For the CPU renderer, start LiteCraft with --graphics software.	单击确定后应用 2010 配置。要使用 CPU 渲染器，请以 --graphics software 启动 LiteCraft。
+	Decoders' frame cache, all clips together (0 = scaled to this machine's RAM)	解码器的帧缓存，所有剪辑合计（0 = 按本机内存自动调整）
+	A smaller decoder cache means the editor decodes from the nearest keyframe again when you return to a clip, and keeps a lot less memory. The 2010 profile sets 256 MB, which suits a 4 GB machine.	缩小解码器缓存后，回到某个剪辑时编辑器会从最近的关键帧重新解码，但占用的内存会少得多。2010 配置将其设为 256 MB，适合 4 GB 内存的电脑。
+	Highest playback resolution	最高播放分辨率
+	Full resolution	完整分辨率
+	Half resolution	一半分辨率
+	Quarter resolution	四分之一分辨率
+	Eighth resolution	八分之一分辨率
+	Decoder frame cache (all clips, 0 = automatic)	解码器帧缓存（所有剪辑，0 = 自动）

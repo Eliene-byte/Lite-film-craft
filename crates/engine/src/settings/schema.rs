@@ -79,8 +79,8 @@ pub enum Row {
         label: &'static str,
         command: &'static str,
     },
-    /// A page section the frontend draws itself (`labelColors`, `memoryInfo`, `mediaCacheInfo`,
-    /// `outputMapping`).
+    /// A page section the frontend draws itself (`labelColors`, `memoryInfo`, `preset2010`,
+    /// `mediaCacheInfo`, `outputMapping`).
     Custom(&'static str),
 }
 
@@ -117,6 +117,10 @@ const fn int(min: f64, max: f64, unit: &'static str) -> Kind {
 const fn float(min: f64, max: f64, decimals: usize, unit: &'static str) -> Kind {
     Kind::Float { min, max, decimals, unit }
 }
+
+/// Settings ▸ Playback ▸ Highest playback resolution: the cap the program monitor honours.
+const PREVIEW_QUALITY: &[(&str, &str)] =
+    &[("full", "Full resolution"), ("half", "Half resolution"), ("quarter", "Quarter resolution"), ("eighth", "Eighth resolution")];
 
 const STARTUP: &[(&str, &str)] = &[("showHome", "Show Home"), ("openMostRecent", "Open Most Recent"), ("emptyProject", "Start with an Empty Project")];
 
@@ -518,8 +522,14 @@ pub(super) static CATEGORIES: &[Category] = &[
         title: "Memory",
         rows: &[
             Row::Custom("memoryInfo"),
+            Row::Custom("preset2010"),
             f("memory.ramReservedGb", "RAM reserved for other applications", int(1.0, 1024.0, "GB"), false),
             f("memory.frameCacheMb", "Frame cache for monitors and thumbnails", int(64.0, 65_536.0, "MB"), true),
+            f("memory.decoderCacheMb", "Decoder frame cache (all clips, 0 = automatic)", int(0.0, 8_192.0, "MB"), true),
+            b("memory.releaseFramesOnStop", "Give decoded frames back when playback stops", false),
+            Row::Note(
+                "A smaller decoder cache means the editor decodes from the nearest keyframe again when you return to a clip, and keeps a lot less memory. The 2010 profile sets 256 MB, which suits a 4 GB machine.",
+            ),
         ],
     },
     Category {
@@ -536,6 +546,7 @@ pub(super) static CATEGORIES: &[Category] = &[
             b("playback.disableVideoInBackground", "Disable video output when in the background", false),
             b("playback.draftDecode", "Draft decoding at reduced playback resolution (H.264: faster, some frames less filtered)", true),
             f("playback.hardwareDecoding", "Hardware decoding", Kind::Choice(HW_DECODE), true),
+            f("playback.previewQuality", "Highest playback resolution", Kind::Choice(PREVIEW_QUALITY), true),
             Row::Note(
                 "Hardware decoding: Auto uses the system's video decoder (VideoToolbox on macOS, Media Foundation on Windows, VA-API or NVDEC for H.264 and HEVC on Linux) for the streams it supports, and LiteCraft's own decoder for everything else or if the hardware fails. Media that is already open keeps its decoder until it is reopened.",
             ),
@@ -744,6 +755,14 @@ impl crate::autosave::Preferences {
     /// factories consult (new decoders only).
     pub fn apply_hardware_decoding(&self) {
         litecraft_codecs::hw::set_hardware_decoding(self.playback.hardware_decoding != "off");
+    }
+
+    /// Settings ▸ Memory ▸ the decoders' frame cache as the process-wide budget. `0` (the
+    /// default) leaves the budget `litecraft_platform::register` scaled to the machine's RAM.
+    pub fn apply_frame_budget(&self) {
+        if self.memory.decoder_cache_mb > 0 {
+            litecraft_codecs::set_frame_budget(self.memory.decoder_cache_mb as usize * (1 << 20));
+        }
     }
 
     /// Values of one category as a JSON object.

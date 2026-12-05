@@ -105,9 +105,25 @@ pub struct PlaybackPrefs {
     /// or `off` (always LiteCraft's own decoders). Media already open keeps its decoder until it
     /// is reopened.
     pub hardware_decoding: String,
+    /// "Highest playback resolution": `full` (the default: the monitor's own Playback Resolution
+    /// decides), `half`, `quarter` or `eighth`. A ceiling for the Program and Source monitors, so a
+    /// machine that cannot compose full resolution in real time still plays in sync. A value the
+    /// schema does not know is repaired to the default by `settings::sanitize`.
+    pub preview_quality: String,
 }
 
 impl PlaybackPrefs {
+    /// [`Self::preview_quality`] as a scale: 1.0 (`full`), 0.5, 0.25, 0.125. Anything unknown means
+    /// no ceiling, so a hand-edited preferences file can never hide the picture.
+    pub fn preview_cap(&self) -> f32 {
+        match self.preview_quality.as_str() {
+            "eighth" => 0.125,
+            "quarter" => 0.25,
+            "half" => 0.5,
+            _ => 1.0,
+        }
+    }
+
     /// Bound even manually constructed preferences before using the wait.
     pub fn start_wait(&self) -> f64 {
         if self.start_wait_seconds.is_finite() { self.start_wait_seconds.clamp(0.1, 2.0) } else { 0.5 }
@@ -127,6 +143,7 @@ impl Default for PlaybackPrefs {
             disable_video_in_background: true,
             draft_decode: false,
             hardware_decoding: "auto".into(),
+            preview_quality: "full".into(),
         }
     }
 }
@@ -424,6 +441,12 @@ impl Preferences {
         self.playback.preroll_seconds = secs(self.playback.preroll_seconds);
         self.playback.postroll_seconds = secs(self.playback.postroll_seconds);
         self.trim.large_trim_offset = self.trim.large_trim_offset.clamp(1, 1000);
+        // 0 = automatic (scaled to the machine's RAM); anything set by hand respects the decoder
+        // pool's own 256 MB floor, so the dialog never shows a ceiling that cannot take effect.
+        let m = &mut self.memory.decoder_cache_mb;
+        if *m != 0 {
+            *m = (*m).max(litecraft_codecs::FRAME_BUDGET_MIN_MB);
+        }
         self.labels.sanitize_labels();
         self.appearance.sync_color_theme();
         self.version = settings::PREFS_VERSION;

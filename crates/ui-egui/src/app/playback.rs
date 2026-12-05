@@ -127,6 +127,7 @@ impl LitecraftApp {
     }
 
     pub fn stop(&mut self) {
+        let was_playing = self.playback.playing;
         self.playback.playing = false;
         self.playback.tts_preview = false;
         self.playback.stop_at = None;
@@ -134,6 +135,11 @@ impl LitecraftApp {
         self.playback.preroll = None;
         self.playback.meter.finish();
         self.frames.stop_prefetch();
+        // Settings ▸ Memory ▸ give decoded frames back when playback stops: for a box that needs
+        // the RAM elsewhere, hand back what nobody is showing before the machine goes idle.
+        if was_playing && self.session.prefs.memory.release_frames_on_stop {
+            self.session.release_idle_frames();
+        }
         if let Some(a) = self.audio.as_mut() {
             a.stop();
         }

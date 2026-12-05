@@ -3651,3 +3651,15 @@
 	Enable hardware two-pass / multipass rate control	Donanımsal iki geçişli / çok geçişli bit hızı kontrolünü etkinleştir
 	Enable spatial adaptive quantization	Uzamsal uyarlamalı nicelemeyi etkinleştir
 	Enable lookahead frame analysis	İleri bakışlı kare analizini etkinleştir
+	Older hardware	Eski donanım
+	For a machine with about 4 GB of RAM and no usable GPU.	Yaklaşık 4 GB RAM'e sahip ve kullanılabilir GPU'su olmayan bir makine için.
+	Use the 2010 profile	2010 profilini kullan
+	The 2010 profile is applied when you click OK. For the CPU renderer, start LiteCraft with --graphics software.	2010 profili Tamam'a bastığınızda uygulanır. CPU oluşturucusu için LiteCraft'ı --graphics software ile başlatın.
+	Decoders' frame cache, all clips together (0 = scaled to this machine's RAM)	Kod çözücülerin kare önbelleği, tüm klipler birlikte (0 = bu makinenin RAM'ine göre)
+	A smaller decoder cache means the editor decodes from the nearest keyframe again when you return to a clip, and keeps a lot less memory. The 2010 profile sets 256 MB, which suits a 4 GB machine.	Daha küçük bir kod çözücü önbelleği, bir klibe geri döndüğünüzde düzenleyicinin en yakın ana kareden yeniden çözmesi demektir ve çok daha az bellek tutar. 2010 profili 256 MB ayarlar; 4 GB'lık bir makineye uygundur.
+	Highest playback resolution	En yüksek oynatma çözünürlüğü
+	Full resolution	Tam çözünürlük
+	Half resolution	Yarım çözünürlük
+	Quarter resolution	Çeyrek çözünürlük
+	Eighth resolution	Sekizde bir çözünürlük
+	Decoder frame cache (all clips, 0 = automatic)	Kod çözücü kare önbelleği (tüm klipler, 0 = otomatik)

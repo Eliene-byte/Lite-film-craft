@@ -3766,3 +3766,15 @@
 	Enable hardware two-pass / multipass rate control	Omogući hardversku dvoprolaznu / višeprolaznu kontrolu protoka
 	Enable spatial adaptive quantization	Omogući prostornu adaptivnu kvantizaciju
 	Enable lookahead frame analysis	Omogući analizu kadrova unaprijed
+	Older hardware	Stari hardver
+	For a machine with about 4 GB of RAM and no usable GPU.	Za računar s oko 4 GB RAM-a i bez upotrebljive GPU.
+	Use the 2010 profile	Koristi profil 2010
+	The 2010 profile is applied when you click OK. For the CPU renderer, start LiteCraft with --graphics software.	Profil 2010 se primjenjuje kada kliknete OK. Za CPU renderer pokrenite LiteCraft s --graphics software.
+	Decoders' frame cache, all clips together (0 = scaled to this machine's RAM)	Keš kadrova dekodera, svi klipovi zajedno (0 = prilagođeno RAM-u ovog računara)
+	A smaller decoder cache means the editor decodes from the nearest keyframe again when you return to a clip, and keeps a lot less memory. The 2010 profile sets 256 MB, which suits a 4 GB machine.	Manji keš dekodera znači da uređivač ponovo dekodira od najbližeg ključnog kadra kada se vratite na klip, i troši mnogo manje memorije. Profil 2010 postavlja 256 MB, što odgovara računaru s 4 GB.
+	Highest playback resolution	Najveća rezolucija reprodukcije
+	Full resolution	Puna rezolucija
+	Half resolution	Pola rezolucije
+	Quarter resolution	Četvrtina rezolucije
+	Eighth resolution	Osmina rezolucije
+	Decoder frame cache (all clips, 0 = automatic)	Keš kadrova dekodera (svi klipovi, 0 = automatski)

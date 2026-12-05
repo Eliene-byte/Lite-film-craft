@@ -745,6 +745,7 @@ impl Session {
         // a restart restores the persisted Selection Follows Playhead toggle (#3089)
         self.state.selection_follows_playhead = self.prefs.timeline.selection_follows_playhead;
         self.prefs.apply_hardware_decoding();
+        self.prefs.apply_frame_budget();
         self.media.set_use_proxies(self.prefs.media.enable_proxies);
         self.shortcuts.set_dir(&cfg.data_dir);
         self.presets.set_dir(&cfg.data_dir);
@@ -836,6 +837,7 @@ impl Session {
         // the session mirrors the persisted Selection Follows Playhead toggle (#3089)
         self.state.selection_follows_playhead = self.prefs.timeline.selection_follows_playhead;
         self.prefs.apply_hardware_decoding();
+        self.prefs.apply_frame_budget();
         if cache_changed {
             self.apply_media_cache();
         }
@@ -859,6 +861,14 @@ impl Session {
         {
             self.previews.move_to(project_tools::previews_dir(self).unwrap_or_else(|| previews::dir_for_project(p)));
         }
+    }
+
+    /// Give the decoded frames nobody is showing back to the system: every decoder cache that is
+    /// idle goes, and the plane pool's shelves are emptied. Settings ▸ Memory ▸ Give decoded
+    /// frames back when playback stops calls this; the shelves fill again as decoding resumes.
+    pub fn release_idle_frames(&mut self) {
+        litecraft_codecs::release_idle();
+        litecraft_frame::pool::trim_planes();
     }
 
     /// A change of what the project *looks like* that isn't an edit (proxies toggled): bumps the

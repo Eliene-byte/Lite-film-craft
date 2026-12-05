@@ -787,6 +787,34 @@ fn custom(app: &mut LitecraftApp, ui: &mut Ui, d: &mut SettingsDraft, name: &str
             note(ui, &t, &tlf!("Decoded frames held for the monitors and thumbnails: {used} of {budget}.", used = mb(used as u64), budget = mb(budget as u64)));
             note(ui, &t, tl!("LiteCraft keeps the rest of the RAM free for other applications."));
         }
+        "preset2010" => {
+            // One button for a 2010-era machine: the decoded-frame budgets, the paused cache,
+            // the preview ceiling and draft decoding, in one place, so nobody has to know which
+            // four settings matter. Graphics Mode (the software renderer) is the desktop app's
+            // `--graphics software` (Help ▸ System Compatibility Report names it).
+            group(ui, &t, tl!("Older hardware"), |ui| {
+                // A plain label: `note` translates its text itself and escapes the tl! there.
+                ui.label(RichText::new(tl!("For a machine with about 4 GB of RAM and no usable GPU.")).size(11.5).color(t.text_dim));
+                let r = ui.button(tl!("Use the 2010 profile"));
+                app.auto.add("settings.preset2010", r.rect, "Use the 2010 profile");
+                if r.clicked() {
+                    let mut memory = app.session.prefs.memory.clone();
+                    let mut playback = app.session.prefs.playback.clone();
+                    settings::apply_2010_profile(&mut memory, &mut playback);
+                    for (k, v) in [
+                        ("memory.decoderCacheMb", json!(memory.decoder_cache_mb)),
+                        ("memory.frameCacheMb", json!(memory.frame_cache_mb)),
+                        ("memory.releaseFramesOnStop", json!(memory.release_frames_on_stop)),
+                        ("memory.ramReservedGb", json!(memory.ram_reserved_gb)),
+                        ("playback.previewQuality", json!(playback.preview_quality)),
+                        ("playback.draftDecode", json!(playback.draft_decode)),
+                    ] {
+                        put(&mut d.values, k, v);
+                    }
+                    d.message = tl!("The 2010 profile is applied when you click OK. For the CPU renderer, start LiteCraft with --graphics software.").into();
+                }
+            });
+        }
         "mediaCacheInfo" => {
             if d.cache_info.is_null() {
                 d.cache_info = app.session.execute("mediaCache.info", json!({})).unwrap_or(json!({}));

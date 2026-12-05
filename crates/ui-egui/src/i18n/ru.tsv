@@ -3758,3 +3758,15 @@
 	AV1 2160p 4K Ultra HD	AV1 2160p 4K Ultra HD
 	AV1 1920×1080, VBR 1 pass, 14 Mbps target, AAC 320 kbps	AV1 1920×1080, VBR 1 проход, целевой 14 Мбит/с, AAC 320 кбит/с
 	AV1 3840×2160, VBR 1 pass, 35 Mbps target, AAC 320 kbps	AV1 3840×2160, VBR 1 проход, целевой 35 Мбит/с, AAC 320 кбит/с
+	Older hardware	Старое оборудование
+	For a machine with about 4 GB of RAM and no usable GPU.	Для машины с примерно 4 ГБ ОЗУ и без рабочего GPU.
+	Use the 2010 profile	Использовать профиль 2010
+	The 2010 profile is applied when you click OK. For the CPU renderer, start LiteCraft with --graphics software.	Профиль 2010 применяется при нажатии «ОК». Для отрисовки на ЦП запустите LiteCraft с --graphics software.
+	Decoders' frame cache, all clips together (0 = scaled to this machine's RAM)	Кэш кадров декодеров, все клипы вместе (0 = по объёму ОЗУ этой машины)
+	A smaller decoder cache means the editor decodes from the nearest keyframe again when you return to a clip, and keeps a lot less memory. The 2010 profile sets 256 MB, which suits a 4 GB machine.	Меньший кэш декодера означает, что при возврате к клипу редактор снова декодирует от ближайшего ключевого кадра, и занимает гораздо меньше памяти. Профиль 2010 задаёт 256 МБ — подходит для машины с 4 ГБ.
+	Highest playback resolution	Максимальное разрешение воспроизведения
+	Full resolution	Полное разрешение
+	Half resolution	Половина разрешения
+	Quarter resolution	Четверть разрешения
+	Eighth resolution	Одна восьмая разрешения
+	Decoder frame cache (all clips, 0 = automatic)	Кэш кадров декодеров (все клипы, 0 = автоматически)

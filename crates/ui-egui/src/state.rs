@@ -165,6 +165,33 @@ impl PlaybackRes {
     }
 }
 
+#[cfg(test)]
+mod effective_res_tests {
+    use super::{MonitorView, PlaybackRes};
+
+    /// Settings ▸ Playback ▸ Highest playback resolution caps the viewer's choice, and never
+    /// raises it: a viewer already at 1/4 stays at 1/4 on a Full cap.
+    #[test]
+    fn the_preview_cap_only_lowers_the_resolution() {
+        let mut v = MonitorView { paused_res: PlaybackRes::Full, ..Default::default() };
+        // Playing at Full (the viewer asked for it), capped by each ceiling.
+        v.res = PlaybackRes::Full;
+        assert_eq!(v.effective_res_capped(true, 1.0), PlaybackRes::Full);
+        assert_eq!(v.effective_res_capped(true, 0.25), PlaybackRes::Quarter);
+        assert_eq!(v.effective_res_capped(true, 0.5), PlaybackRes::Half);
+        // A viewer already coarser than the ceiling keeps its own choice.
+        v.res = PlaybackRes::Half;
+        assert_eq!(v.effective_res_capped(true, 1.0), PlaybackRes::Half);
+        v.res = PlaybackRes::Eighth;
+        assert_eq!(v.effective_res_capped(true, 0.5), PlaybackRes::Eighth);
+        // Stopped: the paused resolution decides, and the ceiling applies to it too.
+        v.res = PlaybackRes::Half;
+        assert_eq!(v.effective_res_capped(false, 0.5), PlaybackRes::Half);
+        assert_eq!(v.effective_res_capped(false, 0.125), PlaybackRes::Eighth);
+        assert_eq!(v.effective_res(true), PlaybackRes::Half, "no cap: the viewer's own rule");
+    }
+}
+
 /// Header mode (Import / Edit / Export).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Mode {
@@ -374,7 +401,19 @@ impl MonitorView {
     /// The resolution frames are rendered at: Playback Resolution while playing (or the higher
     /// of it and Paused Resolution with High Quality Playback), Paused Resolution when stopped.
     pub fn effective_res(&self, playing: bool) -> PlaybackRes {
-        if !playing || (self.high_quality && self.paused_res.scale() > self.res.scale()) { self.paused_res } else { self.res }
+        self.effective_res_capped(playing, 1.0)
+    }
+
+    /// [`Self::effective_res`] under Settings ▸ Playback ▸ Highest playback resolution: the
+    /// viewer asks for a scale, a machine that cannot compose that in real time caps it here.
+    pub fn effective_res_capped(&self, playing: bool, cap: f32) -> PlaybackRes {
+        let asked = if !playing || (self.high_quality && self.paused_res.scale() > self.res.scale()) { self.paused_res } else { self.res };
+        if asked.scale() <= cap {
+            return asked;
+        }
+        // The finest step that still fits the cap (Full when the cap allows everything): the
+        // ceiling may only lower the resolution, never raise it coarser than it must.
+        PlaybackRes::ALL.into_iter().find(|r| r.scale() <= cap).unwrap_or(PlaybackRes::Sixteenth)
     }
     /// The display mode in effect (None = Multi-Camera).
     pub fn display_mode(&self) -> Option<DisplayMode> {

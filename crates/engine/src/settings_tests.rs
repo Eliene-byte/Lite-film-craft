@@ -1315,3 +1315,67 @@ fn a_failed_agent_settings_save_changes_nothing() {
     assert!(s.set_agent_settings(mine).is_err());
     assert_eq!(s.prefs.integrations, before);
 }
+
+/// The Settings ▸ Memory "2010 profile" button must set every knob a 4 GB machine needs, in one
+/// place, and every value must survive `prefs.set` validation.
+#[test]
+fn the_2010_profile_sets_a_4gb_machine_up() {
+    let mut memory = settings::MemoryPrefs::default();
+    let mut playback = crate::autosave::PlaybackPrefs::default();
+    settings::apply_2010_profile(&mut memory, &mut playback);
+    assert_eq!(memory.decoder_cache_mb, settings::DECODER_CACHE_2010_MB);
+    assert_eq!(memory.frame_cache_mb, 256);
+    assert!(memory.release_frames_on_stop);
+    assert_eq!(memory.ram_reserved_gb, 2);
+    assert_eq!(playback.preview_quality, "quarter");
+    assert!((playback.preview_cap() - 0.25).abs() < 1e-6);
+    assert!(playback.draft_decode);
+
+    // The same values through the preference command, as the dialog saves them.
+    let mut s = Session::default();
+    for (k, v) in [
+        ("memory.decoderCacheMb", json!(memory.decoder_cache_mb)),
+        ("memory.frameCacheMb", json!(memory.frame_cache_mb)),
+        ("memory.releaseFramesOnStop", json!(memory.release_frames_on_stop)),
+        ("playback.previewQuality", json!("quarter")),
+    ] {
+        s.execute("prefs.set", json!({"key": k, "value": v})).unwrap_or_else(|e| panic!("{k}: {e}"));
+    }
+    assert_eq!(s.prefs.memory.decoder_cache_mb, settings::DECODER_CACHE_2010_MB);
+    assert_eq!(s.prefs.playback.preview_cap(), 0.25);
+    // out-of-range values are refused or clamped, never stored as-is
+    assert!(s.execute("prefs.set", json!({"key": "playback.previewQuality", "value": "1/3"})).is_err());
+    s.execute("prefs.set", json!({"key": "memory.decoderCacheMb", "value": 2})).unwrap();
+    assert_eq!(s.prefs.memory.decoder_cache_mb, litecraft_codecs::FRAME_BUDGET_MIN_MB, "raised to the pool's floor");
+    assert_eq!(crate::autosave::Preferences::default().memory.decoder_cache_mb, 0, "automatic by default");
+}
+
+/// The preview ceiling caps what the viewer asks for, and leaves it alone when it already fits.
+#[test]
+fn preview_quality_caps_the_monitor() {
+    let mut p = crate::autosave::PlaybackPrefs::default();
+    assert_eq!(p.preview_cap(), 1.0, "Full by default: the viewer decides");
+    for (quality, cap) in [("half", 0.5), ("quarter", 0.25), ("eighth", 0.125)] {
+        p.preview_quality = quality.into();
+        assert_eq!(p.preview_cap(), cap, "{quality}");
+    }
+}
+
+/// The decoder-cache preference is what the decoder pool actually receives, and 0 means "leave the
+/// RAM-scaled automatic budget alone".
+#[test]
+fn the_decoder_cache_preference_reaches_the_pool() {
+    use litecraft_codecs::active_frame_budget;
+    // The pool and its budget are process-wide, so this test owns the global state while it runs.
+    static ONLY: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _guard = ONLY.lock().unwrap_or_else(|e| e.into_inner());
+    let mut s = Session::default();
+    let before = active_frame_budget();
+    // The default is automatic: applying it changes nothing.
+    s.prefs.apply_frame_budget();
+    assert_eq!(active_frame_budget(), before, "0 = automatic, the platform decided");
+    s.prefs.memory.decoder_cache_mb = 256;
+    s.prefs.apply_frame_budget();
+    assert_eq!(active_frame_budget(), 256 << 20, "the 2010 profile's ceiling reaches the decoders");
+    litecraft_codecs::set_frame_budget(before);
+}

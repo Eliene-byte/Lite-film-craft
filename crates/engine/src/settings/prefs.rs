@@ -327,12 +327,43 @@ pub struct MemoryPrefs {
     pub ram_reserved_gb: u32,
     /// Decoded-frame cache budget of the monitors and thumbnails (MB).
     pub frame_cache_mb: u32,
+    /// Budget for the decoders' own decoded-frame caches, all clips together (MB). `0` (the
+    /// default) means automatic: `platform::register` scales it with the machine's RAM. Any other
+    /// value overrides that at start-up and on every change. Lower means more re-decoding from
+    /// keyframes when the playhead revisits a clip, and a much smaller memory footprint: a 2010
+    /// machine with 4 GB of RAM lives on 256.
+    pub decoder_cache_mb: u32,
+    /// Hand the decoded frames nobody is showing back to the system when playback stops, instead
+    /// of keeping them for the next play. A slow machine that needs the RAM elsewhere turns this
+    /// on (the 2010 profile does); the cost is re-decoding from the nearest keyframe.
+    pub release_frames_on_stop: bool,
 }
+
+/// The decoder-cache budget a 2010-era machine can afford. Used by the Settings ▸ Memory "2010
+/// profile" button (along with the other knobs [`apply_2010_profile`] sets).
+pub const DECODER_CACHE_2010_MB: u32 = 256;
 
 impl Default for MemoryPrefs {
     fn default() -> Self {
-        Self { ram_reserved_gb: 4, frame_cache_mb: 768 }
+        Self { ram_reserved_gb: 4, frame_cache_mb: 768, decoder_cache_mb: 0, release_frames_on_stop: false }
     }
+}
+
+/// The values Settings ▸ Memory ▸ "2010 profile" writes: a machine with about 4 GB of RAM and no
+/// usable GPU. The Graphics Mode half of the profile lives in the desktop app (`--graphics
+/// software`), because preferences cannot restart the window.
+pub fn apply_2010_profile(p: &mut MemoryPrefs, playback: &mut crate::autosave::PlaybackPrefs) {
+    // The decoded-frame caches of every decoder together; a 2010 box cannot spare a gigabyte.
+    p.decoder_cache_mb = DECODER_CACHE_2010_MB;
+    // Monitors and thumbnails: 256 MB instead of 768.
+    p.frame_cache_mb = 256;
+    // Frames nobody is showing go back when playback stops.
+    p.release_frames_on_stop = true;
+    // The machine keeps 2 GB for everything else.
+    p.ram_reserved_gb = 2;
+    playback.preview_quality = "quarter".into();
+    // Draft decoding pays off exactly when the monitor is at 1/2 or lower.
+    playback.draft_decode = true;
 }
 
 /// Settings ▸ Timeline.

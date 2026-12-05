@@ -3796,3 +3796,15 @@
 	AV1 2160p 4K Ultra HD	AV1 2160p 4K Ultra HD
 	AV1 1920×1080, VBR 1 pass, 14 Mbps target, AAC 320 kbps	AV1 1920×1080、VBR 1パス、目標 14 Mbps、AAC 320 kbps
 	AV1 3840×2160, VBR 1 pass, 35 Mbps target, AAC 320 kbps	AV1 3840×2160、VBR 1パス、目標 35 Mbps、AAC 320 kbps
+	Older hardware	古いハードウェア
+	For a machine with about 4 GB of RAM and no usable GPU.	RAM 約 4 GB で使える GPU がないマシン向けです。
+	Use the 2010 profile	2010 プロファイルを使う
+	The 2010 profile is applied when you click OK. For the CPU renderer, start LiteCraft with --graphics software.	2010 プロファイルは OK を押すと適用されます。CPU レンダラーには --graphics software で LiteCraft を起動してください。
+	Decoders' frame cache, all clips together (0 = scaled to this machine's RAM)	デコーダーのフレームキャッシュ（すべてのクリップ合計。0 = このマシンの RAM に合わせる）
+	A smaller decoder cache means the editor decodes from the nearest keyframe again when you return to a clip, and keeps a lot less memory. The 2010 profile sets 256 MB, which suits a 4 GB machine.	デコーダーキャッシュを小さくすると、クリップに戻ったときに最も近いキーフレームからデコードし直す代わりに、メモリ使用量が大きく減ります。2010 プロファイルは 256 MB に設定し、4 GB のマシンに適しています。
+	Highest playback resolution	再生の最大解像度
+	Full resolution	フル解像度
+	Half resolution	半分の解像度
+	Quarter resolution	4 分の 1 の解像度
+	Eighth resolution	8 分の 1 の解像度
+	Decoder frame cache (all clips, 0 = automatic)	デコーダーのフレームキャッシュ（全クリップ。0 = 自動）

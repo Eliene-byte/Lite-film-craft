@@ -238,6 +238,22 @@ The trailer and the grades in these screenshots were built exactly this way, by 
 
 <br>
 
+## Requirements
+
+| | Minimum | Comfortable |
+|---|---|---|
+| CPU | 2 cores (2010-era Core i5 / Phenom II), x86-64 | 4 cores |
+| RAM | 4 GB | 8 GB or more |
+| Graphics | DirectX 10 / OpenGL 3.2 class, or the CPU renderer | DirectX 11 / OpenGL 4.3 |
+| Disk | HDD for media, ~2 GB for the app | SSD |
+| OS | Windows 10 · macOS 10.15 · 64-bit Linux (glibc 2.28) | current releases |
+
+LiteCraft runs on hardware of the 2010 era without giving up features: memory caches, preview
+resolution and the renderer scale down, editing and export stay complete. `Settings ▸ Memory ▸
+Older hardware ▸ Use the 2010 profile` sets every switch in one click, and
+[docs/hardware-2010.md](docs/hardware-2010.md) says what a 2–4 core machine can honestly expect
+(1080p H.264 at 12–25 fps, real-time 720p, proxies for 4K) and why.
+
 ## Get started
 
 New to editing in LiteCraft? Follow [Getting started: video fades and audio volume keyframes](docs/getting-started-fades.md).
@@ -270,6 +286,7 @@ The control protocol is documented in [docs/control-protocol.md](docs/control-pr
 | [docs/control-protocol.md](docs/control-protocol.md) | Control-channel and MCP reference |
 | [Lined Script guide](docs/lined-script.md) | Import screenplay text, organize takes, mark dialogue and compare readings |
 | [docs/project-files.md](docs/project-files.md) | `.fcproj` format, schema migrations, auto-save and crash recovery |
+| [docs/hardware-2010.md](docs/hardware-2010.md) · [docs/performance.md](docs/performance.md) | Running on 2010-era hardware (the 2010 profile, honest expectations) and the measured performance |
 | [docs/graphics.md](docs/graphics.md) · [docs/captions.md](docs/captions.md) | Text engine, graphic clips and tools; caption tracks and formats |
 | [ROADMAP.md](ROADMAP.md) | Stage, parity numbers, languages, what's next and the progress log |
 | [docs/target-app-parity.md](docs/target-app-parity.md) · [docs/gaps.md](docs/gaps.md) · [docs/roadmap.md](docs/roadmap.md) | Parity assessment, the ranked list of shortfalls, milestones and current focus |
